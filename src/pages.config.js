@@ -7,6 +7,7 @@ import NotificationHistory from './pages/NotificationHistory';
 import NotificationSettings from './pages/NotificationSettings';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
+import DriverDashboard from './pages/DriverDashboard';
 import __Layout from './Layout.jsx';
 
 
@@ -20,6 +21,7 @@ export const PAGES = {
     "NotificationSettings": NotificationSettings,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
+    "DriverDashboard": DriverDashboard,
 }
 
 export const pagesConfig = {

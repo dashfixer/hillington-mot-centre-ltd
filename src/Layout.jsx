@@ -15,11 +15,22 @@ export default function Layout({ children, currentPageName }) {
     const location = useLocation();
 
     useEffect(() => {
-        base44.auth.me().then(setUser).catch(() => {});
-    }, []);
+        base44.auth.me().then(user => {
+            setUser(user);
+            // Redirect based on role
+            if (user.role !== 'admin' && currentPageName !== 'DriverDashboard' && currentPageName !== 'ClientPortal' && currentPageName !== 'Login') {
+                window.location.href = '/?page=DriverDashboard';
+            }
+        }).catch(() => {
+            // Not logged in, redirect to login
+            if (currentPageName !== 'Login') {
+                window.location.href = '/?page=Login';
+            }
+        });
+    }, [currentPageName]);
 
-    // Client portal has its own full layout
-    if (currentPageName === "ClientPortal") {
+    // Pages with their own full layout
+    if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "Login") {
         return <>{children}</>;
     }
 
