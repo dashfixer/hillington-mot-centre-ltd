@@ -287,22 +287,69 @@ export default function DriverDetailsPage() {
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Clock className="w-5 h-5 text-slate-600" />
-                                        Vehicle History
+                                        Vehicle Assignment History
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="space-y-3">
-                                        {pastAssignments.map(assignment => (
-                                            <div key={assignment.id} className="p-3 bg-slate-50 rounded-lg">
-                                                <p className="font-medium text-slate-900">
-                                                    {getVehicle(assignment.vehicle_id)?.registration_number || "Unknown"}
-                                                </p>
-                                                <p className="text-xs text-slate-500 mt-1">
-                                                    {format(new Date(assignment.start_date), "dd MMM yyyy")} - 
-                                                    {assignment.end_date ? format(new Date(assignment.end_date), " dd MMM yyyy") : " Present"}
-                                                </p>
-                                            </div>
-                                        ))}
+                                        {pastAssignments.map(assignment => {
+                                            const vehicle = getVehicle(assignment.vehicle_id);
+                                            const startDate = new Date(assignment.start_date);
+                                            const endDate = assignment.end_date ? new Date(assignment.end_date) : null;
+                                            const durationDays = endDate ? Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24)) : 0;
+                                            
+                                            return (
+                                                <div key={assignment.id} className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-slate-300 transition-colors">
+                                                    <div className="flex items-start justify-between mb-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <Car className="w-4 h-4 text-slate-600" />
+                                                            <span className="font-bold text-slate-900 text-lg">
+                                                                {vehicle?.registration_number || "Unknown Vehicle"}
+                                                            </span>
+                                                        </div>
+                                                        {durationDays > 0 && (
+                                                            <Badge variant="secondary" className="text-xs">
+                                                                {durationDays} days
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                    {vehicle && (
+                                                        <p className="text-sm text-slate-600 mb-3">
+                                                            {vehicle.make} {vehicle.model} {vehicle.year && `(${vehicle.year})`}
+                                                        </p>
+                                                    )}
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div className="flex items-start gap-2">
+                                                            <div className="p-1.5 bg-green-100 rounded-md mt-0.5">
+                                                                <Calendar className="w-3 h-3 text-green-600" />
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-xs text-slate-500">Start Date</p>
+                                                                <p className="font-medium text-sm text-slate-900">
+                                                                    {format(startDate, "dd MMM yyyy")}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-start gap-2">
+                                                            <div className="p-1.5 bg-red-100 rounded-md mt-0.5">
+                                                                <Calendar className="w-3 h-3 text-red-600" />
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-xs text-slate-500">End Date</p>
+                                                                <p className="font-medium text-sm text-slate-900">
+                                                                    {endDate ? format(endDate, "dd MMM yyyy") : "Present"}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    {assignment.notes && (
+                                                        <p className="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-200">
+                                                            {assignment.notes}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </CardContent>
                             </Card>
