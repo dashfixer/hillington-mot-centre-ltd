@@ -15,10 +15,15 @@ import { toast } from "sonner";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import VehicleForm from "@/components/vehicles/VehicleForm";
 import AssignDriverModal from "@/components/assignments/AssignDriverModal";
+import BulkActionsBar from "@/components/vehicles/BulkActionsBar";
+import BulkStatusUpdateModal from "@/components/vehicles/BulkStatusUpdateModal";
+import BulkDocumentUploadModal from "@/components/vehicles/BulkDocumentUploadModal";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
 const DriverAssignment = base44.entities.DriverAssignment;
+const VehicleDocument = base44.entities.VehicleDocument;
 
 export default function VehiclesPage() {
     const [showForm, setShowForm] = useState(false);
@@ -27,6 +32,10 @@ export default function VehiclesPage() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [assignModalOpen, setAssignModalOpen] = useState(false);
     const [selectedVehicle, setSelectedVehicle] = useState(null);
+    const [selectedVehicleIds, setSelectedVehicleIds] = useState([]);
+    const [bulkStatusModalOpen, setBulkStatusModalOpen] = useState(false);
+    const [bulkDocumentModalOpen, setBulkDocumentModalOpen] = useState(false);
+    const [bulkAssignModalOpen, setBulkAssignModalOpen] = useState(false);
     
     const queryClient = useQueryClient();
     const urlParams = new URLSearchParams(window.location.search);
@@ -98,6 +107,61 @@ export default function VehiclesPage() {
         }
     });
 
+    const bulkStatusMutation = useMutation({
+        mutationFn: async (status) => {
+            const promises = selectedVehicleIds.map(id => 
+                Vehicle.update(id, { status })
+            );
+            return Promise.all(promises);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicles'] });
+            setBulkStatusModalOpen(false);
+            setSelectedVehicleIds([]);
+            toast.success("Vehicles updated successfully");
+        }
+    });
+
+    const bulkDocumentMutation = useMutation({
+        mutationFn: async (documents) => {
+            const promises = documents.map(doc => VehicleDocument.create(doc));
+            return Promise.all(promises);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-documents'] });
+            setBulkDocumentModalOpen(false);
+            setSelectedVehicleIds([]);
+            toast.success("Documents uploaded successfully");
+        }
+    });
+
+    const bulkAssignMutation = useMutation({
+        mutationFn: async (data) => {
+            const promises = selectedVehicleIds.map(async (vehicleId) => {
+                // End current assignment
+                const currentAssignment = assignments.find(a => a.vehicle_id === vehicleId);
+                if (currentAssignment) {
+                    await DriverAssignment.update(currentAssignment.id, { 
+                        is_current: false, 
+                        end_date: data.start_date 
+                    });
+                }
+                // Create new assignment
+                return DriverAssignment.create({
+                    ...data,
+                    vehicle_id: vehicleId
+                });
+            });
+            return Promise.all(promises);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['assignments'] });
+            setBulkAssignModalOpen(false);
+            setSelectedVehicleIds([]);
+            toast.success("Driver assigned to vehicles successfully");
+        }
+    });
+
     const handleSave = (data) => {
         if (editingVehicle) {
             updateMutation.mutate({ id: editingVehicle.id, data });
@@ -130,6 +194,24 @@ export default function VehiclesPage() {
         const matchesStatus = statusFilter === "all" || v.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
+
+    const toggleVehicleSelection = (vehicleId) => {
+        setSelectedVehicleIds(prev => 
+            prev.includes(vehicleId) 
+                ? prev.filter(id => id !== vehicleId)
+                : [...prev, vehicleId]
+        );
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedVehicleIds.length === filteredVehicles.length) {
+            setSelectedVehicleIds([]);
+        } else {
+            setSelectedVehicleIds(filteredVehicles.map(v => v.id));
+        }
+    };
+
+    const selectedVehicles = vehicles.filter(v => selectedVehicleIds.includes(v.id));
 
     if (showForm) {
         return (
@@ -186,6 +268,13 @@ export default function VehiclesPage() {
                 {/* Filters */}
                 <Card className="p-4 mb-6 bg-white border-0 shadow-sm">
                     <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="flex items-center gap-3">
+                            <Checkbox
+                                checked={filteredVehicles.length > 0 && selectedVehicleIds.length === filteredVehicles.length}
+                                onCheckedChange={toggleSelectAll}
+                            />
+                            <span className="text-sm text-slate-600">Select All</span>
+                        </div>
                         <div className="relative flex-1">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <Input
@@ -236,6 +325,13 @@ export default function VehiclesPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {filteredVehicles.map(vehicle => (
                             <div key={vehicle.id} className="relative group">
+                                <div className="absolute top-2 left-2 z-10">
+                                    <Checkbox
+                                        checked={selectedVehicleIds.includes(vehicle.id)}
+                                        onCheckedChange={() => toggleVehicleSelection(vehicle.id)}
+                                        className="bg-white border-2"
+                                    />
+                                </div>
                                 <VehicleCard
                                     vehicle={vehicle}
                                     currentDriver={getVehicleDriver(vehicle.id)}
@@ -254,6 +350,16 @@ export default function VehiclesPage() {
                         ))}
                     </div>
                 )}
+
+                {selectedVehicleIds.length > 0 && (
+                    <BulkActionsBar
+                        selectedCount={selectedVehicleIds.length}
+                        onClearSelection={() => setSelectedVehicleIds([])}
+                        onBulkStatusUpdate={() => setBulkStatusModalOpen(true)}
+                        onBulkDocumentUpload={() => setBulkDocumentModalOpen(true)}
+                        onBulkDriverAssign={() => setBulkAssignModalOpen(true)}
+                    />
+                )}
             </div>
 
             <AssignDriverModal
@@ -263,6 +369,30 @@ export default function VehiclesPage() {
                 drivers={drivers}
                 onAssign={(data) => assignMutation.mutate(data)}
                 isLoading={assignMutation.isPending}
+            />
+
+            <BulkStatusUpdateModal
+                open={bulkStatusModalOpen}
+                onOpenChange={setBulkStatusModalOpen}
+                selectedCount={selectedVehicleIds.length}
+                onConfirm={(status) => bulkStatusMutation.mutate(status)}
+                isLoading={bulkStatusMutation.isPending}
+            />
+
+            <BulkDocumentUploadModal
+                open={bulkDocumentModalOpen}
+                onOpenChange={setBulkDocumentModalOpen}
+                selectedVehicles={selectedVehicles}
+                onComplete={(docs) => bulkDocumentMutation.mutate(docs)}
+            />
+
+            <AssignDriverModal
+                open={bulkAssignModalOpen}
+                onOpenChange={setBulkAssignModalOpen}
+                vehicle={{ registration_number: `${selectedVehicleIds.length} vehicles` }}
+                drivers={drivers}
+                onAssign={(data) => bulkAssignMutation.mutate(data)}
+                isLoading={bulkAssignMutation.isPending}
             />
         </div>
     );
