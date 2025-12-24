@@ -1,0 +1,189 @@
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { 
+    Users, Plus, Search, Filter, ArrowLeft 
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { toast } from "sonner";
+
+import DriverCard from "@/components/drivers/DriverCard";
+import DriverForm from "@/components/drivers/DriverForm";
+
+const Driver = base44.entities.Driver;
+
+export default function DriversPage() {
+    const [showForm, setShowForm] = useState(false);
+    const [editingDriver, setEditingDriver] = useState(null);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
+    
+    const queryClient = useQueryClient();
+
+    const { data: drivers = [], isLoading } = useQuery({
+        queryKey: ['drivers'],
+        queryFn: () => Driver.list('-created_date')
+    });
+
+    const createMutation = useMutation({
+        mutationFn: (data) => Driver.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['drivers'] });
+            setShowForm(false);
+            setEditingDriver(null);
+            toast.success("Driver added successfully");
+        }
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: ({ id, data }) => Driver.update(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['drivers'] });
+            setShowForm(false);
+            setEditingDriver(null);
+            toast.success("Driver updated successfully");
+        }
+    });
+
+    const handleSave = (data) => {
+        if (editingDriver) {
+            updateMutation.mutate({ id: editingDriver.id, data });
+        } else {
+            createMutation.mutate(data);
+        }
+    };
+
+    const handleEdit = (driver) => {
+        setEditingDriver(driver);
+        setShowForm(true);
+    };
+
+    const filteredDrivers = drivers.filter(d => {
+        const matchesSearch = d.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            d.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            d.bank_payment_reference?.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === "all" || d.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
+
+    if (showForm) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 sm:p-6 lg:p-8">
+                <div className="max-w-4xl mx-auto">
+                    <Button 
+                        variant="ghost" 
+                        onClick={() => { setShowForm(false); setEditingDriver(null); }}
+                        className="mb-4"
+                    >
+                        <ArrowLeft className="w-4 h-4 mr-2" />
+                        Back to Drivers
+                    </Button>
+                    <DriverForm
+                        driver={editingDriver}
+                        onSave={handleSave}
+                        onCancel={() => { setShowForm(false); setEditingDriver(null); }}
+                        isLoading={createMutation.isPending || updateMutation.isPending}
+                    />
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-4">
+                        <Link to={createPageUrl("AdminDashboard")}>
+                            <Button variant="ghost" size="icon">
+                                <ArrowLeft className="w-5 h-5" />
+                            </Button>
+                        </Link>
+                        <div>
+                            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+                                Drivers
+                            </h1>
+                            <p className="text-slate-500 mt-1">
+                                {drivers.length} drivers registered
+                            </p>
+                        </div>
+                    </div>
+                    <Button 
+                        className="bg-blue-600 hover:bg-blue-700"
+                        onClick={() => setShowForm(true)}
+                    >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Driver
+                    </Button>
+                </div>
+
+                {/* Filters */}
+                <Card className="p-4 mb-6 bg-white border-0 shadow-sm">
+                    <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Input
+                                placeholder="Search by name, phone, or payment reference..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-40">
+                                <Filter className="w-4 h-4 mr-2" />
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="inactive">Inactive</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </Card>
+
+                {/* Driver Grid */}
+                {isLoading ? (
+                    <div className="flex items-center justify-center py-20">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
+                ) : filteredDrivers.length === 0 ? (
+                    <Card className="p-12 text-center bg-white border-0 shadow-sm">
+                        <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-slate-900 mb-2">No drivers found</h3>
+                        <p className="text-slate-500 mb-4">
+                            {searchTerm || statusFilter !== "all" 
+                                ? "Try adjusting your filters"
+                                : "Add your first driver to get started"
+                            }
+                        </p>
+                        {!searchTerm && statusFilter === "all" && (
+                            <Button onClick={() => setShowForm(true)}>
+                                <Plus className="w-4 h-4 mr-2" />
+                                Add Driver
+                            </Button>
+                        )}
+                    </Card>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredDrivers.map(driver => (
+                            <DriverCard
+                                key={driver.id}
+                                driver={driver}
+                                onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
+                                onEdit={() => handleEdit(driver)}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
