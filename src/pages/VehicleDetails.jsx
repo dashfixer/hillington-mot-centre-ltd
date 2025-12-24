@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
-    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -17,12 +17,15 @@ import { toast } from "sonner";
 import AssignDriverModal from "@/components/assignments/AssignDriverModal";
 import MaintenanceCard from "@/components/maintenance/MaintenanceCard";
 import MaintenanceForm from "@/components/maintenance/MaintenanceForm";
+import DocumentCard from "@/components/documents/DocumentCard";
+import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
 const DriverAssignment = base44.entities.DriverAssignment;
 const DamageReport = base44.entities.DamageReport;
 const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
+const VehicleDocument = base44.entities.VehicleDocument;
 
 export default function VehicleDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -30,6 +33,7 @@ export default function VehicleDetailsPage() {
     const [assignModalOpen, setAssignModalOpen] = useState(false);
     const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
     const [editingMaintenance, setEditingMaintenance] = useState(null);
+    const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
     
     const queryClient = useQueryClient();
 
@@ -59,6 +63,12 @@ export default function VehicleDetailsPage() {
     const { data: maintenance = [] } = useQuery({
         queryKey: ['vehicle-maintenance', vehicleId],
         queryFn: () => MaintenanceSchedule.filter({ vehicle_id: vehicleId }),
+        enabled: !!vehicleId
+    });
+
+    const { data: documents = [] } = useQuery({
+        queryKey: ['vehicle-documents', vehicleId],
+        queryFn: () => VehicleDocument.filter({ vehicle_id: vehicleId }),
         enabled: !!vehicleId
     });
 
@@ -121,6 +131,23 @@ export default function VehicleDetailsPage() {
             }
         });
     };
+
+    const uploadDocumentMutation = useMutation({
+        mutationFn: (data) => VehicleDocument.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-documents'] });
+            setDocumentUploadOpen(false);
+            toast.success("Document uploaded");
+        }
+    });
+
+    const deleteDocumentMutation = useMutation({
+        mutationFn: (id) => VehicleDocument.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-documents'] });
+            toast.success("Document deleted");
+        }
+    });
 
     if (isLoading) {
         return (
@@ -302,6 +329,47 @@ export default function VehicleDetailsPage() {
                             </CardContent>
                         </Card>
 
+                        {/* Documents */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                    <span className="flex items-center gap-2">
+                                        <FileCheck className="w-5 h-5 text-slate-600" />
+                                        Documents
+                                    </span>
+                                    <Button 
+                                        size="sm" 
+                                        onClick={() => setDocumentUploadOpen(true)}
+                                        className="bg-slate-900 hover:bg-slate-800"
+                                    >
+                                        <Upload className="w-4 h-4 mr-1" />
+                                        Upload
+                                    </Button>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {documents.length === 0 ? (
+                                    <p className="text-slate-500 text-center py-4">No documents uploaded</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {documents
+                                            .sort((a, b) => new Date(b.upload_date) - new Date(a.upload_date))
+                                            .map(doc => (
+                                                <DocumentCard
+                                                    key={doc.id}
+                                                    document={doc}
+                                                    onDelete={(d) => {
+                                                        if (confirm("Delete this document?")) {
+                                                            deleteDocumentMutation.mutate(d.id);
+                                                        }
+                                                    }}
+                                                />
+                                            ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
                         {/* Damage Reports */}
                         <Card className="border-0 shadow-sm">
                             <CardHeader>
@@ -448,6 +516,24 @@ export default function VehicleDetailsPage() {
                     }
                 }}
                 isLoading={createMaintenanceMutation.isPending || updateMaintenanceMutation.isPending}
+            />
+
+            <DocumentUploadForm
+                open={documentUploadOpen}
+                onOpenChange={setDocumentUploadOpen}
+                entityType="vehicle"
+                entityId={vehicle?.id}
+                entityName={vehicle?.registration_number}
+                onUploadComplete={(data) => uploadDocumentMutation.mutate(data)}
+                documentTypes={[
+                    { value: "mot_certificate", label: "MOT Certificate" },
+                    { value: "insurance_policy", label: "Insurance Policy" },
+                    { value: "v5c_logbook", label: "V5C Logbook" },
+                    { value: "service_history", label: "Service History" },
+                    { value: "warranty", label: "Warranty" },
+                    { value: "purchase_invoice", label: "Purchase Invoice" },
+                    { value: "other", label: "Other" }
+                ]}
             />
         </div>
     );

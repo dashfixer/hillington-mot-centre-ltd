@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
-    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -16,11 +16,14 @@ import { toast } from "sonner";
 import FineCard from "@/components/fines/FineCard";
 import FineForm from "@/components/fines/FineForm";
 import PaymentModal from "@/components/fines/PaymentModal";
+import DocumentCard from "@/components/documents/DocumentCard";
+import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
 const DriverAssignment = base44.entities.DriverAssignment;
 const DriverFine = base44.entities.DriverFine;
+const DriverDocument = base44.entities.DriverDocument;
 
 export default function DriverDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -30,6 +33,7 @@ export default function DriverDetailsPage() {
     const [paymentModalOpen, setPaymentModalOpen] = useState(false);
     const [editingFine, setEditingFine] = useState(null);
     const [selectedFine, setSelectedFine] = useState(null);
+    const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
 
     const { data: driver, isLoading } = useQuery({
         queryKey: ['driver', driverId],
@@ -54,6 +58,12 @@ export default function DriverDetailsPage() {
         enabled: !!driverId
     });
 
+    const { data: documents = [] } = useQuery({
+        queryKey: ['driver-documents', driverId],
+        queryFn: () => DriverDocument.filter({ driver_id: driverId }),
+        enabled: !!driverId
+    });
+
     const createFineMutation = useMutation({
         mutationFn: (data) => DriverFine.create(data),
         onSuccess: () => {
@@ -73,6 +83,23 @@ export default function DriverDetailsPage() {
             setEditingFine(null);
             setSelectedFine(null);
             toast.success("Fine updated");
+        }
+    });
+
+    const uploadDocumentMutation = useMutation({
+        mutationFn: (data) => DriverDocument.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['driver-documents'] });
+            setDocumentUploadOpen(false);
+            toast.success("Document uploaded");
+        }
+    });
+
+    const deleteDocumentMutation = useMutation({
+        mutationFn: (id) => DriverDocument.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['driver-documents'] });
+            toast.success("Document deleted");
         }
     });
 
@@ -397,6 +424,48 @@ export default function DriverDetailsPage() {
                             </Card>
                         )}
 
+                        {/* Documents */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                    <span className="flex items-center gap-2">
+                                        <FileText className="w-5 h-5 text-slate-600" />
+                                        Documents
+                                    </span>
+                                    <Button 
+                                        size="sm" 
+                                        onClick={() => setDocumentUploadOpen(true)}
+                                        className="bg-blue-600 hover:bg-blue-700"
+                                    >
+                                        <Upload className="w-3.5 h-3.5 mr-1" />
+                                        Upload
+                                    </Button>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {documents.length === 0 ? (
+                                    <p className="text-slate-500 text-center py-4 text-sm">No documents uploaded</p>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {documents
+                                            .sort((a, b) => new Date(b.upload_date) - new Date(a.upload_date))
+                                            .slice(0, 3)
+                                            .map(doc => (
+                                                <DocumentCard
+                                                    key={doc.id}
+                                                    document={doc}
+                                                    onDelete={(d) => {
+                                                        if (confirm("Delete this document?")) {
+                                                            deleteDocumentMutation.mutate(d.id);
+                                                        }
+                                                    }}
+                                                />
+                                            ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
                         {driver.notes && (
                             <Card className="border-0 shadow-sm">
                                 <CardHeader>
@@ -490,6 +559,25 @@ export default function DriverDetailsPage() {
                     updateFineMutation.mutate({ id: updatedFine.id, data: updatedFine });
                 }}
                 isLoading={updateFineMutation.isPending}
+            />
+
+            <DocumentUploadForm
+                open={documentUploadOpen}
+                onOpenChange={setDocumentUploadOpen}
+                entityType="driver"
+                entityId={driver?.id}
+                entityName={driver?.full_name}
+                onUploadComplete={(data) => uploadDocumentMutation.mutate(data)}
+                documentTypes={[
+                    { value: "driving_licence", label: "Driving Licence" },
+                    { value: "taxi_badge", label: "Taxi Badge" },
+                    { value: "pco_licence", label: "PCO Licence" },
+                    { value: "dbs_check", label: "DBS Check" },
+                    { value: "medical_certificate", label: "Medical Certificate" },
+                    { value: "passport", label: "Passport" },
+                    { value: "proof_of_address", label: "Proof of Address" },
+                    { value: "other", label: "Other" }
+                ]}
             />
         </div>
     );
