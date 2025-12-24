@@ -1,0 +1,353 @@
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+    Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { format, isPast, differenceInDays } from "date-fns";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+import AssignDriverModal from "@/components/assignments/AssignDriverModal";
+
+const Vehicle = base44.entities.Vehicle;
+const Driver = base44.entities.Driver;
+const DriverAssignment = base44.entities.DriverAssignment;
+const DamageReport = base44.entities.DamageReport;
+
+export default function VehicleDetailsPage() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const vehicleId = urlParams.get('id');
+    const [assignModalOpen, setAssignModalOpen] = useState(false);
+    
+    const queryClient = useQueryClient();
+
+    const { data: vehicle, isLoading } = useQuery({
+        queryKey: ['vehicle', vehicleId],
+        queryFn: () => Vehicle.list().then(list => list.find(v => v.id === vehicleId)),
+        enabled: !!vehicleId
+    });
+
+    const { data: drivers = [] } = useQuery({
+        queryKey: ['drivers'],
+        queryFn: () => Driver.list()
+    });
+
+    const { data: assignments = [] } = useQuery({
+        queryKey: ['vehicle-assignments', vehicleId],
+        queryFn: () => DriverAssignment.filter({ vehicle_id: vehicleId }),
+        enabled: !!vehicleId
+    });
+
+    const { data: damageReports = [] } = useQuery({
+        queryKey: ['vehicle-damage', vehicleId],
+        queryFn: () => DamageReport.filter({ vehicle_id: vehicleId }),
+        enabled: !!vehicleId
+    });
+
+    const assignMutation = useMutation({
+        mutationFn: async (data) => {
+            const currentAssignment = assignments.find(a => a.is_current);
+            if (currentAssignment) {
+                await DriverAssignment.update(currentAssignment.id, { 
+                    is_current: false, 
+                    end_date: data.start_date 
+                });
+            }
+            return DriverAssignment.create(data);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-assignments'] });
+            setAssignModalOpen(false);
+            toast.success("Driver assigned successfully");
+        }
+    });
+
+    const endAssignmentMutation = useMutation({
+        mutationFn: (assignmentId) => DriverAssignment.update(assignmentId, { 
+            is_current: false, 
+            end_date: new Date().toISOString().split('T')[0]
+        }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-assignments'] });
+            toast.success("Assignment ended");
+        }
+    });
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900"></div>
+            </div>
+        );
+    }
+
+    if (!vehicle) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+                <Card className="max-w-md mx-auto p-8 text-center">
+                    <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                    <h2 className="text-xl font-bold mb-2">Vehicle Not Found</h2>
+                    <Link to={createPageUrl("Vehicles")}>
+                        <Button>Back to Vehicles</Button>
+                    </Link>
+                </Card>
+            </div>
+        );
+    }
+
+    const getExpiryBadge = (label, date, icon: any) => {
+        const Icon = icon;
+        if (!date) return null;
+        const days = differenceInDays(new Date(date), new Date());
+        const expired = isPast(new Date(date));
+        
+        return (
+            <div className={cn(
+                "flex items-center justify-between p-4 rounded-xl",
+                expired ? "bg-red-50" : days <= 14 ? "bg-amber-50" : "bg-slate-50"
+            )}>
+                <div className="flex items-center gap-3">
+                    <div className={cn(
+                        "p-2 rounded-lg",
+                        expired ? "bg-red-100" : days <= 14 ? "bg-amber-100" : "bg-slate-100"
+                    )}>
+                        <Icon className={cn(
+                            "w-4 h-4",
+                            expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-600"
+                        )} />
+                    </div>
+                    <span className="font-medium text-slate-900">{label}</span>
+                </div>
+                <div className="text-right">
+                    <p className={cn(
+                        "font-semibold",
+                        expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-900"
+                    )}>
+                        {expired ? "Expired" : `${days} days`}
+                    </p>
+                    <p className="text-sm text-slate-500">{format(new Date(date), "dd MMM yyyy")}</p>
+                </div>
+            </div>
+        );
+    };
+
+    const getDriver = (driverId) => drivers.find(d => d.id === driverId);
+    const currentAssignment = assignments.find(a => a.is_current);
+    const pastAssignments = assignments.filter(a => !a.is_current).sort((a, b) => 
+        new Date(b.end_date) - new Date(a.end_date)
+    );
+
+    const statusColors = {
+        active: "bg-emerald-100 text-emerald-700",
+        inactive: "bg-slate-100 text-slate-600",
+        maintenance: "bg-amber-100 text-amber-700"
+    };
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-4">
+                        <Link to={createPageUrl("Vehicles")}>
+                            <Button variant="ghost" size="icon">
+                                <ArrowLeft className="w-5 h-5" />
+                            </Button>
+                        </Link>
+                        <div className="flex items-center gap-4">
+                            <div className="p-4 bg-slate-900 rounded-2xl">
+                                <Car className="w-8 h-8 text-white" />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-3">
+                                    <h1 className="text-3xl font-bold text-slate-900 tracking-wide">
+                                        {vehicle.registration_number}
+                                    </h1>
+                                    <Badge className={cn("font-medium", statusColors[vehicle.status || "active"])}>
+                                        {vehicle.status || "Active"}
+                                    </Badge>
+                                </div>
+                                <p className="text-slate-500 mt-1">
+                                    {vehicle.make} {vehicle.model} {vehicle.year && `(${vehicle.year})`}
+                                    {vehicle.color && ` • ${vehicle.color}`}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button 
+                            variant="outline"
+                            onClick={() => setAssignModalOpen(true)}
+                        >
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            Assign Driver
+                        </Button>
+                        <Link to={createPageUrl(`Vehicles?edit=${vehicle.id}`)}>
+                            <Button className="bg-slate-900 hover:bg-slate-800">
+                                <Pencil className="w-4 h-4 mr-2" />
+                                Edit
+                            </Button>
+                        </Link>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Key Dates */}
+                    <div className="lg:col-span-2 space-y-6">
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Calendar className="w-5 h-5 text-slate-600" />
+                                    Important Dates
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {getExpiryBadge("Insurance Expiry", vehicle.insurance_expiry_date, Shield)}
+                                {getExpiryBadge("Road Tax Expiry", vehicle.road_tax_expiry_date, FileCheck)}
+                                {getExpiryBadge("MOT Due", vehicle.mot_due_date, FileCheck)}
+                                {getExpiryBadge("Council Test", vehicle.council_test_date, Building2)}
+                            </CardContent>
+                        </Card>
+
+                        {/* Damage Reports */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                    <span className="flex items-center gap-2">
+                                        <AlertTriangle className="w-5 h-5 text-amber-500" />
+                                        Damage Reports
+                                    </span>
+                                    <Link to={createPageUrl("DamageReports")}>
+                                        <Button size="sm" variant="outline">View All</Button>
+                                    </Link>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {damageReports.length === 0 ? (
+                                    <p className="text-slate-500 text-center py-4">No damage reports</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {damageReports.slice(0, 5).map(report => (
+                                            <div key={report.id} className="p-3 bg-slate-50 rounded-lg">
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <Badge className={cn(
+                                                        "text-xs",
+                                                        report.repair_status === "repaired" ? "bg-emerald-100 text-emerald-700" :
+                                                        report.repair_status === "in_progress" ? "bg-blue-100 text-blue-700" :
+                                                        "bg-amber-100 text-amber-700"
+                                                    )}>
+                                                        {report.repair_status?.replace('_', ' ')}
+                                                    </Badge>
+                                                    <span className="text-xs text-slate-500">
+                                                        {format(new Date(report.incident_date), "dd MMM yyyy")}
+                                                    </span>
+                                                </div>
+                                                <p className="text-sm text-slate-700 line-clamp-2">{report.description}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Driver Assignment */}
+                    <div className="space-y-6">
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <UserCircle className="w-5 h-5 text-blue-600" />
+                                    Current Driver
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {currentAssignment ? (
+                                    <div className="space-y-4">
+                                        <div className="p-4 bg-blue-50 rounded-xl">
+                                            <p className="font-bold text-lg text-slate-900">
+                                                {getDriver(currentAssignment.driver_id)?.full_name || "Unknown"}
+                                            </p>
+                                            <p className="text-sm text-slate-500 mt-1">
+                                                Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}
+                                            </p>
+                                        </div>
+                                        <Button 
+                                            variant="outline" 
+                                            className="w-full"
+                                            onClick={() => endAssignmentMutation.mutate(currentAssignment.id)}
+                                        >
+                                            End Assignment
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-4">
+                                        <p className="text-slate-500 mb-4">No driver assigned</p>
+                                        <Button onClick={() => setAssignModalOpen(true)}>
+                                            <UserPlus className="w-4 h-4 mr-2" />
+                                            Assign Driver
+                                        </Button>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Driver History */}
+                        {pastAssignments.length > 0 && (
+                            <Card className="border-0 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-slate-600" />
+                                        Driver History
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="space-y-3">
+                                        {pastAssignments.map(assignment => (
+                                            <div key={assignment.id} className="p-3 bg-slate-50 rounded-lg">
+                                                <p className="font-medium text-slate-900">
+                                                    {getDriver(assignment.driver_id)?.full_name || "Unknown"}
+                                                </p>
+                                                <p className="text-xs text-slate-500 mt-1">
+                                                    {format(new Date(assignment.start_date), "dd MMM yyyy")} - 
+                                                    {assignment.end_date ? format(new Date(assignment.end_date), " dd MMM yyyy") : " Present"}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Notes */}
+                        {vehicle.notes && (
+                            <Card className="border-0 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle>Notes</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-slate-600">{vehicle.notes}</p>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <AssignDriverModal
+                open={assignModalOpen}
+                onOpenChange={setAssignModalOpen}
+                vehicle={vehicle}
+                drivers={drivers}
+                onAssign={(data) => assignMutation.mutate(data)}
+                isLoading={assignMutation.isPending}
+            />
+        </div>
+    );
+}

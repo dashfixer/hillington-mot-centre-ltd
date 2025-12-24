@@ -1,0 +1,326 @@
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+    User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { format, isPast, differenceInDays } from "date-fns";
+import { cn } from "@/lib/utils";
+
+const Driver = base44.entities.Driver;
+const Vehicle = base44.entities.Vehicle;
+const DriverAssignment = base44.entities.DriverAssignment;
+
+export default function DriverDetailsPage() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const driverId = urlParams.get('id');
+
+    const { data: driver, isLoading } = useQuery({
+        queryKey: ['driver', driverId],
+        queryFn: () => Driver.list().then(list => list.find(d => d.id === driverId)),
+        enabled: !!driverId
+    });
+
+    const { data: vehicles = [] } = useQuery({
+        queryKey: ['vehicles'],
+        queryFn: () => Vehicle.list()
+    });
+
+    const { data: assignments = [] } = useQuery({
+        queryKey: ['driver-assignments', driverId],
+        queryFn: () => DriverAssignment.filter({ driver_id: driverId }),
+        enabled: !!driverId
+    });
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
+
+    if (!driver) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+                <Card className="max-w-md mx-auto p-8 text-center">
+                    <User className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                    <h2 className="text-xl font-bold mb-2">Driver Not Found</h2>
+                    <Link to={createPageUrl("Drivers")}>
+                        <Button>Back to Drivers</Button>
+                    </Link>
+                </Card>
+            </div>
+        );
+    }
+
+    const getVehicle = (vehicleId) => vehicles.find(v => v.id === vehicleId);
+    const currentAssignment = assignments.find(a => a.is_current);
+    const pastAssignments = assignments.filter(a => !a.is_current).sort((a, b) => 
+        new Date(b.end_date) - new Date(a.end_date)
+    );
+
+    const getExpiryStatus = (date) => {
+        if (!date) return null;
+        const days = differenceInDays(new Date(date), new Date());
+        if (isPast(new Date(date))) return "expired";
+        if (days <= 30) return "warning";
+        return "ok";
+    };
+
+    const licenceStatus = getExpiryStatus(driver.drivers_licence_expiry);
+    const badgeStatus = getExpiryStatus(driver.taxi_badge_expiry);
+
+    const statusColors = {
+        active: "bg-emerald-100 text-emerald-700",
+        inactive: "bg-slate-100 text-slate-600"
+    };
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-4">
+                        <Link to={createPageUrl("Drivers")}>
+                            <Button variant="ghost" size="icon">
+                                <ArrowLeft className="w-5 h-5" />
+                            </Button>
+                        </Link>
+                        <div className="flex items-center gap-4">
+                            <div className="p-4 bg-blue-600 rounded-2xl">
+                                <User className="w-8 h-8 text-white" />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-3">
+                                    <h1 className="text-3xl font-bold text-slate-900">
+                                        {driver.full_name}
+                                    </h1>
+                                    <Badge className={cn("font-medium", statusColors[driver.status || "active"])}>
+                                        {driver.status || "Active"}
+                                    </Badge>
+                                </div>
+                                {driver.bank_payment_reference && (
+                                    <p className="text-slate-500 mt-1 flex items-center gap-2">
+                                        <CreditCard className="w-4 h-4" />
+                                        {driver.bank_payment_reference}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    <Link to={createPageUrl(`Drivers`)}>
+                        <Button className="bg-blue-600 hover:bg-blue-700">
+                            <Pencil className="w-4 h-4 mr-2" />
+                            Edit
+                        </Button>
+                    </Link>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Contact & Documents */}
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Contact Details */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle>Contact Details</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                {driver.phone && (
+                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                                        <Phone className="w-5 h-5 text-slate-600" />
+                                        <div>
+                                            <p className="text-sm text-slate-500">Phone</p>
+                                            <p className="font-medium">{driver.phone}</p>
+                                        </div>
+                                    </div>
+                                )}
+                                {driver.email && (
+                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                                        <Mail className="w-5 h-5 text-slate-600" />
+                                        <div>
+                                            <p className="text-sm text-slate-500">Email</p>
+                                            <p className="font-medium">{driver.email}</p>
+                                        </div>
+                                    </div>
+                                )}
+                                {driver.address && (
+                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                                        <MapPin className="w-5 h-5 text-slate-600" />
+                                        <div>
+                                            <p className="text-sm text-slate-500">Address</p>
+                                            <p className="font-medium">{driver.address}</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Driving Licence */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <BadgeCheck className="w-5 h-5 text-slate-600" />
+                                    Driving Licence
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="p-4 bg-slate-50 rounded-lg">
+                                        <p className="text-sm text-slate-500 mb-1">Licence Number</p>
+                                        <p className="font-bold text-lg">{driver.drivers_licence_number || "Not provided"}</p>
+                                    </div>
+                                    <div className={cn(
+                                        "p-4 rounded-lg",
+                                        licenceStatus === "expired" ? "bg-red-50" :
+                                        licenceStatus === "warning" ? "bg-amber-50" : "bg-slate-50"
+                                    )}>
+                                        <p className="text-sm text-slate-500 mb-1">Expiry Date</p>
+                                        <p className={cn(
+                                            "font-bold text-lg",
+                                            licenceStatus === "expired" ? "text-red-600" :
+                                            licenceStatus === "warning" ? "text-amber-600" : ""
+                                        )}>
+                                            {driver.drivers_licence_expiry 
+                                                ? format(new Date(driver.drivers_licence_expiry), "dd MMM yyyy")
+                                                : "Not provided"
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                                {driver.drivers_licence_image && (
+                                    <a 
+                                        href={driver.drivers_licence_image} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-2 mt-4 text-blue-600 hover:underline"
+                                    >
+                                        <Image className="w-4 h-4" />
+                                        View Licence Document
+                                    </a>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Taxi Badge */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Calendar className="w-5 h-5 text-slate-600" />
+                                    Taxi Badge / PCO Licence
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="p-4 bg-slate-50 rounded-lg">
+                                        <p className="text-sm text-slate-500 mb-1">Badge Number</p>
+                                        <p className="font-bold text-lg">{driver.taxi_badge_number || "Not provided"}</p>
+                                    </div>
+                                    <div className={cn(
+                                        "p-4 rounded-lg",
+                                        badgeStatus === "expired" ? "bg-red-50" :
+                                        badgeStatus === "warning" ? "bg-amber-50" : "bg-slate-50"
+                                    )}>
+                                        <p className="text-sm text-slate-500 mb-1">Expiry Date</p>
+                                        <p className={cn(
+                                            "font-bold text-lg",
+                                            badgeStatus === "expired" ? "text-red-600" :
+                                            badgeStatus === "warning" ? "text-amber-600" : ""
+                                        )}>
+                                            {driver.taxi_badge_expiry 
+                                                ? format(new Date(driver.taxi_badge_expiry), "dd MMM yyyy")
+                                                : "Not provided"
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                                {driver.taxi_badge_image && (
+                                    <a 
+                                        href={driver.taxi_badge_image} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-2 mt-4 text-blue-600 hover:underline"
+                                    >
+                                        <Image className="w-4 h-4" />
+                                        View Badge Document
+                                    </a>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Current & Past Vehicles */}
+                    <div className="space-y-6">
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Car className="w-5 h-5 text-slate-600" />
+                                    Current Vehicle
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {currentAssignment ? (
+                                    <div className="p-4 bg-blue-50 rounded-xl">
+                                        <p className="font-bold text-lg text-slate-900">
+                                            {getVehicle(currentAssignment.vehicle_id)?.registration_number || "Unknown"}
+                                        </p>
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            {getVehicle(currentAssignment.vehicle_id)?.make} {getVehicle(currentAssignment.vehicle_id)?.model}
+                                        </p>
+                                        <p className="text-xs text-slate-500 mt-2">
+                                            Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-500 text-center py-4">No vehicle assigned</p>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {pastAssignments.length > 0 && (
+                            <Card className="border-0 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-slate-600" />
+                                        Vehicle History
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="space-y-3">
+                                        {pastAssignments.map(assignment => (
+                                            <div key={assignment.id} className="p-3 bg-slate-50 rounded-lg">
+                                                <p className="font-medium text-slate-900">
+                                                    {getVehicle(assignment.vehicle_id)?.registration_number || "Unknown"}
+                                                </p>
+                                                <p className="text-xs text-slate-500 mt-1">
+                                                    {format(new Date(assignment.start_date), "dd MMM yyyy")} - 
+                                                    {assignment.end_date ? format(new Date(assignment.end_date), " dd MMM yyyy") : " Present"}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {driver.notes && (
+                            <Card className="border-0 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle>Notes</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-slate-600">{driver.notes}</p>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

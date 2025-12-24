@@ -2,6 +2,10 @@ import AdminDashboard from './pages/AdminDashboard';
 import Vehicles from './pages/Vehicles';
 import Drivers from './pages/Drivers';
 import DamageReports from './pages/DamageReports';
+import VehicleDetails from './pages/VehicleDetails';
+import DriverDetails from './pages/DriverDetails';
+import ClientPortal from './pages/ClientPortal';
+import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
@@ -9,9 +13,13 @@ export const PAGES = {
     "Vehicles": Vehicles,
     "Drivers": Drivers,
     "DamageReports": DamageReports,
+    "VehicleDetails": VehicleDetails,
+    "DriverDetails": DriverDetails,
+    "ClientPortal": ClientPortal,
 }
 
 export const pagesConfig = {
     mainPage: "AdminDashboard",
     Pages: PAGES,
+    Layout: __Layout,
 };
