@@ -95,6 +95,30 @@ export default function ExpiryNotificationChecker() {
                     }
                 }
 
+                // Check maintenance schedules
+                for (const item of maintenance) {
+                    if (setting.maintenance_alert && item.scheduled_date) {
+                        const days = differenceInDays(new Date(item.scheduled_date), new Date());
+                        if (days <= setting.maintenance_alert_days && days >= 0) {
+                            const typeLabel = {
+                                oil_change: "Oil Change",
+                                tire_rotation: "Tire Rotation",
+                                brake_service: "Brake Service",
+                                air_filter: "Air Filter",
+                                transmission_service: "Transmission Service",
+                                other: item.custom_maintenance_type || "Maintenance"
+                            }[item.maintenance_type] || item.maintenance_type;
+
+                            notifications.push({
+                                type: "maintenance_alert",
+                                subject: `Maintenance due soon - ${item.vehicle_registration}`,
+                                message: `${typeLabel} is scheduled for vehicle ${item.vehicle_registration} in ${days} days on ${item.scheduled_date}.${item.service_provider ? ` Service provider: ${item.service_provider}` : ""}`,
+                                vehicle: item.vehicle_registration
+                            });
+                        }
+                    }
+                }
+
                 // Check driver documents
                 for (const driver of drivers) {
                     // Driver Licence
