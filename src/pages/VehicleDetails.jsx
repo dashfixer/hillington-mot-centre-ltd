@@ -102,8 +102,7 @@ export default function VehicleDetailsPage() {
         );
     }
 
-    const getExpiryBadge = (label, date, icon: any) => {
-        const Icon = icon;
+    const getExpiryBadge = (label, date, Icon) => {
         if (!date) return null;
         const days = differenceInDays(new Date(date), new Date());
         const expired = isPast(new Date(date));
