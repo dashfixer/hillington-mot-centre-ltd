@@ -1,0 +1,110 @@
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar } from "lucide-react";
+import { format, isPast, differenceInDays } from "date-fns";
+import { cn } from "@/lib/utils";
+
+export default function DriverCard({ driver, onView, onEdit, showActions = true }) {
+    const statusColors = {
+        active: "bg-emerald-100 text-emerald-700",
+        inactive: "bg-slate-100 text-slate-600"
+    };
+
+    const getExpiryStatus = (date) => {
+        if (!date) return null;
+        const days = differenceInDays(new Date(date), new Date());
+        if (isPast(new Date(date))) return "expired";
+        if (days <= 30) return "warning";
+        return "ok";
+    };
+
+    const licenceStatus = getExpiryStatus(driver.drivers_licence_expiry);
+    const badgeStatus = getExpiryStatus(driver.taxi_badge_expiry);
+
+    return (
+        <Card className="p-5 bg-white border-0 shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                    <div className="p-3 bg-blue-600 rounded-xl">
+                        <User className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                        <h3 className="font-bold text-lg text-slate-900">{driver.full_name}</h3>
+                        {driver.bank_payment_reference && (
+                            <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                                <CreditCard className="w-3 h-3" />
+                                {driver.bank_payment_reference}
+                            </p>
+                        )}
+                    </div>
+                </div>
+                <Badge className={cn("font-medium", statusColors[driver.status || "active"])}>
+                    {driver.status || "Active"}
+                </Badge>
+            </div>
+
+            <div className="space-y-2 mb-4">
+                {driver.phone && (
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <Phone className="w-4 h-4" />
+                        {driver.phone}
+                    </div>
+                )}
+                {driver.email && (
+                    <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <Mail className="w-4 h-4" />
+                        {driver.email}
+                    </div>
+                )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 mb-4">
+                {driver.drivers_licence_expiry && (
+                    <div className={cn(
+                        "flex items-center gap-2 text-xs px-2 py-1.5 rounded-md",
+                        licenceStatus === "expired" ? "bg-red-50 text-red-600" :
+                        licenceStatus === "warning" ? "bg-amber-50 text-amber-600" :
+                        "bg-slate-50 text-slate-600"
+                    )}>
+                        <BadgeCheck className="w-3 h-3" />
+                        <span>Licence: {format(new Date(driver.drivers_licence_expiry), "dd/MM/yy")}</span>
+                    </div>
+                )}
+                {driver.taxi_badge_expiry && (
+                    <div className={cn(
+                        "flex items-center gap-2 text-xs px-2 py-1.5 rounded-md",
+                        badgeStatus === "expired" ? "bg-red-50 text-red-600" :
+                        badgeStatus === "warning" ? "bg-amber-50 text-amber-600" :
+                        "bg-slate-50 text-slate-600"
+                    )}>
+                        <Calendar className="w-3 h-3" />
+                        <span>Badge: {format(new Date(driver.taxi_badge_expiry), "dd/MM/yy")}</span>
+                    </div>
+                )}
+            </div>
+
+            {showActions && (
+                <div className="flex gap-2 pt-4 border-t border-slate-100">
+                    <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="flex-1"
+                        onClick={() => onView?.(driver)}
+                    >
+                        <Eye className="w-4 h-4 mr-2" />
+                        View
+                    </Button>
+                    <Button 
+                        size="sm" 
+                        className="flex-1 bg-slate-900 hover:bg-slate-800"
+                        onClick={() => onEdit?.(driver)}
+                    >
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Edit
+                    </Button>
+                </div>
+            )}
+        </Card>
+    );
+}

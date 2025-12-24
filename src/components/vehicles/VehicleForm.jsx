@@ -1,0 +1,208 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Car, Save, X } from "lucide-react";
+
+export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
+    const [formData, setFormData] = useState({
+        registration_number: "",
+        make: "",
+        model: "",
+        year: "",
+        color: "",
+        insurance_expiry_date: "",
+        road_tax_expiry_date: "",
+        mot_due_date: "",
+        council_test_date: "",
+        status: "active",
+        notes: ""
+    });
+
+    useEffect(() => {
+        if (vehicle) {
+            setFormData({
+                registration_number: vehicle.registration_number || "",
+                make: vehicle.make || "",
+                model: vehicle.model || "",
+                year: vehicle.year || "",
+                color: vehicle.color || "",
+                insurance_expiry_date: vehicle.insurance_expiry_date || "",
+                road_tax_expiry_date: vehicle.road_tax_expiry_date || "",
+                mot_due_date: vehicle.mot_due_date || "",
+                council_test_date: vehicle.council_test_date || "",
+                status: vehicle.status || "active",
+                notes: vehicle.notes || ""
+            });
+        }
+    }, [vehicle]);
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        const dataToSave = {
+            ...formData,
+            year: formData.year ? Number(formData.year) : null
+        };
+        onSave(dataToSave);
+    };
+
+    return (
+        <Card className="border-0 shadow-lg">
+            <CardHeader className="bg-slate-900 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-2">
+                    <Car className="w-5 h-5" />
+                    {vehicle ? "Edit Vehicle" : "Add New Vehicle"}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="registration_number">Registration Number *</Label>
+                            <Input
+                                id="registration_number"
+                                value={formData.registration_number}
+                                onChange={(e) => setFormData({...formData, registration_number: e.target.value.toUpperCase()})}
+                                placeholder="AB12 CDE"
+                                className="uppercase font-semibold text-lg"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="status">Status</Label>
+                            <Select
+                                value={formData.status}
+                                onValueChange={(value) => setFormData({...formData, status: value})}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="active">Active</SelectItem>
+                                    <SelectItem value="inactive">Inactive</SelectItem>
+                                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="make">Make</Label>
+                            <Input
+                                id="make"
+                                value={formData.make}
+                                onChange={(e) => setFormData({...formData, make: e.target.value})}
+                                placeholder="Toyota"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="model">Model</Label>
+                            <Input
+                                id="model"
+                                value={formData.model}
+                                onChange={(e) => setFormData({...formData, model: e.target.value})}
+                                placeholder="Prius"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="year">Year</Label>
+                            <Input
+                                id="year"
+                                type="number"
+                                value={formData.year}
+                                onChange={(e) => setFormData({...formData, year: e.target.value})}
+                                placeholder="2022"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="color">Color</Label>
+                            <Input
+                                id="color"
+                                value={formData.color}
+                                onChange={(e) => setFormData({...formData, color: e.target.value})}
+                                placeholder="White"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border-t pt-6">
+                        <h3 className="font-semibold text-slate-900 mb-4">Important Dates</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="insurance_expiry_date">Insurance Expiry</Label>
+                                <Input
+                                    id="insurance_expiry_date"
+                                    type="date"
+                                    value={formData.insurance_expiry_date}
+                                    onChange={(e) => setFormData({...formData, insurance_expiry_date: e.target.value})}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="road_tax_expiry_date">Road Tax Expiry</Label>
+                                <Input
+                                    id="road_tax_expiry_date"
+                                    type="date"
+                                    value={formData.road_tax_expiry_date}
+                                    onChange={(e) => setFormData({...formData, road_tax_expiry_date: e.target.value})}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="mot_due_date">MOT Due Date</Label>
+                                <Input
+                                    id="mot_due_date"
+                                    type="date"
+                                    value={formData.mot_due_date}
+                                    onChange={(e) => setFormData({...formData, mot_due_date: e.target.value})}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="council_test_date">Council Test Date</Label>
+                                <Input
+                                    id="council_test_date"
+                                    type="date"
+                                    value={formData.council_test_date}
+                                    onChange={(e) => setFormData({...formData, council_test_date: e.target.value})}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="notes">Notes</Label>
+                        <Textarea
+                            id="notes"
+                            value={formData.notes}
+                            onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                            placeholder="Any additional notes..."
+                            rows={3}
+                        />
+                    </div>
+
+                    <div className="flex gap-3 pt-4 border-t">
+                        <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={onCancel}
+                            className="flex-1"
+                        >
+                            <X className="w-4 h-4 mr-2" />
+                            Cancel
+                        </Button>
+                        <Button 
+                            type="submit" 
+                            className="flex-1 bg-slate-900 hover:bg-slate-800"
+                            disabled={isLoading}
+                        >
+                            <Save className="w-4 h-4 mr-2" />
+                            {isLoading ? "Saving..." : "Save Vehicle"}
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}
