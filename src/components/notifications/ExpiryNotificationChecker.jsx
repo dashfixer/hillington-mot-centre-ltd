@@ -27,6 +27,11 @@ export default function ExpiryNotificationChecker() {
         queryFn: () => base44.entities.NotificationSettings.list()
     });
 
+    const { data: maintenance = [] } = useQuery({
+        queryKey: ['maintenance-schedules'],
+        queryFn: () => base44.entities.MaintenanceSchedule.filter({ status: "scheduled" })
+    });
+
     const checkAndSendNotifications = async () => {
         setSending(true);
         let sentCount = 0;
@@ -114,6 +119,30 @@ export default function ExpiryNotificationChecker() {
                                 subject: `Taxi badge expiring soon - ${driver.full_name}`,
                                 message: `The taxi badge for ${driver.full_name} will expire in ${days} days on ${driver.taxi_badge_expiry}.`,
                                 driver: driver.full_name
+                            });
+                        }
+                    }
+                }
+
+                // Check maintenance schedules
+                for (const item of maintenance) {
+                    if (setting.maintenance_alert && item.scheduled_date) {
+                        const days = differenceInDays(new Date(item.scheduled_date), new Date());
+                        if (days <= setting.maintenance_alert_days && days >= 0) {
+                            const typeLabel = {
+                                oil_change: "Oil Change",
+                                tire_rotation: "Tire Rotation",
+                                brake_service: "Brake Service",
+                                air_filter: "Air Filter",
+                                transmission_service: "Transmission Service",
+                                other: item.custom_maintenance_type || "Maintenance"
+                            }[item.maintenance_type] || item.maintenance_type;
+
+                            notifications.push({
+                                type: "maintenance_alert",
+                                subject: `Maintenance due soon - ${item.vehicle_registration}`,
+                                message: `${typeLabel} is scheduled for vehicle ${item.vehicle_registration} in ${days} days on ${item.scheduled_date}.${item.service_provider ? ` Service provider: ${item.service_provider}` : ""}`,
+                                vehicle: item.vehicle_registration
                             });
                         }
                     }

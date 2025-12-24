@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
-    UserCircle, Clock, Pencil, UserPlus, AlertTriangle
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -15,16 +15,21 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 import AssignDriverModal from "@/components/assignments/AssignDriverModal";
+import MaintenanceCard from "@/components/maintenance/MaintenanceCard";
+import MaintenanceForm from "@/components/maintenance/MaintenanceForm";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
 const DriverAssignment = base44.entities.DriverAssignment;
 const DamageReport = base44.entities.DamageReport;
+const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 
 export default function VehicleDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
     const vehicleId = urlParams.get('id');
     const [assignModalOpen, setAssignModalOpen] = useState(false);
+    const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
+    const [editingMaintenance, setEditingMaintenance] = useState(null);
     
     const queryClient = useQueryClient();
 
@@ -48,6 +53,12 @@ export default function VehicleDetailsPage() {
     const { data: damageReports = [] } = useQuery({
         queryKey: ['vehicle-damage', vehicleId],
         queryFn: () => DamageReport.filter({ vehicle_id: vehicleId }),
+        enabled: !!vehicleId
+    });
+
+    const { data: maintenance = [] } = useQuery({
+        queryKey: ['vehicle-maintenance', vehicleId],
+        queryFn: () => MaintenanceSchedule.filter({ vehicle_id: vehicleId }),
         enabled: !!vehicleId
     });
 
@@ -79,6 +90,37 @@ export default function VehicleDetailsPage() {
             toast.success("Assignment ended");
         }
     });
+
+    const createMaintenanceMutation = useMutation({
+        mutationFn: (data) => MaintenanceSchedule.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-maintenance'] });
+            setMaintenanceModalOpen(false);
+            setEditingMaintenance(null);
+            toast.success("Maintenance scheduled");
+        }
+    });
+
+    const updateMaintenanceMutation = useMutation({
+        mutationFn: ({ id, data }) => MaintenanceSchedule.update(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-maintenance'] });
+            setMaintenanceModalOpen(false);
+            setEditingMaintenance(null);
+            toast.success("Maintenance updated");
+        }
+    });
+
+    const completeMaintenance = (item) => {
+        updateMaintenanceMutation.mutate({
+            id: item.id,
+            data: {
+                ...item,
+                status: "completed",
+                completed_date: new Date().toISOString().split('T')[0]
+            }
+        });
+    };
 
     if (isLoading) {
         return (
@@ -215,6 +257,51 @@ export default function VehicleDetailsPage() {
                             </CardContent>
                         </Card>
 
+                        {/* Maintenance Schedule */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center justify-between">
+                                    <span className="flex items-center gap-2">
+                                        <Wrench className="w-5 h-5 text-blue-600" />
+                                        Maintenance Schedule
+                                    </span>
+                                    <Button 
+                                        size="sm" 
+                                        onClick={() => {
+                                            setEditingMaintenance(null);
+                                            setMaintenanceModalOpen(true);
+                                        }}
+                                        className="bg-blue-600 hover:bg-blue-700"
+                                    >
+                                        <Plus className="w-4 h-4 mr-1" />
+                                        Schedule
+                                    </Button>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {maintenance.length === 0 ? (
+                                    <p className="text-slate-500 text-center py-4">No maintenance scheduled</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {maintenance
+                                            .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date))
+                                            .slice(0, 5)
+                                            .map(item => (
+                                                <MaintenanceCard
+                                                    key={item.id}
+                                                    maintenance={item}
+                                                    onEdit={(m) => {
+                                                        setEditingMaintenance(m);
+                                                        setMaintenanceModalOpen(true);
+                                                    }}
+                                                    onComplete={completeMaintenance}
+                                                />
+                                            ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
                         {/* Damage Reports */}
                         <Card className="border-0 shadow-sm">
                             <CardHeader>
@@ -346,6 +433,21 @@ export default function VehicleDetailsPage() {
                 drivers={drivers}
                 onAssign={(data) => assignMutation.mutate(data)}
                 isLoading={assignMutation.isPending}
+            />
+
+            <MaintenanceForm
+                open={maintenanceModalOpen}
+                onOpenChange={setMaintenanceModalOpen}
+                maintenance={editingMaintenance}
+                vehicle={vehicle}
+                onSave={(data) => {
+                    if (editingMaintenance) {
+                        updateMaintenanceMutation.mutate({ id: editingMaintenance.id, data });
+                    } else {
+                        createMaintenanceMutation.mutate(data);
+                    }
+                }}
+                isLoading={createMaintenanceMutation.isPending || updateMaintenanceMutation.isPending}
             />
         </div>
     );

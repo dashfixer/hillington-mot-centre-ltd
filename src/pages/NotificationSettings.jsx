@@ -40,6 +40,8 @@ export default function NotificationSettingsPage() {
         taxi_badge_alert: true,
         taxi_badge_alert_days: 30,
         damage_report_alert: true,
+        maintenance_alert: true,
+        maintenance_alert_days: 7,
         daily_summary: false
     });
 
@@ -320,6 +322,16 @@ export default function NotificationSettingsPage() {
                                     onEnabledChange={(checked) => setSettings({...settings, damage_report_alert: checked})}
                                     icon={AlertTriangle}
                                     color="red"
+                                />
+                                <NotificationPreferenceCard
+                                    title="Scheduled Maintenance"
+                                    description="Get notified before scheduled vehicle maintenance"
+                                    enabled={settings.maintenance_alert}
+                                    onEnabledChange={(checked) => setSettings({...settings, maintenance_alert: checked})}
+                                    daysValue={settings.maintenance_alert_days}
+                                    onDaysChange={(days) => setSettings({...settings, maintenance_alert_days: days})}
+                                    icon={Wrench}
+                                    color="blue"
                                 />
                                 <NotificationPreferenceCard
                                     title="Daily Summary"
