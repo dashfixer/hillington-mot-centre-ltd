@@ -1,11 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar } from "lucide-react";
+import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, AlertCircle } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export default function DriverCard({ driver, onView, onEdit, showActions = true }) {
+export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0 }) {
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"

@@ -1,24 +1,35 @@
+import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
-    BadgeCheck, Calendar, Car, Clock, Pencil, Image
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import FineCard from "@/components/fines/FineCard";
+import FineForm from "@/components/fines/FineForm";
+import PaymentModal from "@/components/fines/PaymentModal";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
 const DriverAssignment = base44.entities.DriverAssignment;
+const DriverFine = base44.entities.DriverFine;
 
 export default function DriverDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
     const driverId = urlParams.get('id');
+    const queryClient = useQueryClient();
+    const [fineModalOpen, setFineModalOpen] = useState(false);
+    const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+    const [editingFine, setEditingFine] = useState(null);
+    const [selectedFine, setSelectedFine] = useState(null);
 
     const { data: driver, isLoading } = useQuery({
         queryKey: ['driver', driverId],
@@ -35,6 +46,34 @@ export default function DriverDetailsPage() {
         queryKey: ['driver-assignments', driverId],
         queryFn: () => DriverAssignment.filter({ driver_id: driverId }),
         enabled: !!driverId
+    });
+
+    const { data: fines = [] } = useQuery({
+        queryKey: ['driver-fines', driverId],
+        queryFn: () => DriverFine.filter({ driver_id: driverId }),
+        enabled: !!driverId
+    });
+
+    const createFineMutation = useMutation({
+        mutationFn: (data) => DriverFine.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['driver-fines'] });
+            setFineModalOpen(false);
+            setEditingFine(null);
+            toast.success("Fine added");
+        }
+    });
+
+    const updateFineMutation = useMutation({
+        mutationFn: ({ id, data }) => DriverFine.update(id, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['driver-fines'] });
+            setFineModalOpen(false);
+            setPaymentModalOpen(false);
+            setEditingFine(null);
+            setSelectedFine(null);
+            toast.success("Fine updated");
+        }
     });
 
     if (isLoading) {
@@ -64,6 +103,9 @@ export default function DriverDetailsPage() {
     const pastAssignments = assignments.filter(a => !a.is_current).sort((a, b) => 
         new Date(b.end_date) - new Date(a.end_date)
     );
+
+    const totalOutstanding = fines.reduce((sum, fine) => sum + (fine.amount_outstanding || 0), 0);
+    const outstandingFines = fines.filter(f => f.status !== "paid");
 
     const getExpiryStatus = (date) => {
         if (!date) return null;
@@ -367,7 +409,88 @@ export default function DriverDetailsPage() {
                         )}
                     </div>
                 </div>
+
+                {/* Fines & Charges Section */}
+                <div className="mt-6">
+                    <Card className="border-0 shadow-sm">
+                        <CardHeader>
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <AlertCircle className="w-5 h-5 text-red-600" />
+                                        Fines & Charges
+                                    </CardTitle>
+                                    {totalOutstanding > 0 && (
+                                        <p className="text-sm text-slate-500 mt-1">
+                                            Total Outstanding: <span className="font-bold text-red-600">£{totalOutstanding.toFixed(2)}</span>
+                                        </p>
+                                    )}
+                                </div>
+                                <Button 
+                                    onClick={() => {
+                                        setEditingFine(null);
+                                        setFineModalOpen(true);
+                                    }}
+                                    className="bg-red-600 hover:bg-red-700"
+                                >
+                                    <Plus className="w-4 h-4 mr-2" />
+                                    Add Fine
+                                </Button>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {fines.length === 0 ? (
+                                <p className="text-slate-500 text-center py-8">No fines or charges recorded</p>
+                            ) : (
+                                <div className="space-y-3">
+                                    {fines
+                                        .sort((a, b) => new Date(b.incident_date) - new Date(a.incident_date))
+                                        .map(fine => (
+                                            <FineCard
+                                                key={fine.id}
+                                                fine={fine}
+                                                onEdit={(f) => {
+                                                    setEditingFine(f);
+                                                    setFineModalOpen(true);
+                                                }}
+                                                onRecordPayment={(f) => {
+                                                    setSelectedFine(f);
+                                                    setPaymentModalOpen(true);
+                                                }}
+                                            />
+                                        ))}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
+
+            <FineForm
+                open={fineModalOpen}
+                onOpenChange={setFineModalOpen}
+                fine={editingFine}
+                driver={driver}
+                vehicles={vehicles}
+                onSave={(data) => {
+                    if (editingFine) {
+                        updateFineMutation.mutate({ id: editingFine.id, data });
+                    } else {
+                        createFineMutation.mutate(data);
+                    }
+                }}
+                isLoading={createFineMutation.isPending || updateFineMutation.isPending}
+            />
+
+            <PaymentModal
+                open={paymentModalOpen}
+                onOpenChange={setPaymentModalOpen}
+                fine={selectedFine}
+                onRecordPayment={(updatedFine) => {
+                    updateFineMutation.mutate({ id: updatedFine.id, data: updatedFine });
+                }}
+                isLoading={updateFineMutation.isPending}
+            />
         </div>
     );
 }
