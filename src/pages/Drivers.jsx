@@ -30,6 +30,11 @@ export default function DriversPage() {
         queryFn: () => Driver.list('-created_date')
     });
 
+    const { data: allFines = [] } = useQuery({
+        queryKey: ['driver-fines'],
+        queryFn: () => base44.entities.DriverFine.list()
+    });
+
     const createMutation = useMutation({
         mutationFn: (data) => Driver.create(data),
         onSuccess: () => {
@@ -70,6 +75,12 @@ export default function DriversPage() {
         const matchesStatus = statusFilter === "all" || d.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
+
+    const getDriverOutstandingFines = (driverId) => {
+        return allFines
+            .filter(f => f.driver_id === driverId && f.status !== "paid")
+            .reduce((sum, fine) => sum + (fine.amount_outstanding || 0), 0);
+    };
 
     if (showForm) {
         return (
@@ -179,6 +190,7 @@ export default function DriversPage() {
                                 driver={driver}
                                 onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
                                 onEdit={() => handleEdit(driver)}
+                                outstandingFines={getDriverOutstandingFines(driver.id)}
                             />
                         ))}
                     </div>
