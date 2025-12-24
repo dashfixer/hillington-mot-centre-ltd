@@ -3,7 +3,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
-    Menu, X, LogOut, UserCircle
+    Menu, X, LogOut, UserCircle, Bell
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
@@ -30,6 +30,10 @@ export default function Layout({ children, currentPageName }) {
         { name: "Vehicles", page: "Vehicles", icon: Car },
         { name: "Drivers", page: "Drivers", icon: Users },
         { name: "Damage Reports", page: "DamageReports", icon: AlertTriangle },
+    ];
+
+    const secondaryNav = [
+        { name: "Notifications", page: "NotificationSettings", icon: Bell }
     ];
 
     const NavItem = ({ item }) => {
@@ -102,6 +106,15 @@ export default function Layout({ children, currentPageName }) {
                         {navigation.map((item) => (
                             <NavItem key={item.name} item={item} />
                         ))}
+                        
+                        <div className="pt-4 mt-4 border-t border-slate-100">
+                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 mb-2">
+                                Settings
+                            </p>
+                            {secondaryNav.map((item) => (
+                                <NavItem key={item.name} item={item} />
+                            ))}
+                        </div>
                     </nav>
 
                     {/* Driver Portal Link */}

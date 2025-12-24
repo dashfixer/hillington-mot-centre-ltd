@@ -41,7 +41,43 @@ export default function DamageReportsPage() {
     });
 
     const createMutation = useMutation({
-        mutationFn: (data) => DamageReport.create(data),
+        mutationFn: async (data) => {
+            const report = await DamageReport.create(data);
+            
+            // Send notification
+            try {
+                const settings = await base44.entities.NotificationSettings.list();
+                for (const setting of settings) {
+                    if (setting.damage_report_alert) {
+                        const message = `New damage report submitted for vehicle ${data.vehicle_registration}. Type: ${data.report_type}. Description: ${data.description}`;
+                        
+                        if (setting.notification_method === "email" || setting.notification_method === "both") {
+                            await base44.integrations.Core.SendEmail({
+                                to: setting.user_email,
+                                subject: `🚨 New Damage Report - ${data.vehicle_registration}`,
+                                body: message
+                            });
+                            
+                            await base44.entities.NotificationLog.create({
+                                notification_type: "damage_report",
+                                recipient: setting.user_email,
+                                method: "email",
+                                subject: `New Damage Report - ${data.vehicle_registration}`,
+                                message: message,
+                                related_entity_id: report.id,
+                                related_entity_type: "DamageReport",
+                                status: "sent",
+                                sent_at: new Date().toISOString()
+                            });
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error("Failed to send notification:", error);
+            }
+            
+            return report;
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['damage-reports'] });
             setShowForm(false);
