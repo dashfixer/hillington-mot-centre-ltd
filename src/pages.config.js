@@ -25,7 +25,7 @@ export const PAGES = {
 }
 
 export const pagesConfig = {
-    mainPage: "ClientPortal",
+    mainPage: "AdminDashboard",
     Pages: PAGES,
     Layout: __Layout,
 };
