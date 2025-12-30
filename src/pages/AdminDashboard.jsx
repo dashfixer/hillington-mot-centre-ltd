@@ -17,6 +17,8 @@ import StatCard from "@/components/dashboard/StatCard";
 import ExpiryAlert from "@/components/dashboard/ExpiryAlert";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import DriverCard from "@/components/drivers/DriverCard";
+import ExpiryNotificationChecker from "@/components/notifications/ExpiryNotificationChecker";
+import UpcomingAlertsWidget from "@/components/dashboard/UpcomingAlertsWidget";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -44,6 +46,11 @@ export default function AdminDashboard() {
     const { data: damageReports = [] } = useQuery({
         queryKey: ['damage-reports'],
         queryFn: () => DamageReport.filter({ repair_status: 'pending' })
+    });
+
+    const { data: maintenance = [] } = useQuery({
+        queryKey: ['maintenance-schedules'],
+        queryFn: () => base44.entities.MaintenanceSchedule.filter({ status: 'scheduled' })
     });
 
     // Calculate stats
@@ -151,10 +158,15 @@ export default function AdminDashboard() {
                             </Button>
                         </Link>
                     </div>
-                </div>
+                    </div>
 
-                {/* Stats */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    {/* Notification Checker */}
+                    <div className="mb-8">
+                    <ExpiryNotificationChecker />
+                    </div>
+
+                    {/* Stats */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <StatCard 
                         title="Active Vehicles" 
                         value={activeVehicles} 
@@ -187,11 +199,12 @@ export default function AdminDashboard() {
 
                 {/* Main Content */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Expiry Alerts */}
+                    {/* Upcoming Alerts Widget */}
                     <div className="lg:col-span-1">
-                        <ExpiryAlert 
-                            items={expiringItems.slice(0, 8)} 
-                            title="Upcoming Expirations" 
+                        <UpcomingAlertsWidget
+                            vehicles={vehicles}
+                            drivers={drivers}
+                            maintenance={maintenance}
                         />
                     </div>
 
