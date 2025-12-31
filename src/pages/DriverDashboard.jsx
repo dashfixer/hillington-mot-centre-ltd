@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
     Car, Calendar, Shield, FileCheck, Building2, LogOut,
     AlertTriangle, User, Phone, Mail, FileText, BadgeCheck, 
-    DollarSign, Clock
+    DollarSign, Clock, Navigation
 } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
