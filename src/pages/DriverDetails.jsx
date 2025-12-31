@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
-    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText, Star
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -18,12 +18,17 @@ import FineForm from "@/components/fines/FineForm";
 import PaymentModal from "@/components/fines/PaymentModal";
 import DocumentCard from "@/components/documents/DocumentCard";
 import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
+import DriverPerformanceMetrics from "@/components/drivers/DriverPerformanceMetrics";
+import DriverRatingsList from "@/components/drivers/DriverRatingsList";
+import DriverRatingForm from "@/components/drivers/DriverRatingForm";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
 const DriverAssignment = base44.entities.DriverAssignment;
 const DriverFine = base44.entities.DriverFine;
 const DriverDocument = base44.entities.DriverDocument;
+const DamageReport = base44.entities.DamageReport;
+const DriverRating = base44.entities.DriverRating;
 
 export default function DriverDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -34,6 +39,7 @@ export default function DriverDetailsPage() {
     const [editingFine, setEditingFine] = useState(null);
     const [selectedFine, setSelectedFine] = useState(null);
     const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
+    const [ratingModalOpen, setRatingModalOpen] = useState(false);
 
     const { data: driver, isLoading } = useQuery({
         queryKey: ['driver', driverId],
@@ -61,6 +67,21 @@ export default function DriverDetailsPage() {
     const { data: documents = [] } = useQuery({
         queryKey: ['driver-documents', driverId],
         queryFn: () => DriverDocument.filter({ driver_id: driverId }),
+        enabled: !!driverId
+    });
+
+    const { data: damageReports = [] } = useQuery({
+        queryKey: ['driver-damage-reports', driverId],
+        queryFn: async () => {
+            const allReports = await DamageReport.list();
+            return allReports.filter(r => r.driver_name === driver?.full_name);
+        },
+        enabled: !!driver?.full_name
+    });
+
+    const { data: ratings = [] } = useQuery({
+        queryKey: ['driver-ratings', driverId],
+        queryFn: () => DriverRating.filter({ driver_id: driverId }),
         enabled: !!driverId
     });
 
@@ -100,6 +121,15 @@ export default function DriverDetailsPage() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['driver-documents'] });
             toast.success("Document deleted");
+        }
+    });
+
+    const createRatingMutation = useMutation({
+        mutationFn: (data) => DriverRating.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['driver-ratings'] });
+            setRatingModalOpen(false);
+            toast.success("Rating submitted");
         }
     });
 
@@ -183,12 +213,21 @@ export default function DriverDetailsPage() {
                             </div>
                         </div>
                     </div>
-                    <Link to={createPageUrl(`Drivers`)}>
-                        <Button className="bg-blue-600 hover:bg-blue-700">
-                            <Pencil className="w-4 h-4 mr-2" />
-                            Edit
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setRatingModalOpen(true)}
+                        >
+                            <Star className="w-4 h-4 mr-2" />
+                            Rate Driver
                         </Button>
-                    </Link>
+                        <Link to={createPageUrl(`Drivers`)}>
+                            <Button className="bg-blue-600 hover:bg-blue-700">
+                                <Pencil className="w-4 h-4 mr-2" />
+                                Edit
+                            </Button>
+                        </Link>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -479,6 +518,17 @@ export default function DriverDetailsPage() {
                     </div>
                 </div>
 
+                {/* Performance & Ratings Section */}
+                <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <DriverPerformanceMetrics 
+                        driver={driver}
+                        damageReports={damageReports}
+                        ratings={ratings}
+                        documents={documents}
+                    />
+                    <DriverRatingsList ratings={ratings} />
+                </div>
+
                 {/* Fines & Charges Section */}
                 <div className="mt-6">
                     <Card className="border-0 shadow-sm">
@@ -578,6 +628,14 @@ export default function DriverDetailsPage() {
                     { value: "proof_of_address", label: "Proof of Address" },
                     { value: "other", label: "Other" }
                 ]}
+            />
+
+            <DriverRatingForm
+                open={ratingModalOpen}
+                onOpenChange={setRatingModalOpen}
+                driver={driver}
+                onSubmit={(data) => createRatingMutation.mutate(data)}
+                isLoading={createRatingMutation.isPending}
             />
         </div>
     );
