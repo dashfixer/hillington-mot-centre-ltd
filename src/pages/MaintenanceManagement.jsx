@@ -20,6 +20,8 @@ import MaintenanceTemplateForm from "@/components/maintenance/MaintenanceTemplat
 import MaintenanceTemplateCard from "@/components/maintenance/MaintenanceTemplateCard";
 import MaintenanceScheduleList from "@/components/maintenance/MaintenanceScheduleList";
 import BulkMaintenanceScheduler from "@/components/maintenance/BulkMaintenanceScheduler";
+import MaintenanceForecast from "@/components/maintenance/MaintenanceForecast";
+import RecommendedActions from "@/components/maintenance/RecommendedActions";
 
 const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 const MaintenanceTemplate = base44.entities.MaintenanceTemplate;
@@ -47,6 +49,11 @@ export default function MaintenanceManagementPage() {
     const { data: vehicles = [] } = useQuery({
         queryKey: ['vehicles'],
         queryFn: () => Vehicle.list()
+    });
+
+    const { data: mileageRecords = [] } = useQuery({
+        queryKey: ['vehicle-mileage'],
+        queryFn: () => base44.entities.VehicleMileage.list()
     });
 
     const createTemplateMutation = useMutation({
@@ -180,6 +187,21 @@ export default function MaintenanceManagementPage() {
                             </div>
                         </CardContent>
                     </Card>
+                </div>
+
+                {/* Predictive Analytics */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <RecommendedActions 
+                        vehicles={vehicles}
+                        schedules={schedules}
+                        templates={templates}
+                    />
+                    <MaintenanceForecast
+                        vehicles={vehicles}
+                        schedules={schedules}
+                        templates={templates}
+                        mileageRecords={mileageRecords}
+                    />
                 </div>
 
                 {/* Main Content */}
