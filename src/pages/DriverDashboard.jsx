@@ -7,8 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { 
     Car, Calendar, Shield, FileCheck, Building2, LogOut,
     AlertTriangle, User, Phone, Mail, FileText, BadgeCheck, 
-    DollarSign, Clock, Navigation
+    DollarSign, Clock, Navigation, MessageSquare, Radio
 } from "lucide-react";
+import NotificationCenter from "@/components/communication/NotificationCenter";
+import StatusUpdateWidget from "@/components/communication/StatusUpdateWidget";
+import SupportMessaging from "@/components/communication/SupportMessaging";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
@@ -254,6 +257,9 @@ export default function DriverDashboard() {
                                 </CardContent>
                             </Card>
 
+                            {/* Status Updates */}
+                            <StatusUpdateWidget driver={driver} vehicle={vehicle} />
+
                             {/* Quick Actions */}
                             <Card className="border-0 shadow-sm">
                                 <CardHeader>
@@ -276,6 +282,12 @@ export default function DriverDashboard() {
                                     </div>
                                 </CardContent>
                             </Card>
+
+                            {/* Notifications */}
+                            <NotificationCenter driverId={driver.id} driverEmail={driver.email} />
+
+                            {/* Support Messaging */}
+                            <SupportMessaging driver={driver} />
 
                             {/* Driver Documents */}
                             <Card className="border-0 shadow-sm">
