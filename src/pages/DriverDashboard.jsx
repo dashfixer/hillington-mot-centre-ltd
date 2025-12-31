@@ -267,10 +267,12 @@ export default function DriverDashboard() {
                                                 Report Damage
                                             </Button>
                                         </Link>
-                                        <Button variant="outline" className="w-full" disabled>
-                                            <FileText className="w-4 h-4 mr-2" />
-                                            View Documents
-                                        </Button>
+                                        <Link to={createPageUrl("RouteOptimizer")}>
+                                            <Button variant="outline" className="w-full">
+                                                <Navigation className="w-4 h-4 mr-2" />
+                                                Route Planner
+                                            </Button>
+                                        </Link>
                                     </div>
                                 </CardContent>
                             </Card>
