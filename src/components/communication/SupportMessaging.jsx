@@ -48,9 +48,10 @@ export default function SupportMessaging({ driver }) {
                 
                 for (const admin of admins) {
                     await base44.integrations.Core.SendEmail({
+                        from_name: "Ashkirk Private Hire",
                         to: admin.email,
                         subject: `New Support Message from ${driver.full_name}`,
-                        body: `Subject: ${formData.subject}\nCategory: ${formData.category}\nPriority: ${formData.priority}\n\nMessage:\n${formData.message}`
+                        body: `Driver: ${driver.full_name}\nEmail: ${driver.email || 'Not provided'}\n\nSubject: ${formData.subject}\nCategory: ${formData.category}\nPriority: ${formData.priority}\n\nMessage:\n${formData.message}\n\nReply to: ${driver.email || 'ashkirkprivatehire@gmail.com'}`
                     });
                 }
             } catch (error) {
