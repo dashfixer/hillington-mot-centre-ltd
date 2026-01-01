@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { 
-    Users, Plus, Search, Filter, ArrowLeft 
+    Users, Plus, Search, Filter, ArrowLeft, MessageSquare 
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import DriverCard from "@/components/drivers/DriverCard";
 import DriverForm from "@/components/drivers/DriverForm";
+import MassMessaging from "@/components/communication/MassMessaging";
 
 const Driver = base44.entities.Driver;
 
@@ -22,6 +23,7 @@ export default function DriversPage() {
     const [editingDriver, setEditingDriver] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+    const [massMessageOpen, setMassMessageOpen] = useState(false);
     
     const queryClient = useQueryClient();
 
@@ -125,13 +127,22 @@ export default function DriversPage() {
                             </p>
                         </div>
                     </div>
-                    <Button 
-                        className="bg-blue-600 hover:bg-blue-700"
-                        onClick={() => setShowForm(true)}
-                    >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Driver
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button 
+                            variant="outline"
+                            onClick={() => setMassMessageOpen(true)}
+                        >
+                            <MessageSquare className="w-4 h-4 mr-2" />
+                            Message All
+                        </Button>
+                        <Button 
+                            className="bg-blue-600 hover:bg-blue-700"
+                            onClick={() => setShowForm(true)}
+                        >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Driver
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Filters */}
@@ -195,6 +206,12 @@ export default function DriversPage() {
                         ))}
                     </div>
                 )}
+
+                <MassMessaging
+                    open={massMessageOpen}
+                    onOpenChange={setMassMessageOpen}
+                    drivers={drivers}
+                />
             </div>
         </div>
     );

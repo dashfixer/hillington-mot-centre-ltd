@@ -4,12 +4,12 @@ import DamageReports from './pages/DamageReports';
 import DriverDashboard from './pages/DriverDashboard';
 import DriverDetails from './pages/DriverDetails';
 import Drivers from './pages/Drivers';
+import MaintenanceManagement from './pages/MaintenanceManagement';
 import NotificationHistory from './pages/NotificationHistory';
 import NotificationSettings from './pages/NotificationSettings';
+import RouteOptimizer from './pages/RouteOptimizer';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
-import MaintenanceManagement from './pages/MaintenanceManagement';
-import RouteOptimizer from './pages/RouteOptimizer';
 import __Layout from './Layout.jsx';
 
 
@@ -20,12 +20,12 @@ export const PAGES = {
     "DriverDashboard": DriverDashboard,
     "DriverDetails": DriverDetails,
     "Drivers": Drivers,
+    "MaintenanceManagement": MaintenanceManagement,
     "NotificationHistory": NotificationHistory,
     "NotificationSettings": NotificationSettings,
+    "RouteOptimizer": RouteOptimizer,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
-    "MaintenanceManagement": MaintenanceManagement,
-    "RouteOptimizer": RouteOptimizer,
 }
 
 export const pagesConfig = {
