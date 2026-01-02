@@ -13,8 +13,6 @@ export default function OnboardingProgressCard({ record, onEdit }) {
     const checklistItems = [
         { key: 'welcome_email_sent', icon: Mail, label: 'Welcome Email' },
         { key: 'documents_uploaded', icon: FileText, label: 'Documents' },
-        { key: 'safety_training_completed', icon: Shield, label: 'Safety Training' },
-        { key: 'vehicle_training_completed', icon: Car, label: 'Vehicle Training' },
         { key: 'company_policies_reviewed', icon: Book, label: 'Policies' },
         { key: 'system_access_granted', icon: Key, label: 'System Access' },
         { key: 'first_vehicle_assigned', icon: UserCheck, label: 'Vehicle Assigned' }
