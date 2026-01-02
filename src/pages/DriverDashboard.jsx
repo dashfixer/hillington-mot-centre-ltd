@@ -301,7 +301,7 @@ export default function DriverDashboard() {
                             <NotificationCenter driverId={driver.id} driverEmail={driver.email} />
 
                             {/* AI Chatbot */}
-                            <DriverChatbot driver={driver} vehicle={vehicle} />
+                            {driver && <DriverChatbot driver={driver} vehicle={vehicle} />}
 
                             {/* Support Messaging */}
                             <SupportMessaging driver={driver} />
