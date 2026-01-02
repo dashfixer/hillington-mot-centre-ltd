@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-    Home, Calendar, Car, DollarSign, FileText, 
+    Home, Car, DollarSign, FileText, 
     MessageSquare, Bell, User, LogOut, AlertCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import MobilePayments from "@/components/mobile/MobilePayments";
 import MobileDocuments from "@/components/mobile/MobileDocuments";
 import MobileSupport from "@/components/mobile/MobileSupport";
 import MobileNotifications from "@/components/mobile/MobileNotifications";
+import MobileChatbot from "@/components/mobile/MobileChatbot";
 
 const Driver = base44.entities.Driver;
 
@@ -82,12 +83,30 @@ export default function DriverMobileApp() {
         );
     }
 
+    const { data: currentAssignment } = useQuery({
+        queryKey: ['driver-assignment', driver?.id],
+        queryFn: async () => {
+            const assignments = await base44.entities.DriverAssignment.filter({ driver_id: driver.id, is_current: true });
+            return assignments[0] || null;
+        },
+        enabled: !!driver
+    });
+
+    const { data: vehicle } = useQuery({
+        queryKey: ['driver-vehicle-mobile', currentAssignment?.vehicle_id],
+        queryFn: async () => {
+            const vehicles = await base44.entities.Vehicle.list();
+            return vehicles.find(v => v.id === currentAssignment.vehicle_id);
+        },
+        enabled: !!currentAssignment
+    });
+
     const navItems = [
         { id: "home", label: "Home", icon: Home },
-        { id: "schedule", label: "Schedule", icon: Calendar },
+        { id: "ai", label: "AI Help", icon: MessageSquare },
         { id: "payments", label: "Payments", icon: DollarSign },
         { id: "documents", label: "Documents", icon: FileText },
-        { id: "support", label: "Support", icon: MessageSquare }
+        { id: "support", label: "Support", icon: AlertCircle }
     ];
 
     return (
@@ -127,9 +146,9 @@ export default function DriverMobileApp() {
             </div>
 
             {/* Content */}
-            <div className="px-4 py-6 max-w-2xl mx-auto">
+            <div className={cn("max-w-2xl mx-auto", activeTab === "ai" ? "h-[calc(100vh-8rem)]" : "px-4 py-6")}>
                 {activeTab === "home" && <MobileVehicleInfo driver={driver} />}
-                {activeTab === "schedule" && <MobileScheduleView driver={driver} />}
+                {activeTab === "ai" && <MobileChatbot driver={driver} vehicle={vehicle} />}
                 {activeTab === "payments" && <MobilePayments driver={driver} />}
                 {activeTab === "documents" && <MobileDocuments driver={driver} />}
                 {activeTab === "support" && <MobileSupport driver={driver} />}
