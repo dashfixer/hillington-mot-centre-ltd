@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
+import BulkOnboardingWizard from "@/components/onboarding/BulkOnboardingWizard";
 import OnboardingProgressCard from "@/components/onboarding/OnboardingProgressCard";
 
 const Driver = base44.entities.Driver;
@@ -19,6 +20,7 @@ const OnboardingChecklist = base44.entities.OnboardingChecklist;
 export default function DriverOnboardingPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [wizardOpen, setWizardOpen] = useState(false);
+    const [bulkWizardOpen, setBulkWizardOpen] = useState(false);
     const [selectedDriver, setSelectedDriver] = useState(null);
 
     const { data: drivers = [] } = useQuery({
@@ -68,16 +70,27 @@ export default function DriverOnboardingPage() {
                             Manage automated onboarding flows for new drivers
                         </p>
                     </div>
-                    <Button 
-                        onClick={() => {
-                            setSelectedDriver(null);
-                            setWizardOpen(true);
-                        }}
-                        className="bg-blue-600 hover:bg-blue-700"
-                    >
-                        <UserPlus className="w-4 h-4 mr-2" />
-                        Start Onboarding
-                    </Button>
+                    <div className="flex gap-2">
+                        {driversWithoutOnboarding.length > 1 && (
+                            <Button 
+                                onClick={() => setBulkWizardOpen(true)}
+                                variant="outline"
+                            >
+                                <Users className="w-4 h-4 mr-2" />
+                                Bulk Onboard ({driversWithoutOnboarding.length})
+                            </Button>
+                        )}
+                        <Button 
+                            onClick={() => {
+                                setSelectedDriver(null);
+                                setWizardOpen(true);
+                            }}
+                            className="bg-blue-600 hover:bg-blue-700"
+                        >
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            Start Onboarding
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Stats */}
@@ -201,6 +214,12 @@ export default function DriverOnboardingPage() {
                 open={wizardOpen}
                 onOpenChange={setWizardOpen}
                 driver={selectedDriver}
+                drivers={driversWithoutOnboarding}
+            />
+
+            <BulkOnboardingWizard
+                open={bulkWizardOpen}
+                onOpenChange={setBulkWizardOpen}
                 drivers={driversWithoutOnboarding}
             />
         </div>
