@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 
 export default function MobileChatbot({ driver, vehicle }) {
+    const [activeTab, setActiveTab] = useState("ai");
     const [messages, setMessages] = useState([
         {
             role: "assistant",
@@ -127,16 +128,44 @@ Keep answers brief and helpful.`;
 
     return (
         <div className="flex flex-col h-full">
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4 rounded-t-xl">
-                <div className="flex items-center gap-3">
-                    <Bot className="w-6 h-6" />
-                    <div>
-                        <h3 className="font-semibold">Fleet Assistant</h3>
-                        <p className="text-xs text-blue-100">AI-powered help</p>
+            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                <div className="p-4">
+                    <div className="flex items-center gap-3">
+                        {activeTab === "ai" ? <Bot className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
+                        <div>
+                            <h3 className="font-semibold">{activeTab === "ai" ? "AI Assistant" : "Messages"}</h3>
+                            <p className="text-xs text-blue-100">{activeTab === "ai" ? "AI-powered help" : "Chat with admin"}</p>
+                        </div>
                     </div>
+                </div>
+                <div className="flex border-t border-white/20">
+                    <button
+                        onClick={() => setActiveTab("ai")}
+                        className={cn(
+                            "flex-1 py-2 text-sm font-medium",
+                            activeTab === "ai" ? "bg-white/20 border-b-2 border-white" : "text-blue-100"
+                        )}
+                    >
+                        AI Assistant
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("inbox")}
+                        className={cn(
+                            "flex-1 py-2 text-sm font-medium",
+                            activeTab === "inbox" ? "bg-white/20 border-b-2 border-white" : "text-blue-100"
+                        )}
+                    >
+                        Direct Messages
+                    </button>
                 </div>
             </div>
 
+            {activeTab === "inbox" ? (
+                <div className="flex-1 min-h-0">
+                    <DriverInbox driver={driver} compact={true} />
+                </div>
+            ) : (
+                <>
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
                 {messages.map((message, index) => (
                     <div
@@ -212,6 +241,8 @@ Keep answers brief and helpful.`;
                     </Button>
                 </form>
             </div>
+                </>
+            )}
         </div>
     );
 }
