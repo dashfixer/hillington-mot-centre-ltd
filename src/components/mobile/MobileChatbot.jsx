@@ -4,7 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Bot, Send, Loader2, User, AlertCircle } from "lucide-react";
+import { Bot, Send, Loader2, User, AlertCircle, MessageSquare } from "lucide-react";
+import DriverInbox from "@/components/messaging/DriverInbox";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 

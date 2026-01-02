@@ -1,0 +1,210 @@
+import { useState, useEffect, useRef } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { MessageSquare, Send, User, UserCircle, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { toast } from "sonner";
+
+export default function AdminMessaging({ driver, adminUser }) {
+    const [message, setMessage] = useState("");
+    const [threadId] = useState(() => `thread-${driver.id}`);
+    const queryClient = useQueryClient();
+    const scrollRef = useRef(null);
+
+    const { data: messages = [], isLoading } = useQuery({
+        queryKey: ['direct-messages', driver.id],
+        queryFn: async () => {
+            const msgs = await base44.entities.DirectMessage.filter({ driver_id: driver.id });
+            return msgs.sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
+        },
+        refetchInterval: 5000
+    });
+
+    // Mark driver messages as read when admin views them
+    useEffect(() => {
+        const unreadDriverMessages = messages.filter(m => 
+            m.sender_type === "driver" && !m.is_read
+        );
+        
+        if (unreadDriverMessages.length > 0) {
+            unreadDriverMessages.forEach(msg => {
+                base44.entities.DirectMessage.update(msg.id, {
+                    is_read: true,
+                    read_at: new Date().toISOString()
+                });
+            });
+            queryClient.invalidateQueries({ queryKey: ['direct-messages'] });
+            queryClient.invalidateQueries({ queryKey: ['driver-conversations'] });
+        }
+    }, [messages]);
+
+    useEffect(() => {
+        if (scrollRef.current) {
+            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        }
+    }, [messages]);
+
+    const sendMessageMutation = useMutation({
+        mutationFn: async (messageText) => {
+            const newMessage = await base44.entities.DirectMessage.create({
+                driver_id: driver.id,
+                driver_name: driver.full_name,
+                sender_type: "admin",
+                sender_name: adminUser?.full_name || "Admin",
+                message: messageText,
+                thread_id: threadId,
+                is_read: false
+            });
+
+            // Create notification for driver
+            await base44.entities.DriverNotification.create({
+                driver_id: driver.id,
+                driver_email: driver.email,
+                notification_type: "general",
+                title: "New message from Fleet Admin",
+                message: messageText.substring(0, 100),
+                priority: "normal"
+            });
+
+            return newMessage;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['direct-messages'] });
+            setMessage("");
+            toast.success("Message sent");
+        }
+    });
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!message.trim() || sendMessageMutation.isPending) return;
+        sendMessageMutation.mutate(message);
+    };
+
+    const unreadCount = messages.filter(m => m.sender_type === "driver" && !m.is_read).length;
+
+    return (
+        <Card className="border-0 shadow-sm flex flex-col h-[600px]">
+            <CardHeader className="border-b">
+                <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <MessageSquare className="w-5 h-5 text-blue-600" />
+                        Chat with {driver.full_name}
+                    </div>
+                    {unreadCount > 0 && (
+                        <Badge className="bg-red-500 text-white">
+                            {unreadCount} new
+                        </Badge>
+                    )}
+                </CardTitle>
+            </CardHeader>
+            
+            <CardContent className="flex-1 flex flex-col p-0 min-h-0">
+                <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+                    {isLoading ? (
+                        <div className="flex items-center justify-center h-full">
+                            <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+                        </div>
+                    ) : messages.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full text-slate-400">
+                            <MessageSquare className="w-12 h-12 mb-2" />
+                            <p>No messages yet</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {messages.map((msg, index) => {
+                                const isAdmin = msg.sender_type === "admin";
+                                const showDateDivider = index === 0 || 
+                                    format(new Date(messages[index - 1].created_date), 'yyyy-MM-dd') !== 
+                                    format(new Date(msg.created_date), 'yyyy-MM-dd');
+
+                                return (
+                                    <div key={msg.id}>
+                                        {showDateDivider && (
+                                            <div className="flex items-center gap-3 my-4">
+                                                <div className="flex-1 h-px bg-slate-200" />
+                                                <span className="text-xs text-slate-500">
+                                                    {format(new Date(msg.created_date), 'MMM dd, yyyy')}
+                                                </span>
+                                                <div className="flex-1 h-px bg-slate-200" />
+                                            </div>
+                                        )}
+                                        
+                                        <div className={cn(
+                                            "flex gap-3",
+                                            isAdmin ? "justify-end" : "justify-start"
+                                        )}>
+                                            {!isAdmin && (
+                                                <div className="p-2 bg-blue-100 rounded-full h-fit mt-1">
+                                                    <User className="w-4 h-4 text-blue-600" />
+                                                </div>
+                                            )}
+                                            
+                                            <div className={cn(
+                                                "max-w-[75%] rounded-2xl px-4 py-2",
+                                                isAdmin 
+                                                    ? "bg-slate-800 text-white" 
+                                                    : "bg-slate-100 text-slate-900"
+                                            )}>
+                                                {!isAdmin && (
+                                                    <p className="text-xs font-medium text-slate-600 mb-1">
+                                                        {msg.sender_name}
+                                                    </p>
+                                                )}
+                                                <p className="text-sm whitespace-pre-wrap break-words">
+                                                    {msg.message}
+                                                </p>
+                                                <p className={cn(
+                                                    "text-xs mt-1",
+                                                    isAdmin ? "text-slate-400" : "text-slate-500"
+                                                )}>
+                                                    {format(new Date(msg.created_date), 'HH:mm')}
+                                                </p>
+                                            </div>
+                                            
+                                            {isAdmin && (
+                                                <div className="p-2 bg-slate-100 rounded-full h-fit mt-1">
+                                                    <UserCircle className="w-4 h-4 text-slate-600" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </ScrollArea>
+
+                <div className="p-4 border-t bg-white">
+                    <form onSubmit={handleSubmit} className="flex gap-2">
+                        <Input
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            placeholder="Type your message..."
+                            disabled={sendMessageMutation.isPending}
+                            className="flex-1"
+                        />
+                        <Button 
+                            type="submit" 
+                            disabled={!message.trim() || sendMessageMutation.isPending}
+                            size="icon"
+                            className="bg-slate-800 hover:bg-slate-700"
+                        >
+                            {sendMessageMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                <Send className="w-4 h-4" />
+                            )}
+                        </Button>
+                    </form>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}

@@ -14,6 +14,7 @@ import StatusUpdateWidget from "@/components/communication/StatusUpdateWidget";
 import SupportMessaging from "@/components/communication/SupportMessaging";
 import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
 import DriverChatbot from "@/components/ai/DriverChatbot";
+import DriverInbox from "@/components/messaging/DriverInbox";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
@@ -301,6 +302,9 @@ export default function DriverDashboard() {
 
                             {/* Notifications */}
                             <NotificationCenter driverId={driver.id} driverEmail={driver.email} />
+
+                            {/* Real-time Inbox */}
+                            <DriverInbox driver={driver} />
 
                             {/* AI Chatbot */}
                             {driver && <DriverChatbot driver={driver} vehicle={vehicle} />}
