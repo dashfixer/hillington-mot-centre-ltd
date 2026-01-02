@@ -62,7 +62,7 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
             // Generate unique driver ID
             const timestamp = Date.now().toString(36);
             const random = Math.random().toString(36).substr(2, 5);
-            const uniqueId = `DRV-${timestamp}-${random}`.toUpperCase();
+            const uniqueId = existingRecord?.unique_driver_id || `DRV-${timestamp}-${random}`.toUpperCase();
 
             const checklistItems = [
                 data.welcome_email_sent,
@@ -74,6 +74,7 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
             const completedCount = checklistItems.filter(Boolean).length;
             const totalCount = checklistItems.length;
 
+            const previousStatus = existingRecord?.onboarding_status || 'not_started';
             const onboardingStatus = completedCount === 0 ? 'not_started' :
                                      completedCount === totalCount ? 'completed' : 'in_progress';
 
@@ -83,33 +84,100 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
                 driver_email: driver.email,
                 unique_driver_id: uniqueId,
                 onboarding_status: onboardingStatus,
-                started_date: new Date().toISOString().split('T')[0],
+                started_date: existingRecord?.started_date || new Date().toISOString().split('T')[0],
                 completed_date: onboardingStatus === 'completed' ? new Date().toISOString().split('T')[0] : null,
                 hr_notified: onboardingStatus === 'completed',
                 ...data
             };
 
+            let record;
             if (existingRecord) {
-                return await OnboardingChecklist.update(existingRecord.id, recordData);
+                record = await OnboardingChecklist.update(existingRecord.id, recordData);
             } else {
-                const newRecord = await OnboardingChecklist.create(recordData);
-
-                // Notify HR/Management if completed
-                if (onboardingStatus === 'completed') {
-                    try {
-                        const user = await base44.auth.me();
-                        await base44.integrations.Core.SendEmail({
-                            to: user.email,
-                            subject: `✅ Driver Onboarding Completed - ${driver.full_name}`,
-                            body: `Driver ${driver.full_name} (ID: ${uniqueId}) has completed onboarding successfully.\n\nAll training modules and requirements have been fulfilled.\n\nDriver Email: ${driver.email}`
-                        });
-                    } catch (error) {
-                        console.error("Failed to send HR notification:", error);
-                    }
-                }
-
-                return newRecord;
+                record = await OnboardingChecklist.create(recordData);
             }
+
+            // Automated workflows based on status changes
+            
+            // When status changes to 'in_progress' - trigger automated next steps
+            if (previousStatus !== 'in_progress' && onboardingStatus === 'in_progress') {
+                try {
+                    // Send document upload request
+                    if (!data.documents_uploaded) {
+                        await base44.entities.DriverNotification.create({
+                            driver_id: driver.id,
+                            driver_email: driver.email,
+                            notification_type: "document_expiry",
+                            title: "📄 Document Upload Required",
+                            message: "Please upload your required documents: Driving licence, taxi badge, and proof of address. Go to your driver portal to upload.",
+                            priority: "high"
+                        });
+
+                        if (driver.email) {
+                            await base44.integrations.Core.SendEmail({
+                                to: driver.email,
+                                subject: "Action Required: Upload Your Documents",
+                                body: `Dear ${driver.full_name},\n\nAs part of your onboarding, please upload the following documents to your driver portal:\n\n- Valid driving licence\n- Taxi badge/PCO licence\n- Proof of address\n\nPortal Link: ${window.location.origin}/?page=DriverDashboard\n\nPlease complete this within 48 hours.\n\nBest regards,\nFleet Management Team`
+                            });
+                        }
+                    }
+
+                    // Send policy review reminder
+                    if (!data.company_policies_reviewed) {
+                        await base44.entities.DriverNotification.create({
+                            driver_id: driver.id,
+                            driver_email: driver.email,
+                            notification_type: "company_update",
+                            title: "📋 Review Company Policies",
+                            message: "Please review and acknowledge our company policies in your driver portal. This is a mandatory requirement.",
+                            priority: "normal"
+                        });
+                    }
+
+                    toast.success("Automated onboarding reminders sent to driver");
+                } catch (error) {
+                    console.error("Failed to send automated reminders:", error);
+                }
+            }
+
+            // When onboarding is completed - notify HR and grant access
+            if (previousStatus !== 'completed' && onboardingStatus === 'completed') {
+                try {
+                    // Notify HR/Management
+                    const user = await base44.auth.me();
+                    await base44.integrations.Core.SendEmail({
+                        to: user.email,
+                        subject: `✅ Driver Onboarding Completed - ${driver.full_name}`,
+                        body: `Driver ${driver.full_name} (ID: ${uniqueId}) has completed onboarding successfully.\n\nAll requirements fulfilled:\n✓ Welcome email sent\n✓ Documents uploaded\n✓ Company policies reviewed\n✓ System access granted\n✓ Vehicle assigned\n\nDriver Email: ${driver.email}\nCompleted Date: ${new Date().toISOString().split('T')[0]}\n\nThe driver is now fully onboarded and ready to start.`
+                    });
+
+                    // Automatically grant system access notification
+                    if (data.system_access_granted) {
+                        await base44.entities.DriverNotification.create({
+                            driver_id: driver.id,
+                            driver_email: driver.email,
+                            notification_type: "company_update",
+                            title: "🎉 Onboarding Complete!",
+                            message: "Congratulations! You have completed your onboarding. You now have full access to all driver portal features. Welcome to the team!",
+                            priority: "high"
+                        });
+
+                        if (driver.email) {
+                            await base44.integrations.Core.SendEmail({
+                                to: driver.email,
+                                subject: "Welcome Aboard! Onboarding Complete",
+                                body: `Dear ${driver.full_name},\n\nCongratulations! You have successfully completed your onboarding.\n\nYou now have:\n✓ Full access to the driver portal\n✓ Your assigned vehicle information\n✓ Access to all fleet resources\n\nYour Driver ID: ${uniqueId}\n\nWe're excited to have you on our team!\n\nBest regards,\nFleet Management Team`
+                            });
+                        }
+                    }
+
+                    toast.success("HR notified and driver welcomed!");
+                } catch (error) {
+                    console.error("Failed to send completion notifications:", error);
+                }
+            }
+
+            return record;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['onboarding-checklists'] });
