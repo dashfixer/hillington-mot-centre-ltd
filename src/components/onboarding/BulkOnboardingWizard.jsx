@@ -137,7 +137,7 @@ Fleet Management Team`
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh]">
+            <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Users className="w-5 h-5" />
@@ -145,7 +145,9 @@ Fleet Management Team`
                     </DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+                    <ScrollArea className="flex-1 pr-4">
+                        <div className="space-y-6 pb-4">
                     {/* Summary */}
                     <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
                         <div className="flex items-center gap-3">
@@ -217,9 +219,11 @@ Fleet Management Team`
                             </div>
                         </div>
                     </div>
+                        </div>
+                    </ScrollArea>
 
                     {/* Actions */}
-                    <div className="flex justify-end gap-3 pt-4 border-t">
+                    <div className="flex justify-end gap-3 pt-4 border-t mt-4">
                         <Button 
                             type="button" 
                             variant="outline" 
