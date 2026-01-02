@@ -40,6 +40,7 @@ export default function Layout({ children, currentPageName }) {
         { name: "Dashboard", page: "AdminDashboard", icon: LayoutDashboard },
         { name: "Vehicles", page: "Vehicles", icon: Car },
         { name: "Drivers", page: "Drivers", icon: Users },
+        { name: "Onboarding", page: "DriverOnboarding", icon: UserCircle },
         { name: "Messages", page: "Messages", icon: MessageSquare },
         { name: "Maintenance", page: "MaintenanceManagement", icon: Wrench },
         { name: "Damage Reports", page: "DamageReports", icon: AlertTriangle },
