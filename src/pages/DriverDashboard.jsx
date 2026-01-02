@@ -40,16 +40,18 @@ export default function DriverDashboard() {
                 const currentUser = await base44.auth.me();
                 setUser(currentUser);
                 
-                // Redirect admins to admin dashboard
-                if (currentUser.role === 'admin') {
-                    window.location.href = createPageUrl("AdminDashboard");
-                    return;
-                }
-
                 // Find driver by email
                 const drivers = await Driver.list();
                 const matchingDriver = drivers.find(d => d.email === currentUser.email);
-                setDriver(matchingDriver);
+                
+                // If admin and no matching driver, use first driver for preview
+                if (currentUser.role === 'admin' && !matchingDriver) {
+                    if (drivers.length > 0) {
+                        setDriver(drivers[0]);
+                    }
+                } else {
+                    setDriver(matchingDriver);
+                }
             } catch (error) {
                 console.error("Auth error:", error);
                 base44.auth.redirectToLogin();
