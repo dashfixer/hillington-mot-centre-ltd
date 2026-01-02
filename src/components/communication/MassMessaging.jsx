@@ -29,6 +29,18 @@ export default function MassMessaging({ open, onOpenChange, drivers }) {
 
             for (const driver of activeDrivers) {
                 try {
+                    // Always create in-app notification so driver can see it in portal
+                    await base44.entities.DriverNotification.create({
+                        driver_id: driver.id,
+                        driver_email: driver.email,
+                        notification_type: "company_update",
+                        title: subject,
+                        message: message,
+                        priority: "normal",
+                        sent_by: "Admin"
+                    });
+
+                    // Also send email if email method selected
                     if (method === "email" && driver.email) {
                         await base44.integrations.Core.SendEmail({
                             from_name: "Ashkirk Private Hire",
@@ -36,20 +48,9 @@ export default function MassMessaging({ open, onOpenChange, drivers }) {
                             subject: subject,
                             body: `Dear ${driver.full_name},\n\n${message}\n\nBest regards,\nAshkirk Private Hire\nashkirkprivatehire@gmail.com`
                         });
-                        sent++;
-                    } else if (method === "sms" && driver.phone) {
-                        // Note: SMS would require SMS integration - for now create notification
-                        await base44.entities.DriverNotification.create({
-                            driver_id: driver.id,
-                            driver_email: driver.email,
-                            notification_type: "company_update",
-                            title: subject,
-                            message: message,
-                            priority: "normal",
-                            sent_by: "Admin"
-                        });
-                        sent++;
                     }
+                    
+                    sent++;
                 } catch (error) {
                     console.error(`Failed to send to ${driver.full_name}:`, error);
                     failed++;
