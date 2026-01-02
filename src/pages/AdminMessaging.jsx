@@ -46,8 +46,7 @@ export default function AdminMessagingPage() {
             unreadCount,
             messageCount: driverMessages.length
         };
-    }).filter(conv => conv.messageCount > 0)
-      .sort((a, b) => {
+    }).sort((a, b) => {
           // Sort by unread first, then by last message time
           if (a.unreadCount !== b.unreadCount) {
               return b.unreadCount - a.unreadCount;
@@ -96,13 +95,19 @@ export default function AdminMessagingPage() {
                             </div>
 
                             <ScrollArea className="h-[calc(100vh-250px)]">
-                                {filteredConversations.length === 0 ? (
+                                <div className="space-y-2">
+                                {filteredConversations.length === 0 && drivers.length === 0 ? (
                                     <div className="text-center py-12 text-slate-400">
                                         <MessageSquare className="w-12 h-12 mx-auto mb-2" />
-                                        <p>No conversations yet</p>
+                                        <p>No drivers found</p>
+                                    </div>
+                                ) : filteredConversations.length === 0 && searchQuery ? (
+                                    <div className="text-center py-12 text-slate-400">
+                                        <Search className="w-12 h-12 mx-auto mb-2" />
+                                        <p>No drivers match your search</p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-2">
+                                    <>
                                         {filteredConversations.map(conv => (
                                             <button
                                                 key={conv.driver.id}
@@ -144,8 +149,43 @@ export default function AdminMessagingPage() {
                                                 </div>
                                             </button>
                                         ))}
-                                    </div>
+                                        
+                                        {/* Show all drivers even without messages */}
+                                        {drivers
+                                            .filter(d => !conversations.find(c => c.driver.id === d.id))
+                                            .filter(d => 
+                                                d.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                                d.email?.toLowerCase().includes(searchQuery.toLowerCase())
+                                            )
+                                            .map(driver => (
+                                            <button
+                                                key={driver.id}
+                                                onClick={() => setSelectedDriver(driver)}
+                                                className={cn(
+                                                    "w-full text-left p-3 rounded-lg transition-colors",
+                                                    selectedDriver?.id === driver.id
+                                                        ? "bg-blue-50 border-2 border-blue-200"
+                                                        : "bg-slate-50 hover:bg-slate-100 border-2 border-transparent"
+                                                )}
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    <div className="p-2 bg-slate-200 rounded-full">
+                                                        <User className="w-4 h-4 text-slate-600" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="font-semibold text-slate-900 truncate">
+                                                            {driver.full_name}
+                                                        </p>
+                                                        <p className="text-sm text-slate-500">
+                                                            Start conversation
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </>
                                 )}
+                                </div>
                             </ScrollArea>
                         </CardContent>
                     </Card>
