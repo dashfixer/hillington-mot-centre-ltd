@@ -1,0 +1,165 @@
+import { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+    Home, Calendar, Car, DollarSign, FileText, 
+    MessageSquare, Bell, User, LogOut, AlertCircle
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import MobileVehicleInfo from "@/components/mobile/MobileVehicleInfo";
+import MobileScheduleView from "@/components/mobile/MobileScheduleView";
+import MobilePayments from "@/components/mobile/MobilePayments";
+import MobileDocuments from "@/components/mobile/MobileDocuments";
+import MobileSupport from "@/components/mobile/MobileSupport";
+import MobileNotifications from "@/components/mobile/MobileNotifications";
+
+const Driver = base44.entities.Driver;
+
+export default function DriverMobileApp() {
+    const [activeTab, setActiveTab] = useState("home");
+    const [user, setUser] = useState(null);
+    const [driver, setDriver] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const init = async () => {
+            try {
+                const currentUser = await base44.auth.me();
+                setUser(currentUser);
+                
+                if (currentUser.role === 'admin') {
+                    window.location.href = '/?page=AdminDashboard';
+                    return;
+                }
+
+                const drivers = await Driver.list();
+                const matchingDriver = drivers.find(d => d.email === currentUser.email);
+                setDriver(matchingDriver);
+            } catch (error) {
+                console.error("Auth error:", error);
+                base44.auth.redirectToLogin();
+            } finally {
+                setLoading(false);
+            }
+        };
+        init();
+    }, []);
+
+    const { data: unreadNotifications = [] } = useQuery({
+        queryKey: ['unread-notifications', driver?.id],
+        queryFn: () => base44.entities.DriverNotification.filter({ 
+            driver_id: driver.id, 
+            is_read: false 
+        }),
+        enabled: !!driver,
+        refetchInterval: 30000
+    });
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
+
+    if (!driver) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
+                <Card className="max-w-md w-full p-8 text-center">
+                    <User className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                    <h2 className="text-xl font-bold mb-2">Driver Profile Not Found</h2>
+                    <p className="text-slate-600 mb-4">
+                        Your email ({user?.email}) is not associated with a driver profile.
+                    </p>
+                    <Button onClick={() => base44.auth.logout()}>Sign Out</Button>
+                </Card>
+            </div>
+        );
+    }
+
+    const navItems = [
+        { id: "home", label: "Home", icon: Home },
+        { id: "schedule", label: "Schedule", icon: Calendar },
+        { id: "payments", label: "Payments", icon: DollarSign },
+        { id: "documents", label: "Documents", icon: FileText },
+        { id: "support", label: "Support", icon: MessageSquare }
+    ];
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 pb-20">
+            {/* Mobile Header */}
+            <div className="bg-white border-b border-slate-200 sticky top-0 z-40">
+                <div className="px-4 py-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-blue-600 rounded-xl">
+                                <Car className="w-5 h-5 text-white" />
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-slate-900">Driver App</h1>
+                                <p className="text-xs text-slate-500">{driver.full_name}</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setActiveTab("notifications")}
+                                className="relative p-2 rounded-full hover:bg-slate-100"
+                            >
+                                <Bell className="w-5 h-5 text-slate-600" />
+                                {unreadNotifications.length > 0 && (
+                                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                                )}
+                            </button>
+                            <button
+                                onClick={() => base44.auth.logout()}
+                                className="p-2 rounded-full hover:bg-slate-100"
+                            >
+                                <LogOut className="w-5 h-5 text-slate-600" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Content */}
+            <div className="px-4 py-6 max-w-2xl mx-auto">
+                {activeTab === "home" && <MobileVehicleInfo driver={driver} />}
+                {activeTab === "schedule" && <MobileScheduleView driver={driver} />}
+                {activeTab === "payments" && <MobilePayments driver={driver} />}
+                {activeTab === "documents" && <MobileDocuments driver={driver} />}
+                {activeTab === "support" && <MobileSupport driver={driver} />}
+                {activeTab === "notifications" && <MobileNotifications driver={driver} />}
+            </div>
+
+            {/* Bottom Navigation */}
+            <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50">
+                <div className="flex items-center justify-around px-2 py-2">
+                    {navItems.map(item => {
+                        const Icon = item.icon;
+                        const isActive = activeTab === item.id;
+                        return (
+                            <button
+                                key={item.id}
+                                onClick={() => setActiveTab(item.id)}
+                                className={cn(
+                                    "flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-colors flex-1",
+                                    isActive 
+                                        ? "bg-blue-600 text-white" 
+                                        : "text-slate-600 hover:bg-slate-100"
+                                )}
+                            >
+                                <Icon className="w-5 h-5" />
+                                <span className="text-xs font-medium">{item.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+}

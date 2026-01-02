@@ -30,7 +30,7 @@ export default function Layout({ children, currentPageName }) {
     }, [currentPageName]);
 
     // Pages with their own full layout
-    if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "Login" || currentPageName === "RouteOptimizer") {
+    if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "DriverMobileApp" || currentPageName === "Login" || currentPageName === "RouteOptimizer") {
         return <>{children}</>;
     }
 

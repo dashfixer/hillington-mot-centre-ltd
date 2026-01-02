@@ -17,6 +17,7 @@ import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { Smartphone } from "lucide-react";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -169,10 +170,18 @@ export default function DriverDashboard() {
                                 <p className="text-slate-500">Welcome, {driver.full_name}</p>
                             </div>
                         </div>
-                        <Button variant="outline" onClick={() => base44.auth.logout()}>
-                            <LogOut className="w-4 h-4 mr-2" />
-                            Sign Out
-                        </Button>
+                        <div className="flex gap-2">
+                            <Link to={createPageUrl("DriverMobileApp")}>
+                                <Button variant="outline">
+                                    <Smartphone className="w-4 h-4 mr-2" />
+                                    Mobile View
+                                </Button>
+                            </Link>
+                            <Button variant="outline" onClick={() => base44.auth.logout()}>
+                                <LogOut className="w-4 h-4 mr-2" />
+                                Sign Out
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </div>

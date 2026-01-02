@@ -12,6 +12,7 @@ import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
 import Messages from './pages/Messages';
 import DriverOnboarding from './pages/DriverOnboarding';
+import DriverMobileApp from './pages/DriverMobileApp';
 import __Layout from './Layout.jsx';
 
 
@@ -30,6 +31,7 @@ export const PAGES = {
     "Vehicles": Vehicles,
     "Messages": Messages,
     "DriverOnboarding": DriverOnboarding,
+    "DriverMobileApp": DriverMobileApp,
 }
 
 export const pagesConfig = {
