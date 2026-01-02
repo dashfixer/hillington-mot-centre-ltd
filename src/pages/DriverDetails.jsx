@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
-    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText, Star
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText, Star, MessageSquare
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -22,6 +22,7 @@ import DriverPerformanceMetrics from "@/components/drivers/DriverPerformanceMetr
 import DriverRatingsList from "@/components/drivers/DriverRatingsList";
 import DriverRatingForm from "@/components/drivers/DriverRatingForm";
 import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
+import DriverMessaging from "@/components/communication/DriverMessaging";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
@@ -41,6 +42,7 @@ export default function DriverDetailsPage() {
     const [selectedFine, setSelectedFine] = useState(null);
     const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
     const [ratingModalOpen, setRatingModalOpen] = useState(false);
+    const [messageModalOpen, setMessageModalOpen] = useState(false);
 
     const { data: driver, isLoading } = useQuery({
         queryKey: ['driver', driverId],
@@ -215,6 +217,13 @@ export default function DriverDetailsPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setMessageModalOpen(true)}
+                        >
+                            <MessageSquare className="w-4 h-4 mr-2" />
+                            Message
+                        </Button>
                         <Button
                             variant="outline"
                             onClick={() => setRatingModalOpen(true)}
@@ -642,6 +651,12 @@ export default function DriverDetailsPage() {
                 driver={driver}
                 onSubmit={(data) => createRatingMutation.mutate(data)}
                 isLoading={createRatingMutation.isPending}
+            />
+
+            <DriverMessaging
+                open={messageModalOpen}
+                onOpenChange={setMessageModalOpen}
+                driver={driver}
             />
         </div>
     );
