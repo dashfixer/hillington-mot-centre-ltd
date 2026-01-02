@@ -18,8 +18,6 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
     const [checklist, setChecklist] = useState({
         welcome_email_sent: false,
         documents_uploaded: false,
-        safety_training_completed: false,
-        vehicle_training_completed: false,
         company_policies_reviewed: false,
         system_access_granted: false,
         first_vehicle_assigned: false,
@@ -48,8 +46,6 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
             setChecklist({
                 welcome_email_sent: existingRecord.welcome_email_sent || false,
                 documents_uploaded: existingRecord.documents_uploaded || false,
-                safety_training_completed: existingRecord.safety_training_completed || false,
-                vehicle_training_completed: existingRecord.vehicle_training_completed || false,
                 company_policies_reviewed: existingRecord.company_policies_reviewed || false,
                 system_access_granted: existingRecord.system_access_granted || false,
                 first_vehicle_assigned: existingRecord.first_vehicle_assigned || false,
@@ -71,8 +67,6 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
             const checklistItems = [
                 data.welcome_email_sent,
                 data.documents_uploaded,
-                data.safety_training_completed,
-                data.vehicle_training_completed,
                 data.company_policies_reviewed,
                 data.system_access_granted,
                 data.first_vehicle_assigned
@@ -183,8 +177,6 @@ Fleet Management Team`
         setChecklist({
             welcome_email_sent: false,
             documents_uploaded: false,
-            safety_training_completed: false,
-            vehicle_training_completed: false,
             company_policies_reviewed: false,
             system_access_granted: false,
             first_vehicle_assigned: false,
@@ -204,8 +196,6 @@ Fleet Management Team`
     const checklistItems = [
         checklist.welcome_email_sent,
         checklist.documents_uploaded,
-        checklist.safety_training_completed,
-        checklist.vehicle_training_completed,
         checklist.company_policies_reviewed,
         checklist.system_access_granted,
         checklist.first_vehicle_assigned
@@ -299,26 +289,6 @@ Fleet Management Team`
                                             }
                                         />
                                         <span className="text-sm">Required documents uploaded (licence, badge, etc.)</span>
-                                    </div>
-
-                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                                        <Checkbox
-                                            checked={checklist.safety_training_completed}
-                                            onCheckedChange={(checked) => 
-                                                setChecklist(prev => ({ ...prev, safety_training_completed: checked }))
-                                            }
-                                        />
-                                        <span className="text-sm">Safety training completed</span>
-                                    </div>
-
-                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                                        <Checkbox
-                                            checked={checklist.vehicle_training_completed}
-                                            onCheckedChange={(checked) => 
-                                                setChecklist(prev => ({ ...prev, vehicle_training_completed: checked }))
-                                            }
-                                        />
-                                        <span className="text-sm">Vehicle operation training completed</span>
                                     </div>
 
                                     <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">

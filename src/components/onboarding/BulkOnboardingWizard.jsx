@@ -37,8 +37,6 @@ export default function BulkOnboardingWizard({ open, onOpenChange, drivers = [] 
                     started_date: new Date().toISOString().split('T')[0],
                     welcome_email_sent: false,
                     documents_uploaded: false,
-                    safety_training_completed: false,
-                    vehicle_training_completed: false,
                     company_policies_reviewed: false,
                     system_access_granted: false,
                     first_vehicle_assigned: false,
