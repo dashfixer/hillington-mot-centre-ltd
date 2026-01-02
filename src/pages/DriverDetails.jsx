@@ -21,6 +21,7 @@ import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
 import DriverPerformanceMetrics from "@/components/drivers/DriverPerformanceMetrics";
 import DriverRatingsList from "@/components/drivers/DriverRatingsList";
 import DriverRatingForm from "@/components/drivers/DriverRatingForm";
+import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
@@ -516,6 +517,11 @@ export default function DriverDetailsPage() {
                             </Card>
                         )}
                     </div>
+                </div>
+
+                {/* Rental Payments */}
+                <div className="mt-6">
+                    <RentalPaymentTracker driver={driver} />
                 </div>
 
                 {/* Performance & Ratings Section */}

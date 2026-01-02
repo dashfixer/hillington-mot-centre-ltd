@@ -12,6 +12,7 @@ import {
 import NotificationCenter from "@/components/communication/NotificationCenter";
 import StatusUpdateWidget from "@/components/communication/StatusUpdateWidget";
 import SupportMessaging from "@/components/communication/SupportMessaging";
+import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
@@ -256,6 +257,9 @@ export default function DriverDashboard() {
                                     </div>
                                 </CardContent>
                             </Card>
+
+                            {/* Rental Payments */}
+                            <RentalPaymentTracker driver={driver} showWarning={true} />
 
                             {/* Status Updates */}
                             <StatusUpdateWidget driver={driver} vehicle={vehicle} />
