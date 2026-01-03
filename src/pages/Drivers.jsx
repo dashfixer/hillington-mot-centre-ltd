@@ -79,6 +79,8 @@ export default function DriversPage() {
     });
 
     const handleSave = (data) => {
+        console.log('handleSave called with data:', data);
+        
         // Check for duplicate phone number
         if (data.phone && data.phone.trim()) {
             const duplicate = drivers.find(d => 
@@ -96,9 +98,11 @@ export default function DriversPage() {
         const cleanedData = Object.fromEntries(
             Object.entries(data).map(([key, value]) => [
                 key, 
-                value === "" ? null : value
+                (value === "" || value === null || value === undefined) ? null : value
             ])
         );
+
+        console.log('Cleaned data:', cleanedData);
 
         if (editingDriver) {
             updateMutation.mutate({ id: editingDriver.id, data: cleanedData });
