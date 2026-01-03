@@ -231,12 +231,13 @@ export default function DriverDetailsPage() {
                             <Star className="w-4 h-4 mr-2" />
                             Rate Driver
                         </Button>
-                        <Link to={createPageUrl(`Drivers`)}>
-                            <Button className="bg-blue-600 hover:bg-blue-700">
-                                <Pencil className="w-4 h-4 mr-2" />
-                                Edit
-                            </Button>
-                        </Link>
+                        <Button 
+                            className="bg-blue-600 hover:bg-blue-700"
+                            onClick={() => window.location.href = createPageUrl(`Drivers?edit=${driverId}`)}
+                        >
+                            <Pencil className="w-4 h-4 mr-2" />
+                            Edit
+                        </Button>
                     </div>
                 </div>
 

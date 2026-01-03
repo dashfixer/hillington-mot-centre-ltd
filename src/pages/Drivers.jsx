@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,10 @@ import MassMessaging from "@/components/communication/MassMessaging";
 const Driver = base44.entities.Driver;
 
 export default function DriversPage() {
-    const [showForm, setShowForm] = useState(false);
+    const urlParams = new URLSearchParams(window.location.search);
+    const editDriverId = urlParams.get('edit');
+    
+    const [showForm, setShowForm] = useState(!!editDriverId);
     const [editingDriver, setEditingDriver] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
@@ -31,6 +34,17 @@ export default function DriversPage() {
         queryKey: ['drivers'],
         queryFn: () => Driver.list('-created_date')
     });
+
+    // Auto-load driver for editing if URL param exists
+    useEffect(() => {
+        if (editDriverId && drivers.length > 0 && !editingDriver) {
+            const driverToEdit = drivers.find(d => d.id === editDriverId);
+            if (driverToEdit) {
+                setEditingDriver(driverToEdit);
+                setShowForm(true);
+            }
+        }
+    }, [editDriverId, drivers, editingDriver]);
 
     const { data: allFines = [] } = useQuery({
         queryKey: ['driver-fines'],
