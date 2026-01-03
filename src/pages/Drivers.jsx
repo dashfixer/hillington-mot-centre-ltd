@@ -84,6 +84,23 @@ export default function DriversPage() {
         }
     });
 
+    const deleteMutation = useMutation({
+        mutationFn: async (id) => {
+            return await Driver.delete(id);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['drivers'] });
+            setShowForm(false);
+            setEditingDriver(null);
+            window.history.pushState({}, '', createPageUrl('Drivers'));
+            toast.success("Driver deleted successfully");
+        },
+        onError: (error) => {
+            console.error("Delete error:", error);
+            toast.error(error.message || "Failed to delete driver");
+        }
+    });
+
     const handleSave = (data) => {
         // Check for duplicate phone number
         if (data.phone && data.phone.trim()) {
@@ -164,7 +181,12 @@ export default function DriversPage() {
                             setEditingDriver(null);
                             window.history.pushState({}, '', createPageUrl('Drivers'));
                         }}
-                        isLoading={createMutation.isPending || updateMutation.isPending}
+                        onDelete={editingDriver ? () => {
+                            if (confirm(`Are you sure you want to delete ${editingDriver.full_name}? This action cannot be undone.`)) {
+                                deleteMutation.mutate(editingDriver.id);
+                            }
+                        } : null}
+                        isLoading={createMutation.isPending || updateMutation.isPending || deleteMutation.isPending}
                     />
                 </div>
             </div>

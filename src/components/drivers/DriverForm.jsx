@@ -5,10 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Save, X, Upload, Image } from "lucide-react";
+import { User, Save, X, Upload, Image, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
-export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
+export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoading }) {
     const [formData, setFormData] = useState({
         full_name: "",
         phone: "",
@@ -271,6 +271,17 @@ export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
                             <X className="w-4 h-4 mr-2" />
                             Cancel
                         </Button>
+                        {onDelete && (
+                            <Button 
+                                type="button" 
+                                variant="destructive" 
+                                onClick={onDelete}
+                                disabled={isLoading}
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete
+                            </Button>
+                        )}
                         <Button 
                             type="submit" 
                             className="flex-1 bg-blue-600 hover:bg-blue-700"
