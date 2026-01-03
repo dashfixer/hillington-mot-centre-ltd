@@ -159,8 +159,8 @@ export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
                                 <Input
                                     id="drivers_licence_expiry"
                                     type="date"
-                                    value={formData.drivers_licence_expiry}
-                                    onChange={(e) => setFormData({...formData, drivers_licence_expiry: e.target.value})}
+                                    value={formData.drivers_licence_expiry || ""}
+                                    onChange={(e) => setFormData({...formData, drivers_licence_expiry: e.target.value || ""})}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -213,8 +213,8 @@ export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
                                 <Input
                                     id="taxi_badge_expiry"
                                     type="date"
-                                    value={formData.taxi_badge_expiry}
-                                    onChange={(e) => setFormData({...formData, taxi_badge_expiry: e.target.value})}
+                                    value={formData.taxi_badge_expiry || ""}
+                                    onChange={(e) => setFormData({...formData, taxi_badge_expiry: e.target.value || ""})}
                                 />
                             </div>
                             <div className="space-y-2">
