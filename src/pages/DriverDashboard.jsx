@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
     Car, Calendar, Shield, FileCheck, Building2, LogOut,
     AlertTriangle, User, Phone, Mail, FileText, BadgeCheck, 
-    DollarSign, Clock, Navigation, MessageSquare, Radio
+    DollarSign, Clock, Navigation, MessageSquare, Radio, Wrench, ExternalLink
 } from "lucide-react";
 import NotificationCenter from "@/components/communication/NotificationCenter";
 import StatusUpdateWidget from "@/components/communication/StatusUpdateWidget";
@@ -274,6 +274,145 @@ export default function DriverDashboard() {
                             {/* Rental Payments */}
                             <RentalPaymentTracker driver={driver} showWarning={true} />
 
+                            {/* Upcoming Maintenance */}
+                            {maintenance.filter(m => m.status === "scheduled").length > 0 && (
+                                <Card className="border-0 shadow-sm border-l-4 border-l-blue-500">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center gap-2">
+                                            <Wrench className="w-5 h-5 text-blue-600" />
+                                            Upcoming Maintenance
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="space-y-3">
+                                            {maintenance
+                                                .filter(m => m.status === "scheduled")
+                                                .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date))
+                                                .slice(0, 3)
+                                                .map(item => {
+                                                    const daysUntil = differenceInDays(new Date(item.scheduled_date), new Date());
+                                                    const isUrgent = daysUntil <= 7;
+                                                    
+                                                    return (
+                                                        <div key={item.id} className={cn(
+                                                            "p-4 rounded-lg border",
+                                                            isUrgent ? "bg-amber-50 border-amber-200" : "bg-slate-50 border-slate-200"
+                                                        )}>
+                                                            <div className="flex items-start justify-between mb-2">
+                                                                <div className="flex-1">
+                                                                    <p className="font-semibold text-slate-900 capitalize">
+                                                                        {item.maintenance_type.replace(/_/g, ' ')}
+                                                                    </p>
+                                                                    {item.service_provider && (
+                                                                        <p className="text-sm text-slate-600 mt-1">
+                                                                            {item.service_provider}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                                {isUrgent && (
+                                                                    <Badge className="bg-amber-100 text-amber-700">
+                                                                        Urgent
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-200">
+                                                                <div className="flex items-center gap-2">
+                                                                    <Calendar className="w-4 h-4 text-slate-500" />
+                                                                    <span className="text-sm font-medium text-slate-900">
+                                                                        {format(new Date(item.scheduled_date), "dd MMM yyyy")}
+                                                                    </span>
+                                                                </div>
+                                                                {daysUntil >= 0 && (
+                                                                    <span className={cn(
+                                                                        "text-sm font-semibold",
+                                                                        isUrgent ? "text-amber-600" : "text-slate-600"
+                                                                    )}>
+                                                                        {daysUntil === 0 ? "Today" : `in ${daysUntil} days`}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            {item.notes && (
+                                                                <p className="text-xs text-slate-500 mt-2">
+                                                                    {item.notes}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                        {maintenance.filter(m => m.status === "scheduled").length > 3 && (
+                                            <p className="text-sm text-slate-500 text-center mt-4">
+                                                +{maintenance.filter(m => m.status === "scheduled").length - 3} more scheduled
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* Vehicle Documents */}
+                            {vehicleDocuments.length > 0 && (
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center gap-2">
+                                            <FileText className="w-5 h-5 text-slate-600" />
+                                            Vehicle Documents
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="space-y-2">
+                                            {vehicleDocuments
+                                                .sort((a, b) => new Date(b.upload_date) - new Date(a.upload_date))
+                                                .slice(0, 5)
+                                                .map(doc => {
+                                                    const docStatus = getExpiryStatus(doc.expiry_date);
+                                                    return (
+                                                        <div key={doc.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
+                                                            <div className="flex items-center justify-between">
+                                                                <div className="flex-1">
+                                                                    <p className="text-sm font-medium text-slate-900">
+                                                                        {doc.document_name}
+                                                                    </p>
+                                                                    {doc.expiry_date && (
+                                                                        <p className="text-xs text-slate-500 mt-1">
+                                                                            Expires: {format(new Date(doc.expiry_date), "dd MMM yyyy")}
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                                <div className="flex items-center gap-2">
+                                                                    {docStatus && (
+                                                                        <Badge className={cn(
+                                                                            "text-xs",
+                                                                            docStatus === "expired" ? "bg-red-100 text-red-700" :
+                                                                            docStatus === "warning" ? "bg-amber-100 text-amber-700" :
+                                                                            "bg-green-100 text-green-700"
+                                                                        )}>
+                                                                            {docStatus === "expired" ? "Expired" : 
+                                                                             docStatus === "warning" ? "Soon" : "Valid"}
+                                                                        </Badge>
+                                                                    )}
+                                                                    <a 
+                                                                        href={doc.file_url} 
+                                                                        target="_blank" 
+                                                                        rel="noopener noreferrer"
+                                                                        className="text-blue-600 hover:text-blue-700"
+                                                                    >
+                                                                        <ExternalLink className="w-4 h-4" />
+                                                                    </a>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                        {vehicleDocuments.length > 5 && (
+                                            <p className="text-sm text-slate-500 text-center mt-3">
+                                                +{vehicleDocuments.length - 5} more documents
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            )}
+
                             {/* Status Updates */}
                             <StatusUpdateWidget driver={driver} vehicle={vehicle} />
 
@@ -399,34 +538,44 @@ export default function DriverDashboard() {
                                             <p className="text-sm font-medium text-slate-600 mb-2">Additional Documents</p>
                                             <div className="space-y-2">
                                                 {driverDocuments.map(doc => {
-                                                    const docStatus = getExpiryStatus(doc.expiry_date);
-                                                    return (
-                                                        <div key={doc.id} className="p-3 bg-slate-50 rounded-lg">
-                                                            <div className="flex items-center justify-between">
-                                                                <div className="flex-1">
-                                                                    <p className="text-sm font-medium text-slate-900">
-                                                                        {doc.document_name}
-                                                                    </p>
-                                                                    {doc.expiry_date && (
-                                                                        <p className="text-xs text-slate-500">
-                                                                            Expires: {format(new Date(doc.expiry_date), "dd MMM yyyy")}
-                                                                        </p>
-                                                                    )}
-                                                                </div>
-                                                                {docStatus && (
-                                                                    <Badge variant="secondary" className={cn(
-                                                                        "text-xs",
-                                                                        docStatus === "expired" ? "bg-red-100 text-red-700" :
-                                                                        docStatus === "warning" ? "bg-amber-100 text-amber-700" :
-                                                                        "bg-green-100 text-green-700"
-                                                                    )}>
-                                                                        {docStatus === "expired" ? "Expired" : 
-                                                                         docStatus === "warning" ? "Soon" : "Valid"}
-                                                                    </Badge>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    );
+                                                   const docStatus = getExpiryStatus(doc.expiry_date);
+                                                   return (
+                                                       <div key={doc.id} className="p-3 bg-slate-50 rounded-lg border border-slate-200 hover:bg-slate-100 transition-colors">
+                                                           <div className="flex items-center justify-between">
+                                                               <div className="flex-1">
+                                                                   <p className="text-sm font-medium text-slate-900">
+                                                                       {doc.document_name}
+                                                                   </p>
+                                                                   {doc.expiry_date && (
+                                                                       <p className="text-xs text-slate-500">
+                                                                           Expires: {format(new Date(doc.expiry_date), "dd MMM yyyy")}
+                                                                       </p>
+                                                                   )}
+                                                               </div>
+                                                               <div className="flex items-center gap-2">
+                                                                   {docStatus && (
+                                                                       <Badge variant="secondary" className={cn(
+                                                                           "text-xs",
+                                                                           docStatus === "expired" ? "bg-red-100 text-red-700" :
+                                                                           docStatus === "warning" ? "bg-amber-100 text-amber-700" :
+                                                                           "bg-green-100 text-green-700"
+                                                                       )}>
+                                                                           {docStatus === "expired" ? "Expired" : 
+                                                                            docStatus === "warning" ? "Soon" : "Valid"}
+                                                                       </Badge>
+                                                                   )}
+                                                                   <a 
+                                                                       href={doc.file_url} 
+                                                                       target="_blank" 
+                                                                       rel="noopener noreferrer"
+                                                                       className="text-blue-600 hover:text-blue-700"
+                                                                   >
+                                                                       <ExternalLink className="w-4 h-4" />
+                                                                   </a>
+                                                               </div>
+                                                           </div>
+                                                       </div>
+                                                   );
                                                 })}
                                             </div>
                                         </div>
