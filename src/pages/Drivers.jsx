@@ -79,8 +79,6 @@ export default function DriversPage() {
     });
 
     const handleSave = (data) => {
-        console.log('handleSave called with data:', data);
-        
         // Check for duplicate phone number
         if (data.phone && data.phone.trim()) {
             const duplicate = drivers.find(d => 
@@ -101,8 +99,6 @@ export default function DriversPage() {
                 (value === "" || value === null || value === undefined) ? null : value
             ])
         );
-
-        console.log('Cleaned data:', cleanedData);
 
         if (editingDriver) {
             updateMutation.mutate({ id: editingDriver.id, data: cleanedData });
@@ -149,7 +145,11 @@ export default function DriversPage() {
                     <DriverForm
                         driver={editingDriver}
                         onSave={handleSave}
-                        onCancel={() => { setShowForm(false); setEditingDriver(null); }}
+                        onCancel={() => { 
+                            setShowForm(false); 
+                            setEditingDriver(null);
+                            window.history.pushState({}, '', createPageUrl('Drivers'));
+                        }}
                         isLoading={createMutation.isPending || updateMutation.isPending}
                     />
                 </div>
