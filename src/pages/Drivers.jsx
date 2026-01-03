@@ -98,18 +98,10 @@ export default function DriversPage() {
             }
         }
 
-        // Clean up empty strings and convert to null
-        const cleanedData = Object.fromEntries(
-            Object.entries(data).map(([key, value]) => [
-                key, 
-                (value === "" || value === null || value === undefined) ? null : value
-            ])
-        );
-
         if (editingDriver) {
-            updateMutation.mutate({ id: editingDriver.id, data: cleanedData });
+            updateMutation.mutate({ id: editingDriver.id, data });
         } else {
-            createMutation.mutate(cleanedData);
+            createMutation.mutate(data);
         }
     };
 
