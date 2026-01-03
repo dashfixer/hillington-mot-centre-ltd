@@ -58,7 +58,13 @@ export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSave(formData);
+        console.log('Form submitted with data:', formData);
+        console.log('onSave function:', onSave);
+        if (onSave) {
+            onSave(formData);
+        } else {
+            console.error('onSave is not defined');
+        }
     };
 
     return (
