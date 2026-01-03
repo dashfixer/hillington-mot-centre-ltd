@@ -44,6 +44,9 @@ export default function DriversPage() {
             setShowForm(false);
             setEditingDriver(null);
             toast.success("Driver added successfully");
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to add driver");
         }
     });
 
@@ -54,10 +57,26 @@ export default function DriversPage() {
             setShowForm(false);
             setEditingDriver(null);
             toast.success("Driver updated successfully");
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to update driver");
         }
     });
 
     const handleSave = (data) => {
+        // Check for duplicate phone number
+        if (data.phone && data.phone.trim()) {
+            const duplicate = drivers.find(d => 
+                d.phone === data.phone && 
+                d.id !== editingDriver?.id
+            );
+            
+            if (duplicate) {
+                toast.error(`Phone number already exists for driver: ${duplicate.full_name}`);
+                return;
+            }
+        }
+
         if (editingDriver) {
             updateMutation.mutate({ id: editingDriver.id, data });
         } else {

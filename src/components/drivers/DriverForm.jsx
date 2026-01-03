@@ -108,6 +108,7 @@ export default function DriverForm({ driver, onSave, onCancel, isLoading }) {
                                 onChange={(e) => setFormData({...formData, phone: e.target.value})}
                                 placeholder="07123 456789"
                             />
+                            <p className="text-xs text-slate-500">Phone number must be unique</p>
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">Email</Label>
