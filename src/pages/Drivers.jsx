@@ -70,6 +70,7 @@ export default function DriversPage() {
             queryClient.invalidateQueries({ queryKey: ['drivers'] });
             setShowForm(false);
             setEditingDriver(null);
+            window.history.pushState({}, '', createPageUrl('Drivers'));
             toast.success("Driver updated successfully");
         },
         onError: (error) => {
@@ -131,7 +132,11 @@ export default function DriversPage() {
                 <div className="max-w-4xl mx-auto">
                     <Button 
                         variant="ghost" 
-                        onClick={() => { setShowForm(false); setEditingDriver(null); }}
+                        onClick={() => { 
+                            setShowForm(false); 
+                            setEditingDriver(null);
+                            window.history.pushState({}, '', createPageUrl('Drivers'));
+                        }}
                         className="mb-4"
                     >
                         <ArrowLeft className="w-4 h-4 mr-2" />
