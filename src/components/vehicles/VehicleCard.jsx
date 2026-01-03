@@ -70,6 +70,7 @@ export default function VehicleCard({ vehicle, currentDriver, onView, onEdit, sh
                 {expiryBadge("Road Tax", vehicle.road_tax_expiry_date)}
                 {expiryBadge("MOT", vehicle.mot_due_date)}
                 {expiryBadge("Council", vehicle.council_test_date)}
+                {expiryBadge("Plate", vehicle.plate_expiry_date)}
             </div>
 
             {showActions && (

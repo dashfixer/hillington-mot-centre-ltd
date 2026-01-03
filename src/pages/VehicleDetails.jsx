@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
-    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -281,6 +281,7 @@ export default function VehicleDetailsPage() {
                                 {getExpiryBadge("Road Tax Expiry", vehicle.road_tax_expiry_date, FileCheck)}
                                 {getExpiryBadge("MOT Due", vehicle.mot_due_date, FileCheck)}
                                 {getExpiryBadge("Council Test", vehicle.council_test_date, Building2)}
+                                {getExpiryBadge("Plate Expiry", vehicle.plate_expiry_date, CreditCard)}
                             </CardContent>
                         </Card>
 

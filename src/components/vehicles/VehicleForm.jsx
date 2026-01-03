@@ -18,6 +18,7 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
         road_tax_expiry_date: "",
         mot_due_date: "",
         council_test_date: "",
+        plate_expiry_date: "",
         status: "active",
         notes: ""
     });
@@ -34,6 +35,7 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                 road_tax_expiry_date: vehicle.road_tax_expiry_date || "",
                 mot_due_date: vehicle.mot_due_date || "",
                 council_test_date: vehicle.council_test_date || "",
+                plate_expiry_date: vehicle.plate_expiry_date || "",
                 status: vehicle.status || "active",
                 notes: vehicle.notes || ""
             });
@@ -131,7 +133,7 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
 
                     <div className="border-t pt-6">
                         <h3 className="font-semibold text-slate-900 mb-4">Important Dates</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="insurance_expiry_date">Insurance Expiry</Label>
                                 <Input
@@ -166,6 +168,15 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                                     type="date"
                                     value={formData.council_test_date}
                                     onChange={(e) => setFormData({...formData, council_test_date: e.target.value})}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="plate_expiry_date">Plate Expiry</Label>
+                                <Input
+                                    id="plate_expiry_date"
+                                    type="date"
+                                    value={formData.plate_expiry_date}
+                                    onChange={(e) => setFormData({...formData, plate_expiry_date: e.target.value})}
                                 />
                             </div>
                         </div>
