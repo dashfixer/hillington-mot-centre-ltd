@@ -52,7 +52,9 @@ export default function DriversPage() {
     });
 
     const createMutation = useMutation({
-        mutationFn: (data) => Driver.create(data),
+        mutationFn: async (data) => {
+            return await Driver.create(data);
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['drivers'] });
             setShowForm(false);
@@ -60,12 +62,15 @@ export default function DriversPage() {
             toast.success("Driver added successfully");
         },
         onError: (error) => {
+            console.error("Create error:", error);
             toast.error(error.message || "Failed to add driver");
         }
     });
 
     const updateMutation = useMutation({
-        mutationFn: ({ id, data }) => Driver.update(id, data),
+        mutationFn: async ({ id, data }) => {
+            return await Driver.update(id, data);
+        },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['drivers'] });
             setShowForm(false);
@@ -74,6 +79,7 @@ export default function DriversPage() {
             toast.success("Driver updated successfully");
         },
         onError: (error) => {
+            console.error("Update error:", error);
             toast.error(error.message || "Failed to update driver");
         }
     });
