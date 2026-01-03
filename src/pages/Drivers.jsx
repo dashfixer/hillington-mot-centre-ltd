@@ -102,10 +102,12 @@ export default function DriversPage() {
     });
 
     const handleSave = (data) => {
-        // Check for duplicate phone number
+        // Check for duplicate phone number with trimmed comparison
         if (data.phone && data.phone.trim()) {
+            const normalizedPhone = data.phone.trim();
             const duplicate = drivers.find(d => 
-                d.phone === data.phone && 
+                d.phone && 
+                d.phone.trim() === normalizedPhone && 
                 d.id !== editingDriver?.id
             );
             
