@@ -98,10 +98,26 @@ export default function DriversPage() {
             }
         }
 
+        // Convert empty strings to null for optional fields
+        const cleanedData = {
+            ...data,
+            phone: data.phone?.trim() || null,
+            email: data.email?.trim() || null,
+            address: data.address?.trim() || null,
+            drivers_licence_number: data.drivers_licence_number?.trim() || null,
+            drivers_licence_expiry: data.drivers_licence_expiry || null,
+            drivers_licence_image: data.drivers_licence_image || null,
+            taxi_badge_number: data.taxi_badge_number?.trim() || null,
+            taxi_badge_expiry: data.taxi_badge_expiry || null,
+            taxi_badge_image: data.taxi_badge_image || null,
+            bank_payment_reference: data.bank_payment_reference?.trim() || null,
+            notes: data.notes?.trim() || null
+        };
+
         if (editingDriver) {
-            updateMutation.mutate({ id: editingDriver.id, data });
+            updateMutation.mutate({ id: editingDriver.id, data: cleanedData });
         } else {
-            createMutation.mutate(data);
+            createMutation.mutate(cleanedData);
         }
     };
 
