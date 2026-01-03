@@ -18,12 +18,16 @@ export default function Layout({ children, currentPageName }) {
         base44.auth.me().then(user => {
             setUser(user);
             // Redirect based on role
-            if (user.role !== 'admin' && currentPageName !== 'DriverDashboard' && currentPageName !== 'ClientPortal' && currentPageName !== 'Login') {
+            if (user.role !== 'admin' && currentPageName !== 'DriverDashboard' && currentPageName !== 'ClientPortal' && currentPageName !== 'Login' && currentPageName !== 'RouteOptimizer') {
                 window.location.href = '/?page=DriverDashboard';
+            } else if (user.role === 'admin' && !currentPageName) {
+                window.location.href = '/?page=AdminDashboard';
             }
         }).catch(() => {
             // Not logged in, redirect to login
-            if (currentPageName !== 'Login') {
+            if (currentPageName !== 'Login' && currentPageName) {
+                window.location.href = '/?page=Login';
+            } else if (!currentPageName) {
                 window.location.href = '/?page=Login';
             }
         });
