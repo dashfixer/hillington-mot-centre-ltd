@@ -74,6 +74,18 @@ export default function VehicleDetailsPage() {
 
     const assignMutation = useMutation({
         mutationFn: async (data) => {
+            // Check if driver is already assigned to another vehicle
+            const allAssignments = await DriverAssignment.filter({ is_current: true });
+            const driverCurrentAssignment = allAssignments.find(a => 
+                a.driver_id === data.driver_id && 
+                a.vehicle_id !== data.vehicle_id
+            );
+            if (driverCurrentAssignment) {
+                const allVehicles = await base44.entities.Vehicle.list();
+                const otherVehicle = allVehicles.find(v => v.id === driverCurrentAssignment.vehicle_id);
+                throw new Error(`Driver is already assigned to ${otherVehicle?.registration_number || 'another vehicle'}`);
+            }
+
             const currentAssignment = assignments.find(a => a.is_current);
             if (currentAssignment) {
                 await DriverAssignment.update(currentAssignment.id, { 
@@ -87,6 +99,9 @@ export default function VehicleDetailsPage() {
             queryClient.invalidateQueries({ queryKey: ['vehicle-assignments'] });
             setAssignModalOpen(false);
             toast.success("Driver assigned successfully");
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to assign driver");
         }
     });
 

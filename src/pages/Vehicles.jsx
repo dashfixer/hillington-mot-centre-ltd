@@ -88,6 +88,17 @@ export default function VehiclesPage() {
 
     const assignMutation = useMutation({
         mutationFn: async (data) => {
+            // Check if driver is already assigned to another vehicle
+            const driverCurrentAssignment = assignments.find(a => 
+                a.driver_id === data.driver_id && 
+                a.is_current &&
+                a.vehicle_id !== data.vehicle_id
+            );
+            if (driverCurrentAssignment) {
+                const otherVehicle = vehicles.find(v => v.id === driverCurrentAssignment.vehicle_id);
+                throw new Error(`Driver is already assigned to ${otherVehicle?.registration_number || 'another vehicle'}`);
+            }
+
             // End current assignment for this vehicle
             const currentAssignment = assignments.find(a => a.vehicle_id === data.vehicle_id);
             if (currentAssignment) {
@@ -104,6 +115,9 @@ export default function VehiclesPage() {
             setAssignModalOpen(false);
             setSelectedVehicle(null);
             toast.success("Driver assigned successfully");
+        },
+        onError: (error) => {
+            toast.error(error.message || "Failed to assign driver");
         }
     });
 
@@ -163,6 +177,28 @@ export default function VehiclesPage() {
     });
 
     const handleSave = (data) => {
+        // Check for duplicate registration number
+        const duplicateReg = vehicles.find(v => 
+            v.registration_number?.toLowerCase() === data.registration_number?.toLowerCase() && 
+            v.id !== editingVehicle?.id
+        );
+        if (duplicateReg) {
+            toast.error(`Registration number ${data.registration_number} already exists`);
+            return;
+        }
+
+        // Check for duplicate council plate number
+        if (data.council_plate_number) {
+            const duplicatePlate = vehicles.find(v => 
+                v.council_plate_number === data.council_plate_number && 
+                v.id !== editingVehicle?.id
+            );
+            if (duplicatePlate) {
+                toast.error(`Council plate number ${data.council_plate_number} already exists for ${duplicatePlate.registration_number}`);
+                return;
+            }
+        }
+
         if (editingVehicle) {
             updateMutation.mutate({ id: editingVehicle.id, data });
         } else {
