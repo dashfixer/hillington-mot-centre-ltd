@@ -3,7 +3,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
-    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare
+    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
@@ -48,6 +48,10 @@ export default function Layout({ children, currentPageName }) {
         { name: "Messaging", page: "AdminMessaging", icon: MessageSquare },
         { name: "Maintenance", page: "MaintenanceManagement", icon: Wrench },
         { name: "Damage Reports", page: "DamageReports", icon: AlertTriangle },
+    ];
+
+    const reportsNav = [
+        { name: "Reports", page: "Reports", icon: Bell }
     ];
 
     const secondaryNav = [
@@ -125,6 +129,15 @@ export default function Layout({ children, currentPageName }) {
                             <NavItem key={item.name} item={item} />
                         ))}
                         
+                        <div className="pt-4 mt-4 border-t border-slate-100">
+                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 mb-2">
+                                Reports
+                            </p>
+                            {reportsNav.map((item) => (
+                                <NavItem key={item.name} item={{...item, icon: FileBarChart}} />
+                            ))}
+                        </div>
+
                         <div className="pt-4 mt-4 border-t border-slate-100">
                             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider px-4 mb-2">
                                 Settings

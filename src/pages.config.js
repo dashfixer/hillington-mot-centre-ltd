@@ -14,6 +14,7 @@ import NotificationSettings from './pages/NotificationSettings';
 import RouteOptimizer from './pages/RouteOptimizer';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
+import Reports from './pages/Reports';
 import __Layout from './Layout.jsx';
 
 
@@ -34,6 +35,7 @@ export const PAGES = {
     "RouteOptimizer": RouteOptimizer,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
+    "Reports": Reports,
 }
 
 export const pagesConfig = {
