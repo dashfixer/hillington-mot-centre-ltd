@@ -14,6 +14,9 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
         model: "",
         year: "",
         color: "",
+        council_plate_number: "",
+        council_area: "",
+        base: "",
         insurance_expiry_date: "",
         road_tax_expiry_date: "",
         mot_due_date: "",
@@ -31,6 +34,9 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                 model: vehicle.model || "",
                 year: vehicle.year || "",
                 color: vehicle.color || "",
+                council_plate_number: vehicle.council_plate_number || "",
+                council_area: vehicle.council_area || "",
+                base: vehicle.base || "",
                 insurance_expiry_date: vehicle.insurance_expiry_date || "",
                 road_tax_expiry_date: vehicle.road_tax_expiry_date || "",
                 mot_due_date: vehicle.mot_due_date || "",
@@ -128,6 +134,41 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                                 onChange={(e) => setFormData({...formData, color: e.target.value})}
                                 placeholder="White"
                             />
+                        </div>
+                    </div>
+
+                    <div className="border-t pt-6">
+                        <h3 className="font-semibold text-slate-900 mb-4">Council & Base Information</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="council_plate_number">Council Plate Number</Label>
+                                <Input
+                                    id="council_plate_number"
+                                    value={formData.council_plate_number}
+                                    onChange={(e) => setFormData({...formData, council_plate_number: e.target.value.slice(0, 4)})}
+                                    placeholder="1234"
+                                    maxLength={4}
+                                />
+                                <p className="text-xs text-slate-500">Max 4 digits</p>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="council_area">Council Area</Label>
+                                <Input
+                                    id="council_area"
+                                    value={formData.council_area}
+                                    onChange={(e) => setFormData({...formData, council_area: e.target.value})}
+                                    placeholder="Glasgow, Renfrewshire, etc."
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="base">Base</Label>
+                                <Input
+                                    id="base"
+                                    value={formData.base}
+                                    onChange={(e) => setFormData({...formData, base: e.target.value})}
+                                    placeholder="Uber, Bolt, etc."
+                                />
+                            </div>
                         </div>
                     </div>
 

@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Car, Calendar, Shield, FileCheck, Building2, Eye, Pencil, UserCircle } from "lucide-react";
+import { Car, Calendar, Shield, FileCheck, Building2, Eye, Pencil, UserCircle, MapPin, Home } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +62,30 @@ export default function VehicleCard({ vehicle, currentDriver, onView, onEdit, sh
                 <div className="flex items-center gap-2 mb-4 p-3 bg-blue-50 rounded-lg">
                     <UserCircle className="w-4 h-4 text-blue-600" />
                     <span className="text-sm font-medium text-blue-900">{currentDriver}</span>
+                </div>
+            )}
+
+            {(vehicle.council_plate_number || vehicle.council_area || vehicle.base) && (
+                <div className="grid grid-cols-1 gap-2 mb-4">
+                    {vehicle.council_plate_number && (
+                        <div className="flex items-center gap-2 text-xs">
+                            <Badge variant="outline" className="font-mono">
+                                #{vehicle.council_plate_number}
+                            </Badge>
+                            {vehicle.council_area && (
+                                <span className="flex items-center gap-1 text-slate-600">
+                                    <MapPin className="w-3 h-3" />
+                                    {vehicle.council_area}
+                                </span>
+                            )}
+                        </div>
+                    )}
+                    {vehicle.base && (
+                        <div className="flex items-center gap-1 text-xs text-slate-600">
+                            <Home className="w-3 h-3" />
+                            <span>{vehicle.base}</span>
+                        </div>
+                    )}
                 </div>
             )}
 
