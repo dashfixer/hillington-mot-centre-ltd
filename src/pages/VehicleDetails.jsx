@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
-    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard, MapPin, Home
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -242,10 +242,35 @@ export default function VehicleDetailsPage() {
                                         {vehicle.status || "Active"}
                                     </Badge>
                                 </div>
-                                <p className="text-slate-500 mt-1">
-                                    {vehicle.make} {vehicle.model} {vehicle.year && `(${vehicle.year})`}
-                                    {vehicle.color && ` • ${vehicle.color}`}
-                                </p>
+                                <div className="space-y-1 mt-1">
+                                    <p className="text-slate-500">
+                                        {vehicle.make} {vehicle.model} {vehicle.year && `(${vehicle.year})`}
+                                        {vehicle.color && ` • ${vehicle.color}`}
+                                    </p>
+                                    {(vehicle.council_plate_number || vehicle.council_area || vehicle.base) && (
+                                        <div className="flex items-center gap-4 text-sm">
+                                            {vehicle.council_plate_number && (
+                                                <div className="flex items-center gap-2">
+                                                    <Badge variant="outline" className="font-mono">
+                                                        #{vehicle.council_plate_number}
+                                                    </Badge>
+                                                    {vehicle.council_area && (
+                                                        <span className="flex items-center gap-1 text-slate-600">
+                                                            <MapPin className="w-3 h-3" />
+                                                            {vehicle.council_area}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
+                                            {vehicle.base && (
+                                                <span className="flex items-center gap-1 text-slate-600">
+                                                    <Home className="w-3 h-3" />
+                                                    {vehicle.base}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
