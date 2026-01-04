@@ -188,9 +188,11 @@ export default function VehiclesPage() {
     };
 
     const filteredVehicles = vehicles.filter(v => {
+        const driverName = getVehicleDriver(v.id);
         const matchesSearch = v.registration_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             v.make?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            v.model?.toLowerCase().includes(searchTerm.toLowerCase());
+            v.model?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            driverName?.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesStatus = statusFilter === "all" || v.status === statusFilter;
         return matchesSearch && matchesStatus;
     });
@@ -278,7 +280,7 @@ export default function VehiclesPage() {
                         <div className="relative flex-1">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <Input
-                                placeholder="Search by registration, make, or model..."
+                                placeholder="Search by registration, make, model, or driver..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="pl-10"
