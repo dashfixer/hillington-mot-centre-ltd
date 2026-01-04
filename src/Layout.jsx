@@ -3,7 +3,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
-    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart
+    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
@@ -44,6 +44,7 @@ export default function Layout({ children, currentPageName }) {
         { name: "Dashboard", page: "AdminDashboard", icon: LayoutDashboard },
         { name: "Vehicles", page: "Vehicles", icon: Car },
         { name: "Drivers", page: "Drivers", icon: Users },
+        { name: "Waiting List", page: "DriverWaitingList", icon: Clock },
         { name: "Onboarding", page: "DriverOnboarding", icon: UserCircle },
         { name: "Messaging", page: "AdminMessaging", icon: MessageSquare },
         { name: "Maintenance", page: "MaintenanceManagement", icon: Wrench },
