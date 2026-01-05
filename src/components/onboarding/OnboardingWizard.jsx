@@ -8,8 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, Mail, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Mail, Send, FileCheck, MessageSquare } from "lucide-react";
+import DocumentVerification from "./DocumentVerification";
+import OnboardingChatbot from "./OnboardingChatbot";
 
 const OnboardingChecklist = base44.entities.OnboardingChecklist;
 
@@ -25,6 +28,8 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
         notes: ""
     });
     const [sendingWelcome, setSendingWelcome] = useState(false);
+    const [activeTab, setActiveTab] = useState("checklist");
+    const [documentsVerified, setDocumentsVerified] = useState(false);
     const queryClient = useQueryClient();
 
     const { data: existingRecord } = useQuery({
@@ -275,14 +280,45 @@ Fleet Management Team`
     ];
     const progress = (checklistItems.filter(Boolean).length / checklistItems.length) * 100;
 
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>Driver Onboarding</DialogTitle>
-                </DialogHeader>
+    const handleVerificationComplete = (result) => {
+        if (result.verified && !result.hasIssues) {
+            setChecklist(prev => ({ ...prev, documents_uploaded: true }));
+            setDocumentsVerified(true);
+            toast.success("Documents verified and uploaded");
+        } else if (result.hasIssues) {
+            toast.warning("Documents uploaded but require manual review");
+            setDocumentsVerified(true);
+        }
+    };
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+    const selectedDriver = drivers.find(d => d.id === selectedDriverId) || initialDriver;
+
+    return (
+        <>
+            <Dialog open={open} onOpenChange={onOpenChange}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Driver Onboarding - AI Assisted</DialogTitle>
+                    </DialogHeader>
+
+                    <Tabs value={activeTab} onValueChange={setActiveTab}>
+                        <TabsList className="grid w-full grid-cols-3">
+                            <TabsTrigger value="checklist">
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Checklist
+                            </TabsTrigger>
+                            <TabsTrigger value="documents">
+                                <FileCheck className="w-4 h-4 mr-2" />
+                                Document Verification
+                            </TabsTrigger>
+                            <TabsTrigger value="chat">
+                                <MessageSquare className="w-4 h-4 mr-2" />
+                                AI Assistant
+                            </TabsTrigger>
+                        </TabsList>
+
+                        <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+                            <TabsContent value="checklist" className="space-y-6">
                     {/* Driver Selection */}
                     {!initialDriver && (
                         <div className="space-y-2">
@@ -434,20 +470,65 @@ Fleet Management Team`
                         </>
                     )}
 
-                    {/* Actions */}
-                    <div className="flex justify-end gap-3 pt-4 border-t">
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                            Cancel
-                        </Button>
-                        <Button 
-                            type="submit" 
-                            disabled={createMutation.isPending || !selectedDriverId}
-                        >
-                            {createMutation.isPending ? "Saving..." : "Save Progress"}
-                        </Button>
-                    </div>
-                </form>
-            </DialogContent>
-        </Dialog>
+                            {/* Actions */}
+                            <div className="flex justify-end gap-3 pt-4 border-t">
+                                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                                    Cancel
+                                </Button>
+                                <Button 
+                                    type="submit" 
+                                    disabled={createMutation.isPending || !selectedDriverId}
+                                >
+                                    {createMutation.isPending ? "Saving..." : "Save Progress"}
+                                </Button>
+                            </div>
+                            </TabsContent>
+
+                            <TabsContent value="documents">
+                                {selectedDriverId ? (
+                                    <DocumentVerification
+                                        driverId={selectedDriverId}
+                                        driverName={selectedDriver?.full_name}
+                                        onVerificationComplete={handleVerificationComplete}
+                                    />
+                                ) : (
+                                    <p className="text-center text-slate-500 py-8">
+                                        Please select a driver first
+                                    </p>
+                                )}
+                            </TabsContent>
+
+                            <TabsContent value="chat">
+                                {selectedDriverId ? (
+                                    <div className="h-[500px] relative">
+                                        <p className="text-sm text-slate-500 mb-4">
+                                            Use the AI assistant to answer common onboarding questions
+                                        </p>
+                                        <div className="absolute inset-0 flex items-center justify-center bg-slate-50 rounded-lg border-2 border-dashed border-slate-300">
+                                            <div className="text-center">
+                                                <MessageSquare className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+                                                <p className="text-slate-600 mb-2">AI Chat Assistant will appear here</p>
+                                                <p className="text-xs text-slate-500">Integrated into the driver's onboarding experience</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p className="text-center text-slate-500 py-8">
+                                        Please select a driver first
+                                    </p>
+                                )}
+                            </TabsContent>
+                        </form>
+                    </Tabs>
+                </DialogContent>
+            </Dialog>
+
+            {selectedDriver && open && activeTab === "chat" && (
+                <OnboardingChatbot
+                    driverName={selectedDriver.full_name}
+                    onboardingProgress={checklist}
+                />
+            )}
+        </>
     );
 }
