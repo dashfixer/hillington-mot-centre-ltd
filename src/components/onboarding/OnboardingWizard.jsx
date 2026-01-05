@@ -21,6 +21,7 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
         company_policies_reviewed: false,
         system_access_granted: false,
         first_vehicle_assigned: false,
+        excess_sheet_signed: false,
         notes: ""
     });
     const [sendingWelcome, setSendingWelcome] = useState(false);
@@ -49,6 +50,7 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
                 company_policies_reviewed: existingRecord.company_policies_reviewed || false,
                 system_access_granted: existingRecord.system_access_granted || false,
                 first_vehicle_assigned: existingRecord.first_vehicle_assigned || false,
+                excess_sheet_signed: existingRecord.excess_sheet_signed || false,
                 notes: existingRecord.notes || ""
             });
         }
@@ -69,7 +71,8 @@ export default function OnboardingWizard({ open, onOpenChange, driver: initialDr
                 data.documents_uploaded,
                 data.company_policies_reviewed,
                 data.system_access_granted,
-                data.first_vehicle_assigned
+                data.first_vehicle_assigned,
+                data.excess_sheet_signed
             ];
             const completedCount = checklistItems.filter(Boolean).length;
             const totalCount = checklistItems.length;
@@ -248,6 +251,7 @@ Fleet Management Team`
             company_policies_reviewed: false,
             system_access_granted: false,
             first_vehicle_assigned: false,
+            excess_sheet_signed: false,
             notes: ""
         });
     };
@@ -266,7 +270,8 @@ Fleet Management Team`
         checklist.documents_uploaded,
         checklist.company_policies_reviewed,
         checklist.system_access_granted,
-        checklist.first_vehicle_assigned
+        checklist.first_vehicle_assigned,
+        checklist.excess_sheet_signed
     ];
     const progress = (checklistItems.filter(Boolean).length / checklistItems.length) * 100;
 
@@ -387,6 +392,16 @@ Fleet Management Team`
                                             }
                                         />
                                         <span className="text-sm">First vehicle assigned</span>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                                        <Checkbox
+                                            checked={checklist.excess_sheet_signed}
+                                            onCheckedChange={(checked) => 
+                                                setChecklist(prev => ({ ...prev, excess_sheet_signed: checked }))
+                                            }
+                                        />
+                                        <span className="text-sm">Excess sheet signed</span>
                                     </div>
                                 </div>
                             </div>
