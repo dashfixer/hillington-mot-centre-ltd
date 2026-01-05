@@ -1,11 +1,11 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
     Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
 
@@ -13,25 +13,34 @@ export default function Layout({ children, currentPageName }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [user, setUser] = useState(null);
     const location = useLocation();
+    const navigate = useNavigate();
+    const hasRedirected = useRef(false);
 
     useEffect(() => {
+        if (hasRedirected.current) return;
+
         base44.auth.me().then(user => {
             setUser(user);
-            // Redirect based on role
+            
+            // Only redirect once
             if (user.role !== 'admin' && currentPageName !== 'DriverDashboard' && currentPageName !== 'ClientPortal' && currentPageName !== 'Login' && currentPageName !== 'RouteOptimizer') {
-                window.location.href = '/?page=DriverDashboard';
+                hasRedirected.current = true;
+                navigate(createPageUrl('DriverDashboard'), { replace: true });
             } else if (user.role === 'admin' && !currentPageName) {
-                window.location.href = '/?page=AdminDashboard';
+                hasRedirected.current = true;
+                navigate(createPageUrl('AdminDashboard'), { replace: true });
             }
         }).catch(() => {
             // Not logged in, redirect to login
             if (currentPageName !== 'Login' && currentPageName) {
-                window.location.href = '/?page=Login';
+                hasRedirected.current = true;
+                navigate(createPageUrl('Login'), { replace: true });
             } else if (!currentPageName) {
-                window.location.href = '/?page=Login';
+                hasRedirected.current = true;
+                navigate(createPageUrl('Login'), { replace: true });
             }
         });
-    }, [currentPageName]);
+    }, []);
 
     // Pages with their own full layout
     if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "DriverMobileApp" || currentPageName === "Login" || currentPageName === "RouteOptimizer") {
