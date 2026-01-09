@@ -17,34 +17,27 @@ export default function Layout({ children, currentPageName }) {
     const hasRedirected = useRef(false);
 
     useEffect(() => {
-        if (hasRedirected.current) return;
-
         base44.auth.me().then(user => {
             setUser(user);
-            
-            // Only redirect once
-            if (user.role !== 'admin' && currentPageName !== 'DriverDashboard' && currentPageName !== 'ClientPortal' && currentPageName !== 'Login' && currentPageName !== 'RouteOptimizer') {
-                hasRedirected.current = true;
-                navigate(createPageUrl('DriverDashboard'), { replace: true });
-            } else if (user.role === 'admin' && !currentPageName) {
-                hasRedirected.current = true;
-                navigate(createPageUrl('AdminDashboard'), { replace: true });
-            }
         }).catch(() => {
-            // Not logged in, redirect to login
-            if (currentPageName !== 'Login' && currentPageName) {
-                hasRedirected.current = true;
-                navigate(createPageUrl('Login'), { replace: true });
-            } else if (!currentPageName) {
+            // Not logged in, only redirect if not already on Login page
+            if (currentPageName !== 'Login' && !hasRedirected.current) {
                 hasRedirected.current = true;
                 navigate(createPageUrl('Login'), { replace: true });
             }
         });
-    }, []);
+    }, [currentPageName, navigate]);
 
     // Pages with their own full layout
     if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "DriverMobileApp" || currentPageName === "Login" || currentPageName === "RouteOptimizer") {
         return <>{children}</>;
+    }
+
+    // Redirect non-admin users trying to access admin pages
+    if (user && user.role !== 'admin' && currentPageName && !hasRedirected.current) {
+        hasRedirected.current = true;
+        navigate(createPageUrl('DriverDashboard'), { replace: true });
+        return null;
     }
 
     const isAdmin = user?.role === 'admin';
