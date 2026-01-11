@@ -22,6 +22,7 @@ import MaintenanceScheduleList from "@/components/maintenance/MaintenanceSchedul
 import BulkMaintenanceScheduler from "@/components/maintenance/BulkMaintenanceScheduler";
 import MaintenanceForecast from "@/components/maintenance/MaintenanceForecast";
 import RecommendedActions from "@/components/maintenance/RecommendedActions";
+import PredictiveMaintenanceAnalyzer from "@/components/maintenance/PredictiveMaintenanceAnalyzer";
 
 const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 const MaintenanceTemplate = base44.entities.MaintenanceTemplate;
@@ -187,6 +188,15 @@ export default function MaintenanceManagementPage() {
                             </div>
                         </CardContent>
                     </Card>
+                </div>
+
+                {/* AI Predictive Maintenance */}
+                <div className="mb-8">
+                    <PredictiveMaintenanceAnalyzer
+                        vehicles={vehicles}
+                        maintenance={schedules}
+                        mileageRecords={mileageRecords}
+                    />
                 </div>
 
                 {/* Predictive Analytics */}

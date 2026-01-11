@@ -6,6 +6,7 @@ import DriverDashboard from './pages/DriverDashboard';
 import DriverDetails from './pages/DriverDetails';
 import DriverMobileApp from './pages/DriverMobileApp';
 import DriverOnboarding from './pages/DriverOnboarding';
+import DriverWaitingList from './pages/DriverWaitingList';
 import Drivers from './pages/Drivers';
 import MaintenanceManagement from './pages/MaintenanceManagement';
 import Messages from './pages/Messages';
@@ -15,7 +16,6 @@ import Reports from './pages/Reports';
 import RouteOptimizer from './pages/RouteOptimizer';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
-import DriverWaitingList from './pages/DriverWaitingList';
 import __Layout from './Layout.jsx';
 
 
@@ -28,6 +28,7 @@ export const PAGES = {
     "DriverDetails": DriverDetails,
     "DriverMobileApp": DriverMobileApp,
     "DriverOnboarding": DriverOnboarding,
+    "DriverWaitingList": DriverWaitingList,
     "Drivers": Drivers,
     "MaintenanceManagement": MaintenanceManagement,
     "Messages": Messages,
@@ -37,7 +38,6 @@ export const PAGES = {
     "RouteOptimizer": RouteOptimizer,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
-    "DriverWaitingList": DriverWaitingList,
 }
 
 export const pagesConfig = {
