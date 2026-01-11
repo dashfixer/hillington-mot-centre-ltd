@@ -118,7 +118,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="h-[500px] rounded-lg overflow-hidden border-2 border-slate-200">
+                <div className="h-[500px] rounded-lg overflow-hidden border-2 border-slate-200 relative">
                     <MapContainer
                         center={center}
                         zoom={11}
@@ -151,19 +151,19 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             </Marker>
                         ))}
                     </MapContainer>
-                </div>
-                
-                {driverLocations.length === 0 && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-slate-50/80">
-                        <div className="text-center">
-                            <MapPin className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-                            <p className="text-slate-500">No active driver locations available</p>
-                            <p className="text-xs text-slate-400 mt-1">
-                                Drivers must update their status with location to appear on the map
-                            </p>
+                    
+                    {driverLocations.length === 0 && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-slate-50/90 z-10">
+                            <div className="text-center">
+                                <MapPin className="w-12 h-12 text-slate-300 mx-auto mb-2" />
+                                <p className="text-slate-500">No active driver locations available</p>
+                                <p className="text-xs text-slate-400 mt-1">
+                                    Drivers must update their status with location to appear on the map
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </CardContent>
         </Card>
     );
