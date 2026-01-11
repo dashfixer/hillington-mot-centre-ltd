@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Car, User, RefreshCw } from "lucide-react";
+import { MapPin, Car, User, RefreshCw, Building2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import "leaflet/dist/leaflet.css";
@@ -15,6 +15,28 @@ L.Icon.Default.mergeOptions({
     iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
     iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
     shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
+});
+
+// Custom icon for base location
+const baseIcon = new L.Icon({
+    iconUrl: 'data:image/svg+xml;base64,' + btoa(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgb(59, 130, 246)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="16" height="20" x="4" y="2" rx="2" ry="2"/>
+            <path d="M9 22v-4h6v4"/>
+            <path d="M8 6h.01"/>
+            <path d="M16 6h.01"/>
+            <path d="M12 6h.01"/>
+            <path d="M12 10h.01"/>
+            <path d="M12 14h.01"/>
+            <path d="M16 10h.01"/>
+            <path d="M16 14h.01"/>
+            <path d="M8 10h.01"/>
+            <path d="M8 14h.01"/>
+        </svg>
+    `),
+    iconSize: [40, 40],
+    iconAnchor: [20, 40],
+    popupAnchor: [0, -40]
 });
 
 export default function DriverLocationMap({ drivers, vehicles }) {
@@ -82,9 +104,16 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         })
         .filter(Boolean);
 
+    // Base location coordinates
+    const baseLocation = {
+        coords: [55.864, -4.348],
+        name: "Hillington MOT Centre Ltd",
+        address: "5 Queensberry Avenue, Hillington, G52 4NL"
+    };
+
     const center = driverLocations.length > 0 
         ? driverLocations[0].coords 
-        : [55.8642, -4.2518]; // Default to Glasgow
+        : baseLocation.coords;
 
     const getStatusColor = (status) => {
         switch (status) {
@@ -128,6 +157,22 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
+                        
+                        {/* Base Location Marker */}
+                        <Marker position={baseLocation.coords} icon={baseIcon}>
+                            <Popup>
+                                <div className="space-y-2 p-2">
+                                    <div className="flex items-center gap-2">
+                                        <Building2 className="w-5 h-5 text-blue-600" />
+                                        <span className="font-bold text-blue-600">{baseLocation.name}</span>
+                                    </div>
+                                    <p className="text-sm text-slate-600">{baseLocation.address}</p>
+                                    <Badge className="bg-blue-100 text-blue-700">Base Location</Badge>
+                                </div>
+                            </Popup>
+                        </Marker>
+
+                        {/* Driver Location Markers */}
                         {driverLocations.map((loc, idx) => (
                             <Marker key={idx} position={loc.coords}>
                                 <Popup>
