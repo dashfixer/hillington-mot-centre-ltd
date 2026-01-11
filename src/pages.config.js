@@ -16,6 +16,7 @@ import Reports from './pages/Reports';
 import RouteOptimizer from './pages/RouteOptimizer';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
+import AdminJobAssignment from './pages/AdminJobAssignment';
 import __Layout from './Layout.jsx';
 
 
@@ -38,6 +39,7 @@ export const PAGES = {
     "RouteOptimizer": RouteOptimizer,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
+    "AdminJobAssignment": AdminJobAssignment,
 }
 
 export const pagesConfig = {

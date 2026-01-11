@@ -17,6 +17,9 @@ import MobileDocuments from "@/components/mobile/MobileDocuments";
 import MobileSupport from "@/components/mobile/MobileSupport";
 import MobileNotifications from "@/components/mobile/MobileNotifications";
 import MobileChatbot from "@/components/mobile/MobileChatbot";
+import TripInspectionForm from "@/components/mobile/TripInspectionForm";
+import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
+import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
 
 const Driver = base44.entities.Driver;
 
@@ -103,10 +106,9 @@ export default function DriverMobileApp() {
 
     const navItems = [
         { id: "home", label: "Home", icon: Home },
+        { id: "jobs", label: "Jobs", icon: Bell },
         { id: "ai", label: "AI Help", icon: MessageSquare },
-        { id: "payments", label: "Payments", icon: DollarSign },
-        { id: "documents", label: "Documents", icon: FileText },
-        { id: "support", label: "Support", icon: AlertCircle }
+        { id: "documents", label: "Docs", icon: FileText }
     ];
 
     return (
@@ -146,12 +148,40 @@ export default function DriverMobileApp() {
             </div>
 
             {/* Content */}
-            <div className={cn("max-w-2xl mx-auto", activeTab === "ai" ? "h-[calc(100vh-8rem)]" : "px-4 py-6")}>
-                {activeTab === "home" && <MobileVehicleInfo driver={driver} />}
+            <div className={cn("max-w-2xl mx-auto", activeTab === "ai" ? "h-[calc(100vh-8rem)]" : "px-4 py-6 space-y-4")}>
+                {activeTab === "home" && (
+                    <>
+                        <MobileVehicleInfo driver={driver} />
+                        {vehicle && <EnhancedStatusUpdateWidget driver={driver} vehicle={vehicle} />}
+                        {vehicle && (
+                            <Tabs defaultValue="pre-trip" className="w-full">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="pre-trip">Pre-Trip Check</TabsTrigger>
+                                    <TabsTrigger value="post-trip">Post-Trip Check</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="pre-trip" className="mt-4">
+                                    <TripInspectionForm 
+                                        driver={driver} 
+                                        vehicle={vehicle} 
+                                        type="pre_trip"
+                                        onComplete={() => setActiveTab("jobs")}
+                                    />
+                                </TabsContent>
+                                <TabsContent value="post-trip" className="mt-4">
+                                    <TripInspectionForm 
+                                        driver={driver} 
+                                        vehicle={vehicle} 
+                                        type="post_trip"
+                                        onComplete={() => null}
+                                    />
+                                </TabsContent>
+                            </Tabs>
+                        )}
+                    </>
+                )}
+                {activeTab === "jobs" && <JobAssignmentWidget driver={driver} />}
                 {activeTab === "ai" && <MobileChatbot driver={driver} vehicle={vehicle} />}
-                {activeTab === "payments" && <MobilePayments driver={driver} />}
                 {activeTab === "documents" && <MobileDocuments driver={driver} />}
-                {activeTab === "support" && <MobileSupport driver={driver} />}
                 {activeTab === "notifications" && <MobileNotifications driver={driver} />}
             </div>
 
