@@ -21,6 +21,7 @@ import DriverCard from "@/components/drivers/DriverCard";
 import ExpiryNotificationChecker from "@/components/notifications/ExpiryNotificationChecker";
 import UpcomingAlertsWidget from "@/components/dashboard/UpcomingAlertsWidget";
 import AutomatedComplianceMonitor from "@/components/compliance/AutomatedComplianceMonitor";
+import DriverLocationMap from "@/components/maps/DriverLocationMap";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -215,6 +216,14 @@ export default function AdminDashboard() {
                     <AutomatedComplianceMonitor
                         vehicles={vehicles}
                         drivers={drivers}
+                    />
+                </div>
+
+                {/* Driver Location Map */}
+                <div className="mb-8">
+                    <DriverLocationMap
+                        drivers={drivers}
+                        vehicles={vehicles}
                     />
                 </div>
 
