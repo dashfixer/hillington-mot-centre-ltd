@@ -104,9 +104,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         })
         .filter(Boolean);
 
-    // Base location coordinates
+    // Base location coordinates - Hillington MOT Centre Ltd
     const baseLocation = {
-        coords: [55.864, -4.348],
+        coords: [55.8671, -4.3481],
         name: "Hillington MOT Centre Ltd",
         address: "5 Queensberry Avenue, Hillington, G52 4NL"
     };
@@ -150,8 +150,10 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 <div className="h-[500px] rounded-lg overflow-hidden border-2 border-slate-200 relative">
                     <MapContainer
                         center={center}
-                        zoom={11}
-                        style={{ height: "100%", width: "100%" }}
+                        zoom={12}
+                        scrollWheelZoom={true}
+                        dragging={true}
+                        style={{ height: "100%", width: "100%", zIndex: 0 }}
                     >
                         <TileLayer
                             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
