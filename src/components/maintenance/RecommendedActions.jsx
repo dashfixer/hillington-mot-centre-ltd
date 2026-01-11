@@ -7,9 +7,12 @@ import { cn } from "@/lib/utils";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
 
 export default function RecommendedActions({ vehicles, schedules, templates }) {
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
 
     const scheduleMaintenanceMutation = useMutation({
         mutationFn: (data) => base44.entities.MaintenanceSchedule.create(data),
@@ -94,27 +97,9 @@ export default function RecommendedActions({ vehicles, schedules, templates }) {
     const recommendations = getRecommendations();
 
     const handleAction = (rec) => {
-        if (rec.type === "no_schedule" && templates.length > 0) {
-            // Auto-schedule basic maintenance
-            const oilChangeTemplate = templates.find(t => t.maintenance_type === "oil_change");
-            if (oilChangeTemplate) {
-                const vehicle = vehicles.find(v => v.id === rec.vehicle_id);
-                const scheduledDate = new Date();
-                scheduledDate.setDate(scheduledDate.getDate() + 30);
-
-                scheduleMaintenanceMutation.mutate({
-                    vehicle_id: vehicle.id,
-                    vehicle_registration: vehicle.registration_number,
-                    maintenance_type: oilChangeTemplate.maintenance_type,
-                    scheduled_date: scheduledDate.toISOString().split('T')[0],
-                    status: "scheduled",
-                    service_provider: oilChangeTemplate.default_service_provider,
-                    cost: oilChangeTemplate.estimated_cost,
-                    is_recurring: true,
-                    recurrence_interval_days: oilChangeTemplate.interval_days,
-                    template_id: oilChangeTemplate.id
-                });
-            }
+        // Navigate to vehicle details page
+        if (rec.vehicle_id) {
+            navigate(createPageUrl(`VehicleDetails?id=${rec.vehicle_id}`));
         }
     };
 
