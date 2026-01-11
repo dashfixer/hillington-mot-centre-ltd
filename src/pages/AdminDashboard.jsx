@@ -20,6 +20,7 @@ import VehicleCard from "@/components/vehicles/VehicleCard";
 import DriverCard from "@/components/drivers/DriverCard";
 import ExpiryNotificationChecker from "@/components/notifications/ExpiryNotificationChecker";
 import UpcomingAlertsWidget from "@/components/dashboard/UpcomingAlertsWidget";
+import AutomatedComplianceMonitor from "@/components/compliance/AutomatedComplianceMonitor";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -206,6 +207,14 @@ export default function AdminDashboard() {
                         subtitle="damage reports"
                         icon={AlertTriangle} 
                         color="red" 
+                    />
+                </div>
+
+                {/* Automated Compliance Monitoring */}
+                <div className="mb-8">
+                    <AutomatedComplianceMonitor
+                        vehicles={vehicles}
+                        drivers={drivers}
                     />
                 </div>
 
