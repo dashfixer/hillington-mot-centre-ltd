@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
     Car, Users, AlertTriangle, Shield, FileCheck, 
     Search, Plus, Calendar, TrendingUp, Clock
@@ -164,6 +165,17 @@ export default function AdminDashboard() {
                     <div className="mb-8">
                     <ExpiryNotificationChecker />
                     </div>
+
+                    {/* Driver/Vehicle Mismatch Alert */}
+                    {activeDrivers > activeVehicles && (
+                        <Alert className="mb-8 bg-red-50 border-red-200">
+                            <AlertTriangle className="h-4 w-4 text-red-600" />
+                            <AlertDescription className="text-red-800">
+                                <strong>Warning:</strong> You have {activeDrivers} active drivers but only {activeVehicles} active vehicles. 
+                                Each vehicle can only have one driver at a time. Please review driver assignments or add more vehicles.
+                            </AlertDescription>
+                        </Alert>
+                    )}
 
                     {/* Stats */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
