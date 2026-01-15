@@ -14,6 +14,7 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
         phone: "",
         email: "",
         address: "",
+        national_insurance_number: "",
         drivers_licence_number: "",
         drivers_licence_expiry: "",
         drivers_licence_image: "",
@@ -33,6 +34,7 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
                 phone: driver.phone || "",
                 email: driver.email || "",
                 address: driver.address || "",
+                national_insurance_number: driver.national_insurance_number || "",
                 drivers_licence_number: driver.drivers_licence_number || "",
                 drivers_licence_expiry: driver.drivers_licence_expiry || "",
                 drivers_licence_image: driver.drivers_licence_image || "",
@@ -99,7 +101,7 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="phone">Phone</Label>
                             <Input
@@ -118,6 +120,18 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
                                 value={formData.email}
                                 onChange={(e) => setFormData({...formData, email: e.target.value})}
                                 placeholder="john@example.com"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="national_insurance_number">National Insurance Number</Label>
+                            <Input
+                                id="national_insurance_number"
+                                value={formData.national_insurance_number}
+                                onChange={(e) => setFormData({...formData, national_insurance_number: e.target.value})}
+                                placeholder="AB123456C"
                             />
                         </div>
                         <div className="space-y-2">
