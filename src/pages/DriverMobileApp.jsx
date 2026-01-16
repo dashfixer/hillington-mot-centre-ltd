@@ -86,6 +86,24 @@ export default function DriverMobileApp() {
         );
     }
 
+    if (driver.status === 'inactive') {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
+                <Card className="max-w-md w-full p-8 text-center border-2 border-amber-200">
+                    <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+                    <h2 className="text-xl font-bold mb-2">Account Inactive</h2>
+                    <p className="text-slate-600 mb-4">
+                        Your driver account is currently inactive.
+                    </p>
+                    <p className="text-sm text-slate-500 mb-6">
+                        Please contact your fleet administrator for more information.
+                    </p>
+                    <Button onClick={() => base44.auth.logout()}>Sign Out</Button>
+                </Card>
+            </div>
+        );
+    }
+
     const { data: currentAssignment } = useQuery({
         queryKey: ['driver-assignment', driver?.id],
         queryFn: async () => {

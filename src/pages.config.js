@@ -1,4 +1,5 @@
 import AdminDashboard from './pages/AdminDashboard';
+import AdminJobAssignment from './pages/AdminJobAssignment';
 import AdminMessaging from './pages/AdminMessaging';
 import ClientPortal from './pages/ClientPortal';
 import DamageReports from './pages/DamageReports';
@@ -16,12 +17,12 @@ import Reports from './pages/Reports';
 import RouteOptimizer from './pages/RouteOptimizer';
 import VehicleDetails from './pages/VehicleDetails';
 import Vehicles from './pages/Vehicles';
-import AdminJobAssignment from './pages/AdminJobAssignment';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "AdminDashboard": AdminDashboard,
+    "AdminJobAssignment": AdminJobAssignment,
     "AdminMessaging": AdminMessaging,
     "ClientPortal": ClientPortal,
     "DamageReports": DamageReports,
@@ -39,7 +40,6 @@ export const PAGES = {
     "RouteOptimizer": RouteOptimizer,
     "VehicleDetails": VehicleDetails,
     "Vehicles": Vehicles,
-    "AdminJobAssignment": AdminJobAssignment,
 }
 
 export const pagesConfig = {
