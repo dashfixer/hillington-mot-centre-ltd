@@ -21,6 +21,7 @@ import TripInspectionForm from "@/components/mobile/TripInspectionForm";
 import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
 import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
 import DamageReportForm from "@/components/mobile/DamageReportForm";
+import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
 
 const Driver = base44.entities.Driver;
 
@@ -64,6 +65,15 @@ export default function DriverMobileApp() {
         refetchInterval: 30000
     });
 
+    const { data: onboardingRecord } = useQuery({
+        queryKey: ['driver-onboarding-status', driver?.id],
+        queryFn: async () => {
+            const records = await base44.entities.OnboardingChecklist.filter({ driver_id: driver.id });
+            return records[0] || null;
+        },
+        enabled: !!driver
+    });
+
     if (loading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
@@ -102,6 +112,17 @@ export default function DriverMobileApp() {
                     <Button onClick={() => base44.auth.logout()}>Sign Out</Button>
                 </Card>
             </div>
+        );
+    }
+
+    // Show onboarding wizard if not completed
+    const needsOnboarding = !onboardingRecord || onboardingRecord.onboarding_status !== 'completed';
+    if (needsOnboarding) {
+        return (
+            <DriverOnboardingWizard 
+                driver={driver} 
+                onComplete={() => window.location.reload()}
+            />
         );
     }
 
