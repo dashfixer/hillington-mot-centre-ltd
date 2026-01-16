@@ -22,6 +22,8 @@ import ExpiryNotificationChecker from "@/components/notifications/ExpiryNotifica
 import UpcomingAlertsWidget from "@/components/dashboard/UpcomingAlertsWidget";
 import AutomatedComplianceMonitor from "@/components/compliance/AutomatedComplianceMonitor";
 import DriverLocationMap from "@/components/maps/DriverLocationMap";
+import AutomatedExpiryAlerts from "@/components/notifications/AutomatedExpiryAlerts";
+import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -137,6 +139,8 @@ export default function AdminDashboard() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <AutomatedExpiryAlerts />
+                
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div>
@@ -161,6 +165,15 @@ export default function AdminDashboard() {
                             </Button>
                         </Link>
                     </div>
+                    </div>
+
+                    {/* Expiring Documents Alert */}
+                    <div className="mb-8">
+                        <ExpiryAlertsPanel 
+                            vehicles={vehicles} 
+                            drivers={drivers} 
+                            assignments={assignments}
+                        />
                     </div>
 
                     {/* Notification Checker */}
