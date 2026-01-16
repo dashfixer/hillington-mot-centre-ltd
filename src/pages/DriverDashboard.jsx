@@ -15,6 +15,7 @@ import SupportMessaging from "@/components/communication/SupportMessaging";
 import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
 import DriverChatbot from "@/components/ai/DriverChatbot";
 import DriverInbox from "@/components/messaging/DriverInbox";
+import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
@@ -223,6 +224,13 @@ export default function DriverDashboard() {
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Main Content */}
                         <div className="lg:col-span-2 space-y-6">
+                            {/* Expiring Documents Alert for Driver */}
+                            <ExpiryAlertsPanel 
+                                vehicles={vehicle ? [vehicle] : []} 
+                                drivers={[driver]} 
+                                assignments={currentAssignment ? [currentAssignment] : []}
+                            />
+
                             {/* Vehicle Info */}
                             <Card className="border-0 shadow-sm">
                                 <CardHeader>
