@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Home, Car, DollarSign, FileText, 
-    MessageSquare, Bell, User, LogOut, AlertCircle
+    MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MobileVehicleInfo from "@/components/mobile/MobileVehicleInfo";
@@ -20,6 +20,7 @@ import MobileChatbot from "@/components/mobile/MobileChatbot";
 import TripInspectionForm from "@/components/mobile/TripInspectionForm";
 import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
 import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
+import DamageReportForm from "@/components/mobile/DamageReportForm";
 
 const Driver = base44.entities.Driver;
 
@@ -125,7 +126,8 @@ export default function DriverMobileApp() {
     const navItems = [
         { id: "home", label: "Home", icon: Home },
         { id: "jobs", label: "Jobs", icon: Bell },
-        { id: "ai", label: "AI Help", icon: MessageSquare },
+        { id: "report", label: "Report", icon: AlertTriangle },
+        { id: "ai", label: "AI", icon: MessageSquare },
         { id: "documents", label: "Docs", icon: FileText }
     ];
 
@@ -198,6 +200,7 @@ export default function DriverMobileApp() {
                     </>
                 )}
                 {activeTab === "jobs" && <JobAssignmentWidget driver={driver} />}
+                {activeTab === "report" && <DamageReportForm driver={driver} vehicle={vehicle} />}
                 {activeTab === "ai" && <MobileChatbot driver={driver} vehicle={vehicle} />}
                 {activeTab === "documents" && <MobileDocuments driver={driver} />}
                 {activeTab === "notifications" && <MobileNotifications driver={driver} />}
@@ -205,7 +208,7 @@ export default function DriverMobileApp() {
 
             {/* Bottom Navigation */}
             <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50">
-                <div className="flex items-center justify-around px-2 py-2">
+                <div className="flex items-center justify-around px-1 py-2">
                     {navItems.map(item => {
                         const Icon = item.icon;
                         const isActive = activeTab === item.id;
@@ -214,7 +217,7 @@ export default function DriverMobileApp() {
                                 key={item.id}
                                 onClick={() => setActiveTab(item.id)}
                                 className={cn(
-                                    "flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-colors flex-1",
+                                    "flex flex-col items-center gap-1 px-2 py-2 rounded-xl transition-colors flex-1",
                                     isActive 
                                         ? "bg-blue-600 text-white" 
                                         : "text-slate-600 hover:bg-slate-100"
