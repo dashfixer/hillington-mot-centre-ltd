@@ -10,7 +10,7 @@ import { format, startOfWeek, subWeeks, differenceInDays, isPast } from "date-fn
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-export default function RentalPaymentTracker({ driver, showWarning = false }) {
+export default function RentalPaymentTracker({ driver, showWarning = false, isDriverView = false }) {
     const queryClient = useQueryClient();
 
     // Get last 3 Mondays
@@ -109,11 +109,20 @@ export default function RentalPaymentTracker({ driver, showWarning = false }) {
                     </div>
                 )}
 
+                {isDriverView && !hasOverduePayment() && (
+                    <p className="text-slate-500 text-center py-8">No overdue payments</p>
+                )}
+
                 <div className="space-y-2">
                     {lastThreeMondays.map(monday => {
                         const payment = getPaymentForWeek(monday);
                         const isPaid = payment?.is_paid || false;
                         const overdue = isOverdue(monday, payment);
+
+                        // Driver view: only show overdue payments
+                        if (isDriverView && !overdue) {
+                            return null;
+                        }
 
                         return (
                             <div
@@ -126,14 +135,16 @@ export default function RentalPaymentTracker({ driver, showWarning = false }) {
                                 )}
                             >
                                 <div className="flex items-center gap-3 flex-1">
-                                    <Checkbox
-                                        checked={isPaid}
-                                        onCheckedChange={() => handleToggle(monday, payment)}
-                                        className={cn(
-                                            "border-2",
-                                            isPaid ? "border-green-600 data-[state=checked]:bg-green-600" : "border-slate-400"
-                                        )}
-                                    />
+                                    {!isDriverView && (
+                                        <Checkbox
+                                            checked={isPaid}
+                                            onCheckedChange={() => handleToggle(monday, payment)}
+                                            className={cn(
+                                                "border-2",
+                                                isPaid ? "border-green-600 data-[state=checked]:bg-green-600" : "border-slate-400"
+                                            )}
+                                        />
+                                    )}
                                     <div>
                                         <p className={cn(
                                             "font-semibold",
@@ -160,7 +171,7 @@ export default function RentalPaymentTracker({ driver, showWarning = false }) {
                                 )}
                             </div>
                         );
-                    })}
+                    }).filter(Boolean)}
                 </div>
             </CardContent>
         </Card>
