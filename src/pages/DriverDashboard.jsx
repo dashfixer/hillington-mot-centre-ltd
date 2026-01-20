@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { 
     Car, Calendar, Shield, FileCheck, Building2, LogOut,
     AlertTriangle, User, Phone, Mail, FileText, BadgeCheck, 
-    DollarSign, Clock, Navigation, MessageSquare, Radio, Wrench, ExternalLink
+    PoundSterling, Clock, Navigation, MessageSquare, Radio, Wrench, ExternalLink
 } from "lucide-react";
 import NotificationCenter from "@/components/communication/NotificationCenter";
 import StatusUpdateWidget from "@/components/communication/StatusUpdateWidget";
@@ -617,7 +617,7 @@ export default function DriverDashboard() {
                                     <CardHeader>
                                         <CardTitle className="flex items-center justify-between">
                                             <span className="flex items-center gap-2 text-red-700">
-                                                <DollarSign className="w-5 h-5" />
+                                                <PoundSterling className="w-5 h-5" />
                                                 Outstanding Fines
                                             </span>
                                             <Badge className="bg-red-100 text-red-700 font-bold">

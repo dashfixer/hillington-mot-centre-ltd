@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, CheckCircle2, XCircle, Clock, AlertTriangle } from "lucide-react";
+import { PoundSterling, CheckCircle2, XCircle, Clock, AlertTriangle } from "lucide-react";
 import { format, startOfWeek, subWeeks, addDays, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +50,7 @@ export default function MobilePayments({ driver }) {
             <Card className="border-0 shadow-sm bg-gradient-to-br from-blue-600 to-blue-700 text-white">
                 <CardContent className="p-6">
                     <div className="flex items-center gap-3 mb-4">
-                        <DollarSign className="w-8 h-8" />
+                        <PoundSterling className="w-8 h-8" />
                         <div>
                             <p className="text-blue-100 text-sm">Payment Status</p>
                             <h2 className="text-2xl font-bold">

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { PoundSterling, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { format, startOfWeek, subWeeks, differenceInDays, isPast } from "date-fns";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -90,7 +90,7 @@ export default function RentalPaymentTracker({ driver, showWarning = false, isDr
         <Card className="border-0 shadow-sm">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-green-600" />
+                    <PoundSterling className="w-5 h-5 text-green-600" />
                     Weekly Rental Payments
                 </CardTitle>
             </CardHeader>
