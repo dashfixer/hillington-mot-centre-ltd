@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
     User, ArrowLeft, Phone, Mail, MapPin, CreditCard,
-    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText, Star, MessageSquare
+    BadgeCheck, Calendar, Car, Clock, Pencil, Image, AlertCircle, Plus, Upload, FileText, Star, MessageSquare, Send
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -136,6 +136,34 @@ export default function DriverDetailsPage() {
         }
     });
 
+    const sendAppLinkMutation = useMutation({
+        mutationFn: async () => {
+            const appUrl = window.location.origin;
+            const driverAppLink = `${appUrl}/?page=DriverMobileApp`;
+            
+            await base44.integrations.Core.SendEmail({
+                to: driver.email,
+                subject: "Your Driver App Access Link",
+                body: `Hi ${driver.full_name},\n\nHere is your link to access the Driver Mobile App:\n\n${driverAppLink}\n\nBookmark this link on your phone for easy access to:\n• Job assignments\n• Vehicle information\n• AI assistance\n• Document access\n• Damage reporting\n• Notifications\n\nBest regards,\nFleet Management`
+            });
+
+            await base44.entities.DriverNotification.create({
+                driver_id: driver.id,
+                driver_email: driver.email,
+                notification_type: "general",
+                title: "Driver App Link Sent",
+                message: `Your driver app access link has been sent to ${driver.email}. Check your email and bookmark the link.`,
+                priority: "normal"
+            });
+        },
+        onSuccess: () => {
+            toast.success(`App link sent to ${driver.email}`);
+        },
+        onError: () => {
+            toast.error("Failed to send app link");
+        }
+    });
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
@@ -217,6 +245,14 @@ export default function DriverDetailsPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => sendAppLinkMutation.mutate()}
+                            disabled={!driver.email || sendAppLinkMutation.isPending}
+                        >
+                            <Send className="w-4 h-4 mr-2" />
+                            {sendAppLinkMutation.isPending ? "Sending..." : "Send App Link"}
+                        </Button>
                         <Button
                             variant="outline"
                             onClick={() => setMessageModalOpen(true)}
