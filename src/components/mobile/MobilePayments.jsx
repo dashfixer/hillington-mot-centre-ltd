@@ -66,63 +66,57 @@ export default function MobilePayments({ driver }) {
                 </CardContent>
             </Card>
 
-            {/* Weekly Payments */}
-            <Card className="border-0 shadow-sm">
-                <CardContent className="p-4">
-                    <h3 className="font-semibold text-slate-900 mb-3">Last 4 Weeks</h3>
-                    <div className="space-y-2">
-                        {weeks.map(week => {
-                            const payment = getPaymentForWeek(week);
-                            const weekEnd = addDays(week, 6);
-                            const isOverdue = isPast(weekEnd) && (!payment || !payment.is_paid);
+            {/* Weekly Payments - Only show overdue */}
+            {overduePayments.length > 0 && (
+                <Card className="border-0 shadow-sm border-2 border-red-200">
+                    <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <AlertTriangle className="w-5 h-5 text-red-600" />
+                            <h3 className="font-semibold text-red-900">Overdue Payments</h3>
+                        </div>
+                        <div className="space-y-2">
+                            {overduePayments.map(week => {
+                                const payment = getPaymentForWeek(week);
+                                const weekEnd = addDays(week, 6);
 
-                            return (
-                                <div
-                                    key={week.toISOString()}
-                                    className={cn(
-                                        "p-4 rounded-xl border-2",
-                                        payment?.is_paid ? "bg-emerald-50 border-emerald-200" :
-                                        isOverdue ? "bg-red-50 border-red-200" :
-                                        "bg-slate-50 border-slate-200"
-                                    )}
-                                >
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span className="text-sm font-medium text-slate-900">
-                                            {format(week, 'MMM dd')} - {format(weekEnd, 'MMM dd')}
-                                        </span>
-                                        {payment?.is_paid ? (
-                                            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                                        ) : isOverdue ? (
+                                return (
+                                    <div
+                                        key={week.toISOString()}
+                                        className="p-4 rounded-xl border-2 bg-red-50 border-red-200"
+                                    >
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-sm font-medium text-slate-900">
+                                                Week of {format(week, 'MMM dd')}
+                                            </span>
                                             <XCircle className="w-5 h-5 text-red-600" />
-                                        ) : (
-                                            <Clock className="w-5 h-5 text-slate-400" />
-                                        )}
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <Badge className={cn(
-                                            payment?.is_paid ? "bg-emerald-100 text-emerald-700" :
-                                            isOverdue ? "bg-red-100 text-red-700" :
-                                            "bg-slate-100 text-slate-700"
-                                        )}>
-                                            {payment?.is_paid ? "Paid" : isOverdue ? "Overdue" : "Pending"}
+                                        </div>
+                                        <Badge className="bg-red-100 text-red-700">
+                                            Overdue - Contact Fleet Manager
                                         </Badge>
                                         {payment?.amount && (
-                                            <span className="font-bold text-slate-900">
+                                            <p className="text-sm font-bold text-slate-900 mt-2">
                                                 £{payment.amount.toFixed(2)}
-                                            </span>
+                                            </p>
                                         )}
                                     </div>
-                                    {payment?.paid_date && (
-                                        <p className="text-xs text-slate-500 mt-2">
-                                            Paid on {format(new Date(payment.paid_date), 'MMM dd, yyyy')}
-                                        </p>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </CardContent>
-            </Card>
+                                );
+                            })}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-3 text-center">
+                            Please pay immediately or return the vehicle to the office
+                        </p>
+                    </CardContent>
+                </Card>
+            )}
+            
+            {overduePayments.length === 0 && (
+                <Card className="border-0 shadow-sm">
+                    <CardContent className="p-8 text-center">
+                        <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
+                        <p className="text-slate-600">No overdue payments</p>
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Outstanding Fines */}
             {outstandingFines.length > 0 && (
