@@ -300,7 +300,7 @@ export default function DriverDashboard() {
                             </Card>
 
                             {/* Rental Payments */}
-                            <RentalPaymentTracker driver={driver} showWarning={true} />
+                            <RentalPaymentTracker driver={driver} showWarning={true} isDriverView={true} />
 
                             {/* Upcoming Maintenance */}
                             {maintenance.filter(m => m.status === "scheduled").length > 0 && (
