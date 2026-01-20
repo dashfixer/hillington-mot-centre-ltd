@@ -3,9 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { UserPlus, Save } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { UserPlus, Save, Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function AssignDriverModal({ 
     open, 
@@ -20,6 +22,7 @@ export default function AssignDriverModal({
         start_date: new Date().toISOString().split('T')[0],
         notes: ""
     });
+    const [comboboxOpen, setComboboxOpen] = useState(false);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -45,22 +48,49 @@ export default function AssignDriverModal({
                 <form onSubmit={handleSubmit} className="space-y-4 pt-4">
                     <div className="space-y-2">
                         <Label htmlFor="driver_id">Select Driver *</Label>
-                        <Select
-                            value={formData.driver_id}
-                            onValueChange={(value) => setFormData({...formData, driver_id: value})}
-                            required
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Choose a driver" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {activeDrivers.map(driver => (
-                                    <SelectItem key={driver.id} value={driver.id}>
-                                        {driver.full_name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    aria-expanded={comboboxOpen}
+                                    className="w-full justify-between"
+                                >
+                                    {formData.driver_id
+                                        ? activeDrivers.find((driver) => driver.id === formData.driver_id)?.full_name
+                                        : "Search and select driver..."}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-full p-0" align="start">
+                                <Command>
+                                    <CommandInput placeholder="Type to search drivers..." />
+                                    <CommandList>
+                                        <CommandEmpty>No driver found.</CommandEmpty>
+                                        <CommandGroup>
+                                            {activeDrivers.map((driver) => (
+                                                <CommandItem
+                                                    key={driver.id}
+                                                    value={driver.full_name}
+                                                    onSelect={() => {
+                                                        setFormData({...formData, driver_id: driver.id});
+                                                        setComboboxOpen(false);
+                                                    }}
+                                                >
+                                                    <Check
+                                                        className={cn(
+                                                            "mr-2 h-4 w-4",
+                                                            formData.driver_id === driver.id ? "opacity-100" : "opacity-0"
+                                                        )}
+                                                    />
+                                                    {driver.full_name}
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="start_date">Start Date *</Label>
