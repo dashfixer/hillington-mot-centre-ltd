@@ -19,41 +19,40 @@ export default function DriverMessaging({ open, onOpenChange, driver }) {
     const [subject, setSubject] = useState("");
     const [message, setMessage] = useState("");
     const [method, setMethod] = useState("both");
-    const [sending, setSending] = useState(false);
 
     const sendMutation = useMutation({
         mutationFn: async () => {
-            // Create in-app notification
-            await base44.entities.DriverNotification.create({
-                driver_id: driver.id,
-                driver_email: driver.email,
-                notification_type: "company_update",
-                title: subject,
-                message: message,
-                priority: "normal",
-                sent_by: "Admin"
-            });
+            // Create in-app notification (always create it unless method is "email" only)
+            if (method !== "email") {
+                await base44.entities.DriverNotification.create({
+                    driver_id: driver.id,
+                    driver_email: driver.email,
+                    notification_type: "company_update",
+                    title: subject,
+                    message: message,
+                    priority: "normal",
+                    sent_by: "Admin"
+                });
+            }
 
             // Send email if requested
             if ((method === "email" || method === "both") && driver.email) {
                 await base44.integrations.Core.SendEmail({
-                    from_name: "Ashkirk Private Hire",
+                    from_name: "Fleet Management",
                     to: driver.email,
                     subject: subject,
-                    body: `Dear ${driver.full_name},\n\n${message}\n\nBest regards,\nAshkirk Private Hire\nashkirkprivatehire@gmail.com`
+                    body: `Dear ${driver.full_name},\n\n${message}\n\nBest regards,\nFleet Management Team`
                 });
             }
         },
         onSuccess: () => {
-            setSending(false);
             setSubject("");
             setMessage("");
             onOpenChange(false);
             toast.success(`Message sent to ${driver.full_name}`);
         },
-        onError: () => {
-            setSending(false);
-            toast.error("Failed to send message");
+        onError: (error) => {
+            toast.error(`Failed to send message: ${error.message || 'Unknown error'}`);
         }
     });
 
@@ -62,7 +61,6 @@ export default function DriverMessaging({ open, onOpenChange, driver }) {
             toast.error("Please fill in all fields");
             return;
         }
-        setSending(true);
         sendMutation.mutate();
     };
 
@@ -133,17 +131,17 @@ export default function DriverMessaging({ open, onOpenChange, driver }) {
                         <Button
                             variant="outline"
                             onClick={() => onOpenChange(false)}
-                            disabled={sending}
+                            disabled={sendMutation.isPending}
                         >
                             Cancel
                         </Button>
                         <Button
                             onClick={handleSend}
-                            disabled={sending}
+                            disabled={sendMutation.isPending}
                             className="bg-blue-600 hover:bg-blue-700"
                         >
                             <Send className="w-4 h-4 mr-2" />
-                            {sending ? 'Sending...' : 'Send Message'}
+                            {sendMutation.isPending ? 'Sending...' : 'Send Message'}
                         </Button>
                     </div>
                 </div>
