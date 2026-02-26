@@ -99,30 +99,38 @@ export default function TyreTracker({ vehicle, onChange, readOnly = false }) {
                 </div>
             </div>
 
-            {/* Date inputs in grid matching wheel positions */}
+            {/* Tyre inputs in grid matching wheel positions */}
             <div className="grid grid-cols-2 gap-4 mt-6">
-                <TyreDate
+                <TyreCorner
                     label="Front Left"
-                    value={vehicle?.tyre_front_left_date}
-                    onChange={(v) => handleChange("tyre_front_left_date", v)}
+                    dateValue={vehicle?.tyre_front_left_date}
+                    mileageValue={vehicle?.tyre_front_left_mileage}
+                    onDateChange={(v) => handleChange("tyre_front_left_date", v)}
+                    onMileageChange={(v) => handleChange("tyre_front_left_mileage", v)}
                     readOnly={readOnly}
                 />
-                <TyreDate
+                <TyreCorner
                     label="Front Right"
-                    value={vehicle?.tyre_front_right_date}
-                    onChange={(v) => handleChange("tyre_front_right_date", v)}
+                    dateValue={vehicle?.tyre_front_right_date}
+                    mileageValue={vehicle?.tyre_front_right_mileage}
+                    onDateChange={(v) => handleChange("tyre_front_right_date", v)}
+                    onMileageChange={(v) => handleChange("tyre_front_right_mileage", v)}
                     readOnly={readOnly}
                 />
-                <TyreDate
+                <TyreCorner
                     label="Rear Left"
-                    value={vehicle?.tyre_rear_left_date}
-                    onChange={(v) => handleChange("tyre_rear_left_date", v)}
+                    dateValue={vehicle?.tyre_rear_left_date}
+                    mileageValue={vehicle?.tyre_rear_left_mileage}
+                    onDateChange={(v) => handleChange("tyre_rear_left_date", v)}
+                    onMileageChange={(v) => handleChange("tyre_rear_left_mileage", v)}
                     readOnly={readOnly}
                 />
-                <TyreDate
+                <TyreCorner
                     label="Rear Right"
-                    value={vehicle?.tyre_rear_right_date}
-                    onChange={(v) => handleChange("tyre_rear_right_date", v)}
+                    dateValue={vehicle?.tyre_rear_right_date}
+                    mileageValue={vehicle?.tyre_rear_right_mileage}
+                    onDateChange={(v) => handleChange("tyre_rear_right_date", v)}
+                    onMileageChange={(v) => handleChange("tyre_rear_right_mileage", v)}
                     readOnly={readOnly}
                 />
             </div>
