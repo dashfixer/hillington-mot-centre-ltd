@@ -24,6 +24,7 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
         council_test_date: "",
         plate_expiry_date: "",
         status: "active",
+        camera_fitted: false,
         notes: ""
     });
 
@@ -44,6 +45,7 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                 council_test_date: vehicle.council_test_date || "",
                 plate_expiry_date: vehicle.plate_expiry_date || "",
                 status: vehicle.status || "active",
+                camera_fitted: vehicle.camera_fitted || false,
                 notes: vehicle.notes || ""
             });
         }
@@ -222,6 +224,15 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                                 />
                             </div>
                         </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg border">
+                        <Checkbox
+                            id="camera_fitted"
+                            checked={formData.camera_fitted}
+                            onCheckedChange={(checked) => setFormData({...formData, camera_fitted: checked})}
+                        />
+                        <Label htmlFor="camera_fitted" className="cursor-pointer font-medium">Camera Fitted</Label>
                     </div>
 
                     <div className="space-y-2">
