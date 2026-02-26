@@ -26,6 +26,10 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
         plate_expiry_date: "",
         status: "active",
         camera_fitted: false,
+        tyre_front_left_date: "",
+        tyre_front_right_date: "",
+        tyre_rear_left_date: "",
+        tyre_rear_right_date: "",
         notes: ""
     });
 
@@ -47,6 +51,10 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                 plate_expiry_date: vehicle.plate_expiry_date || "",
                 status: vehicle.status || "active",
                 camera_fitted: vehicle.camera_fitted || false,
+                tyre_front_left_date: vehicle.tyre_front_left_date || "",
+                tyre_front_right_date: vehicle.tyre_front_right_date || "",
+                tyre_rear_left_date: vehicle.tyre_rear_left_date || "",
+                tyre_rear_right_date: vehicle.tyre_rear_right_date || "",
                 notes: vehicle.notes || ""
             });
         }
