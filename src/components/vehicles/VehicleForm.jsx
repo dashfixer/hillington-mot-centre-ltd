@@ -235,6 +235,11 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                         </div>
                     </div>
 
+                    <TyreTracker
+                        vehicle={formData}
+                        onChange={(updated) => setFormData(updated)}
+                    />
+
                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg border">
                         <Checkbox
                             id="camera_fitted"
