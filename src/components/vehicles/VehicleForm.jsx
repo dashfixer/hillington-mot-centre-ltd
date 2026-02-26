@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, Save, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
     const [formData, setFormData] = useState({
