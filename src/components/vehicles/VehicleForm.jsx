@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Car, Save, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import TyreTracker from "./TyreTracker";
 
 export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
     const [formData, setFormData] = useState({
