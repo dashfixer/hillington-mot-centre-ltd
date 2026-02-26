@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Car, Calendar, Shield, FileCheck, Building2, Eye, Pencil, UserCircle, MapPin, Home } from "lucide-react";
+import { Car, Calendar, Shield, FileCheck, Building2, Eye, Pencil, UserCircle, MapPin, Home, Camera } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -88,6 +88,13 @@ export default function VehicleCard({ vehicle, currentDriver, onView, onEdit, sh
                     )}
                 </div>
             )}
+
+            <div className="flex items-center gap-2 mb-3">
+                <Camera className={cn("w-4 h-4", vehicle.camera_fitted ? "text-green-600" : "text-slate-300")} />
+                <span className={cn("text-xs font-medium", vehicle.camera_fitted ? "text-green-700" : "text-slate-400")}>
+                    {vehicle.camera_fitted ? "Camera Fitted" : "No Camera"}
+                </span>
+            </div>
 
             <div className="grid grid-cols-2 gap-2 mb-4">
                 {expiryBadge("Insurance", vehicle.insurance_expiry_date)}
