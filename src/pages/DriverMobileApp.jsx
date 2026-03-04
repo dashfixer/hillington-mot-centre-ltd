@@ -144,24 +144,6 @@ export default function DriverMobileApp() {
         );
     }
 
-    const { data: currentAssignment } = useQuery({
-        queryKey: ['driver-assignment', driver?.id],
-        queryFn: async () => {
-            const assignments = await base44.entities.DriverAssignment.filter({ driver_id: driver.id, is_current: true });
-            return assignments[0] || null;
-        },
-        enabled: !!driver
-    });
-
-    const { data: vehicle } = useQuery({
-        queryKey: ['driver-vehicle-mobile', currentAssignment?.vehicle_id],
-        queryFn: async () => {
-            const vehicles = await base44.entities.Vehicle.list();
-            return vehicles.find(v => v.id === currentAssignment.vehicle_id);
-        },
-        enabled: !!currentAssignment
-    });
-
     const navItems = [
         { id: "home", label: "Home", icon: Home },
         { id: "jobs", label: "Jobs", icon: Bell },
