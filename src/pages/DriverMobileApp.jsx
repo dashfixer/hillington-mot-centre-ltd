@@ -144,6 +144,7 @@ export default function DriverMobileApp() {
         );
     }
 
+    // navItems
     const navItems = [
         { id: "home", label: "Home", icon: Home },
         { id: "jobs", label: "Jobs", icon: Bell },
