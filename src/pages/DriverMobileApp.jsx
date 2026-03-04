@@ -3,10 +3,9 @@ import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-    Home, Car, DollarSign, FileText, 
+    Home, Car, FileText, 
     MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +23,14 @@ import DamageReportForm from "@/components/mobile/DamageReportForm";
 import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
 
 const Driver = base44.entities.Driver;
+
+const navItems = [
+    { id: "home", label: "Home", icon: Home },
+    { id: "jobs", label: "Jobs", icon: Bell },
+    { id: "report", label: "Report", icon: AlertTriangle },
+    { id: "ai", label: "AI", icon: MessageSquare },
+    { id: "documents", label: "Docs", icon: FileText }
+];
 
 export default function DriverMobileApp() {
     const [activeTab, setActiveTab] = useState("home");
@@ -133,7 +140,6 @@ export default function DriverMobileApp() {
         );
     }
 
-    // Show onboarding wizard if not completed
     const needsOnboarding = !onboardingRecord || onboardingRecord.onboarding_status !== 'completed';
     if (needsOnboarding) {
         return (
@@ -143,15 +149,6 @@ export default function DriverMobileApp() {
             />
         );
     }
-
-    // navItems
-    const navItems = [
-        { id: "home", label: "Home", icon: Home },
-        { id: "jobs", label: "Jobs", icon: Bell },
-        { id: "report", label: "Report", icon: AlertTriangle },
-        { id: "ai", label: "AI", icon: MessageSquare },
-        { id: "documents", label: "Docs", icon: FileText }
-    ];
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 pb-20">
