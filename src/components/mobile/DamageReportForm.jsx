@@ -16,57 +16,58 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const DamageReport = base44.entities.DamageReport;
 
+const defaultForm = (driver, vehicle) => ({
+    vehicle_id: vehicle?.id || "",
+    vehicle_registration: vehicle?.registration_number || "",
+    driver_name: driver?.full_name || "",
+    report_type: "damage",
+    incident_date: new Date().toISOString().split('T')[0],
+    description: "",
+    location_on_vehicle: "",
+    photos: [],
+    notes: ""
+});
+
 export default function DamageReportForm({ driver, vehicle }) {
     const [submitted, setSubmitted] = useState(false);
     const [uploading, setUploading] = useState(false);
-    
-    const [form, setForm] = useState({
-        vehicle_registration: vehicle?.registration_number || "",
-        driver_name: driver?.full_name || "",
-        report_type: "damage",
-        incident_date: new Date().toISOString().split('T')[0],
-        description: "",
-        location_on_vehicle: "",
-        photos: [],
-        notes: ""
-    });
+    const [form, setForm] = useState(() => defaultForm(driver, vehicle));
 
     const queryClient = useQueryClient();
 
     const submitMutation = useMutation({
         mutationFn: async (data) => {
-            const report = await DamageReport.create(data);
+            const report = await DamageReport.create({
+                ...data,
+                repair_status: "pending"
+            });
             
-            // Send notification
+            // Send notification (best-effort)
             try {
                 const settings = await base44.entities.NotificationSettings.list();
                 for (const setting of settings) {
-                    if (setting.damage_report_alert) {
-                        const message = `New damage report submitted for vehicle ${data.vehicle_registration}. Driver: ${data.driver_name}. Type: ${data.report_type}. Description: ${data.description}`;
-                        
-                        if (setting.notification_method === "email" || setting.notification_method === "both") {
-                            await base44.integrations.Core.SendEmail({
-                                to: setting.user_email,
-                                subject: `🚨 New Damage Report - ${data.vehicle_registration}`,
-                                body: message
-                            });
-                            
-                            await base44.entities.NotificationLog.create({
-                                notification_type: "damage_report",
-                                recipient: setting.user_email,
-                                method: "email",
-                                subject: `New Damage Report - ${data.vehicle_registration}`,
-                                message: message,
-                                related_entity_id: report.id,
-                                related_entity_type: "DamageReport",
-                                status: "sent",
-                                sent_at: new Date().toISOString()
-                            });
-                        }
+                    if (setting.damage_report_alert && (setting.notification_method === "email" || setting.notification_method === "both")) {
+                        const message = `New damage report submitted for vehicle ${data.vehicle_registration || "N/A"}. Driver: ${data.driver_name || "N/A"}. Type: ${data.report_type}. Description: ${data.description}`;
+                        await base44.integrations.Core.SendEmail({
+                            to: setting.user_email,
+                            subject: `🚨 New Damage Report - ${data.vehicle_registration || "Unknown Vehicle"}`,
+                            body: message
+                        });
+                        await base44.entities.NotificationLog.create({
+                            notification_type: "damage_report",
+                            recipient: setting.user_email,
+                            method: "email",
+                            subject: `New Damage Report - ${data.vehicle_registration || "Unknown"}`,
+                            message,
+                            related_entity_id: report.id,
+                            related_entity_type: "DamageReport",
+                            status: "sent",
+                            sent_at: new Date().toISOString()
+                        });
                     }
                 }
-            } catch (error) {
-                console.error("Failed to send notification:", error);
+            } catch (err) {
+                console.error("Notification failed:", err);
             }
             
             return report;
@@ -75,65 +76,47 @@ export default function DamageReportForm({ driver, vehicle }) {
             queryClient.invalidateQueries({ queryKey: ['damage-reports'] });
             setSubmitted(true);
             toast.success("Report submitted successfully");
+        },
+        onError: (err) => {
+            toast.error("Failed to submit report: " + err.message);
         }
     });
 
     const handlePhotoUpload = async (e) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
-        
         setUploading(true);
-        const uploadedUrls = [];
-        
-        for (const file of files) {
-            const { file_url } = await base44.integrations.Core.UploadFile({ file });
-            uploadedUrls.push(file_url);
+        try {
+            const uploadedUrls = [];
+            for (const file of files) {
+                const { file_url } = await base44.integrations.Core.UploadFile({ file });
+                uploadedUrls.push(file_url);
+            }
+            setForm(prev => ({ ...prev, photos: [...prev.photos, ...uploadedUrls] }));
+        } catch (err) {
+            toast.error("Photo upload failed");
+        } finally {
+            setUploading(false);
         }
-        
-        setForm(prev => ({ 
-            ...prev, 
-            photos: [...prev.photos, ...uploadedUrls] 
-        }));
-        setUploading(false);
     };
 
     const removePhoto = (index) => {
-        setForm(prev => ({
-            ...prev,
-            photos: prev.photos.filter((_, i) => i !== index)
-        }));
+        setForm(prev => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }));
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        submitMutation.mutate({
-            ...form,
-            vehicle_id: vehicle?.id,
-            repair_status: "pending"
-        });
+        submitMutation.mutate(form);
     };
 
     const resetForm = () => {
-        setForm({
-            vehicle_registration: vehicle?.registration_number || "",
-            driver_name: driver?.full_name || "",
-            report_type: "damage",
-            incident_date: new Date().toISOString().split('T')[0],
-            description: "",
-            location_on_vehicle: "",
-            photos: [],
-            notes: ""
-        });
+        setForm(defaultForm(driver, vehicle));
         setSubmitted(false);
     };
 
     if (submitted) {
         return (
-            <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.3 }}
-            >
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3 }}>
                 <Card className="border-0 shadow-lg">
                     <CardContent className="pt-12 pb-8 text-center">
                         <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -143,9 +126,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                         <p className="text-slate-500 mb-8">
                             Your damage report has been received and management has been notified.
                         </p>
-                        <Button onClick={resetForm} className="w-full">
-                            Submit Another Report
-                        </Button>
+                        <Button onClick={resetForm} className="w-full">Submit Another Report</Button>
                     </CardContent>
                 </Card>
             </motion.div>
@@ -162,10 +143,26 @@ export default function DamageReportForm({ driver, vehicle }) {
             </CardHeader>
             <CardContent className="p-4">
                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* Auto-filled read-only fields */}
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                            <Label className="text-xs text-slate-500">Driver</Label>
+                            <div className="px-3 py-2 bg-slate-100 rounded-md text-sm font-medium text-slate-700">
+                                {driver?.full_name || "—"}
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-xs text-slate-500">Vehicle Reg</Label>
+                            <div className="px-3 py-2 bg-slate-100 rounded-md text-sm font-medium text-slate-700">
+                                {vehicle?.registration_number || "—"}
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Type & Date */}
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2">
-                            <Label htmlFor="report_type">Type *</Label>
+                            <Label>Type</Label>
                             <Select
                                 value={form.report_type}
                                 onValueChange={(value) => setForm({...form, report_type: value})}
@@ -176,26 +173,24 @@ export default function DamageReportForm({ driver, vehicle }) {
                                 <SelectContent>
                                     <SelectItem value="damage">Damage</SelectItem>
                                     <SelectItem value="accident">Accident</SelectItem>
+                                    <SelectItem value="servicing">Servicing</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="incident_date">Date *</Label>
+                            <Label>Date</Label>
                             <Input
-                                id="incident_date"
                                 type="date"
                                 value={form.incident_date}
                                 onChange={(e) => setForm({...form, incident_date: e.target.value})}
-                                required
                             />
                         </div>
                     </div>
 
                     {/* Location */}
                     <div className="space-y-2">
-                        <Label htmlFor="location_on_vehicle">Location on Vehicle</Label>
+                        <Label>Location on Vehicle</Label>
                         <Input
-                            id="location_on_vehicle"
                             value={form.location_on_vehicle}
                             onChange={(e) => setForm({...form, location_on_vehicle: e.target.value})}
                             placeholder="e.g., Front bumper, Driver door"
@@ -204,15 +199,13 @@ export default function DamageReportForm({ driver, vehicle }) {
 
                     {/* Description */}
                     <div className="space-y-2">
-                        <Label htmlFor="description">Description *</Label>
+                        <Label>Description</Label>
                         <Textarea
-                            id="description"
                             value={form.description}
                             onChange={(e) => setForm({...form, description: e.target.value})}
                             placeholder="Describe what happened and the extent of damage..."
                             rows={4}
                             className="resize-none"
-                            required
                         />
                     </div>
 
@@ -255,6 +248,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                                 onChange={handlePhotoUpload}
                                 className="hidden"
                                 id="photo_upload"
+                                disabled={uploading}
                             />
                             <label 
                                 htmlFor="photo_upload" 
@@ -262,7 +256,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                             >
                                 <Upload className="w-5 h-5 text-slate-500" />
                                 <span className="text-xs text-slate-500 text-center">
-                                    {uploading ? "..." : "Add"}
+                                    {uploading ? "Uploading..." : "Add Photo"}
                                 </span>
                             </label>
                         </div>
@@ -270,9 +264,8 @@ export default function DamageReportForm({ driver, vehicle }) {
 
                     {/* Notes */}
                     <div className="space-y-2">
-                        <Label htmlFor="notes">Additional Notes</Label>
+                        <Label>Additional Notes</Label>
                         <Textarea
-                            id="notes"
                             value={form.notes}
                             onChange={(e) => setForm({...form, notes: e.target.value})}
                             placeholder="Any other information..."
@@ -285,7 +278,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                     <Button 
                         type="submit" 
                         className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
-                        disabled={submitMutation.isPending}
+                        disabled={submitMutation.isPending || uploading}
                     >
                         <Save className="w-4 h-4 mr-2" />
                         {submitMutation.isPending ? "Submitting..." : "Submit Report"}
