@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-    Home, Car, FileText, 
+    Home, Car, FileText, Map,
     MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,12 +21,14 @@ import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
 import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
 import DamageReportForm from "@/components/mobile/DamageReportForm";
 import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
+import MobileMapView from "@/components/mobile/MobileMapView";
 
 const Driver = base44.entities.Driver;
 
 const navItems = [
     { id: "home", label: "Home", icon: Home },
     { id: "jobs", label: "Jobs", icon: Bell },
+    { id: "map", label: "Map", icon: Map },
     { id: "report", label: "Report", icon: AlertTriangle },
     { id: "ai", label: "AI", icon: MessageSquare },
     { id: "documents", label: "Docs", icon: FileText }
@@ -187,7 +189,7 @@ export default function DriverMobileApp() {
             </div>
 
             {/* Content */}
-            <div className={cn("max-w-2xl mx-auto", activeTab === "ai" ? "h-[calc(100vh-8rem)]" : "px-4 py-6 space-y-4")}>
+            <div className={cn("max-w-2xl mx-auto", (activeTab === "ai" || activeTab === "map") ? "h-[calc(100vh-8rem)]" : "px-4 py-6 space-y-4")}>
                 {activeTab === "home" && (
                     <>
                         <MobileVehicleInfo driver={driver} />
@@ -219,6 +221,7 @@ export default function DriverMobileApp() {
                     </>
                 )}
                 {activeTab === "jobs" && <JobAssignmentWidget driver={driver} />}
+                {activeTab === "map" && <MobileMapView driver={driver} vehicle={vehicle} />}
                 {activeTab === "report" && <DamageReportForm driver={driver} vehicle={vehicle} />}
                 {activeTab === "ai" && <MobileChatbot driver={driver} vehicle={vehicle} />}
                 {activeTab === "documents" && <MobileDocuments driver={driver} />}
