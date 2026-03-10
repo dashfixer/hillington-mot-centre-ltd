@@ -5,7 +5,7 @@ import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, Alert
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0 }) {
+export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0, isOnline }) {
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"
