@@ -121,27 +121,26 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     const { data: statusUpdates = [], refetch } = useQuery({
         queryKey: ['driver-locations'],
         queryFn: async () => {
-            const updates = await base44.entities.DriverStatusUpdate.list('-timestamp', 200);
+            // Sort by created_date (built-in reliable field) to get newest first
+            const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
+            // Get the latest record per driver (first seen = most recent due to sort)
             const latestByDriver = {};
             updates.forEach(u => {
-                if (u.location && !latestByDriver[u.driver_id]) {
+                if (!latestByDriver[u.driver_id]) {
                     latestByDriver[u.driver_id] = u;
                 }
             });
-            return Object.values(latestByDriver);
+            // Only return drivers whose latest update has a parseable location
+            return Object.values(latestByDriver).filter(u => u.location && parseCoords(u.location));
         },
-        refetchInterval: liveUpdate ? 30000 : false
+        refetchInterval: liveUpdate ? 15000 : false
     });
 
     useEffect(() => {
         if (liveUpdate) {
-            const interval = setInterval(() => {
-                refetch();
-                setLastRefresh(new Date());
-            }, 30000);
-            return () => clearInterval(interval);
+            setLastRefresh(new Date());
         }
-    }, [liveUpdate, refetch]);
+    }, [statusUpdates]);
 
     const driverLocations = statusUpdates
         .map(update => {
