@@ -182,9 +182,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             {liveUpdate ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
                             {liveUpdate ? "Live" : "Paused"}
                         </button>
-                        <Button size="sm" variant="outline" onClick={handleRefresh}>
-                            <RefreshCw className="w-4 h-4 mr-1" />
-                            Refresh
+                        <Button size="sm" variant="outline" onClick={handleRefresh} disabled={isFetching}>
+                            <RefreshCw className={`w-4 h-4 mr-1 ${isFetching ? 'animate-spin' : ''}`} />
+                            {isFetching ? 'Refreshing...' : 'Refresh'}
                         </Button>
                     </div>
                 </div>
