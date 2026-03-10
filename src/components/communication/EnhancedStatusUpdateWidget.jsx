@@ -17,6 +17,20 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
     const [autoLocation, setAutoLocation] = useState(false);
     const [coordinates, setCoordinates] = useState(null);
 
+    // Auto-get GPS on mount
+    useEffect(() => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const coords = `${position.coords.latitude},${position.coords.longitude}`;
+                    setCoordinates(coords);
+                    setLocation(coords);
+                },
+                () => {} // silent fail
+            );
+        }
+    }, []);
+
     useEffect(() => {
         if (autoLocation && navigator.geolocation) {
             const watchId = navigator.geolocation.watchPosition(
