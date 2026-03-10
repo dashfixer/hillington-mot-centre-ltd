@@ -158,8 +158,8 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         })
         .filter(Boolean);
 
-    const handleRefresh = () => {
-        refetch();
+    const handleRefresh = async () => {
+        await refetch();
         setLastRefresh(new Date());
     };
 
