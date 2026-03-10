@@ -310,6 +310,7 @@ export default function DriversPage() {
                                 onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
                                 onEdit={() => handleEdit(driver)}
                                 outstandingFines={getDriverOutstandingFines(driver.id)}
+                                isOnline={onlineDriverIds.has(driver.id)}
                             />
                         ))}
                     </div>
