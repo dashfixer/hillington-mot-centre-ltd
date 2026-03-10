@@ -51,6 +51,26 @@ export default function DriversPage() {
         queryFn: () => base44.entities.DriverFine.list()
     });
 
+    const { data: recentStatusUpdates = [] } = useQuery({
+        queryKey: ['driver-online-status'],
+        queryFn: () => base44.entities.DriverStatusUpdate.list('-created_date', 200),
+        refetchInterval: 30000
+    });
+
+    // A driver is "online" if their latest status update was within 10 minutes
+    const onlineDriverIds = new Set(
+        (() => {
+            const latestByDriver = {};
+            recentStatusUpdates.forEach(u => {
+                if (!latestByDriver[u.driver_id]) latestByDriver[u.driver_id] = u;
+            });
+            const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+            return Object.entries(latestByDriver)
+                .filter(([, u]) => u.created_date && new Date(u.created_date).getTime() > tenMinutesAgo)
+                .map(([id]) => id);
+        })()
+    );
+
     const createMutation = useMutation({
         mutationFn: async (data) => {
             return await Driver.create(data);
