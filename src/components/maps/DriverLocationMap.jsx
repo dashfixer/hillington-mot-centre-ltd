@@ -250,8 +250,8 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
                                 <div className="text-center">
                                     <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                                    <p className="text-slate-500 font-medium">No active driver locations</p>
-                                    <p className="text-xs text-slate-400 mt-1">Drivers must share their location via the Driver App</p>
+                                    <p className="text-slate-500 font-medium">No driver locations yet</p>
+                                    <p className="text-xs text-slate-400 mt-1">Locations appear automatically when drivers are logged in</p>
                                 </div>
                             </div>
                         )}
