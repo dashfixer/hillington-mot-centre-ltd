@@ -70,14 +70,9 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
     });
 
     const handleStatusUpdate = () => {
-        if (!location.trim() && !coordinates) {
-            toast.error("Please enter a location or enable GPS");
-            return;
-        }
-
         updateStatusMutation.mutate({
             status,
-            location: coordinates || location,
+            location: coordinates || location || null,
             notes: ""
         });
     };
