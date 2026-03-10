@@ -54,7 +54,7 @@ export default function DriversPage() {
     const { data: recentStatusUpdates = [] } = useQuery({
         queryKey: ['driver-online-status'],
         queryFn: () => base44.entities.DriverStatusUpdate.list('-created_date', 200),
-        refetchInterval: 30000
+        refetchInterval: 15000
     });
 
     // A driver is "online" if their latest status update was within 10 minutes
