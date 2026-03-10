@@ -39,9 +39,23 @@ export default function DriverCard({ driver, onView, onEdit, showActions = true,
                         )}
                     </div>
                 </div>
-                <Badge className={cn("font-medium", statusColors[driver.status || "active"])}>
-                    {driver.status || "Active"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                    {isOnline !== undefined && (
+                        <span
+                            className={cn(
+                                "flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full",
+                                isOnline ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
+                            )}
+                            title={isOnline ? "Currently signed in" : "Not signed in"}
+                        >
+                            <span className={cn("w-2 h-2 rounded-full", isOnline ? "bg-green-500" : "bg-red-400")} />
+                            {isOnline ? "Online" : "Offline"}
+                        </span>
+                    )}
+                    <Badge className={cn("font-medium", statusColors[driver.status || "active"])}>
+                        {driver.status || "Active"}
+                    </Badge>
+                </div>
             </div>
 
             <div className="space-y-2 mb-4">
