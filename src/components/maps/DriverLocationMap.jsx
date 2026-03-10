@@ -143,10 +143,10 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     });
 
     useEffect(() => {
-        if (liveUpdate) {
-            setLastRefresh(new Date());
+        if (liveUpdate && dataUpdatedAt) {
+            setLastRefresh(new Date(dataUpdatedAt));
         }
-    }, [statusUpdates]);
+    }, [dataUpdatedAt]);
 
     const driverLocations = statusUpdates
         .map(update => {
