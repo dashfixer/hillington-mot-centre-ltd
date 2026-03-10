@@ -118,7 +118,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     const [lastRefresh, setLastRefresh] = useState(new Date());
     const [liveUpdate, setLiveUpdate] = useState(true);
 
-    const { data: statusUpdates = [], refetch, dataUpdatedAt } = useQuery({
+    const { data: statusUpdates = [], refetch, dataUpdatedAt, isFetching } = useQuery({
         queryKey: ['driver-locations'],
         queryFn: async () => {
             const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
