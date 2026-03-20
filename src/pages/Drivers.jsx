@@ -28,6 +28,7 @@ export default function DriversPage() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [massMessageOpen, setMassMessageOpen] = useState(false);
     const [sendingAppLinks, setSendingAppLinks] = useState(false);
+    const [showInactive, setShowInactive] = useState(false);
     
     const queryClient = useQueryClient();
 
