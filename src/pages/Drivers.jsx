@@ -202,13 +202,16 @@ export default function DriversPage() {
         setShowForm(true);
     };
 
-    const filteredDrivers = drivers.filter(d => {
-        const matchesSearch = d.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            d.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            d.bank_payment_reference?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === "all" || d.status === statusFilter;
-        return matchesSearch && matchesStatus;
-    });
+    const activeDrivers = drivers.filter(d => d.status !== "inactive");
+    const inactiveDrivers = drivers.filter(d => d.status === "inactive");
+
+    const filterDriver = (d) =>
+        d.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        d.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        d.bank_payment_reference?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const filteredActive = activeDrivers.filter(filterDriver);
+    const filteredInactive = inactiveDrivers.filter(filterDriver);
 
     const getDriverOutstandingFines = (driverId) => {
         return allFines
