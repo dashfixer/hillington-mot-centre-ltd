@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { 
-    Users, Plus, Search, Filter, ArrowLeft, MessageSquare 
+    Users, Plus, Search, Filter, ArrowLeft, MessageSquare, Send
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
