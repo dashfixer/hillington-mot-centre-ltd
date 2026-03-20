@@ -271,7 +271,10 @@ export default function DriversPage() {
                                 Drivers
                             </h1>
                             <p className="text-slate-500 mt-1">
-                                {drivers.length} drivers registered
+                                <span className="text-emerald-600 font-medium">{activeDrivers.length} current</span>
+                                {inactiveDrivers.length > 0 && (
+                                    <span className="text-slate-400"> · {inactiveDrivers.length} deregistered</span>
+                                )}
                             </p>
                         </div>
                     </div>
