@@ -25,7 +25,6 @@ export default function DriversPage() {
     const [showForm, setShowForm] = useState(!!editDriverId);
     const [editingDriver, setEditingDriver] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
-    const [statusFilter, setStatusFilter] = useState("all");
     const [massMessageOpen, setMassMessageOpen] = useState(false);
     const [sendingAppLinks, setSendingAppLinks] = useState(false);
     const [showInactive, setShowInactive] = useState(false);
