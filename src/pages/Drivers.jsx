@@ -161,6 +161,41 @@ export default function DriversPage() {
         }
     };
 
+    const handleSendAppLinkToAll = async () => {
+        const driversWithEmail = drivers.filter(d => d.email && d.status === "active");
+        if (driversWithEmail.length === 0) {
+            toast.error("No active drivers with email addresses found");
+            return;
+        }
+        if (!confirm(`Send app link to ${driversWithEmail.length} driver(s) with email addresses?`)) return;
+
+        setSendingAppLinks(true);
+        const appUrl = window.location.origin;
+        const driverAppLink = `${appUrl}/DriverMobileApp`;
+        let successCount = 0;
+        let failCount = 0;
+
+        for (const d of driversWithEmail) {
+            try {
+                await base44.integrations.Core.SendEmail({
+                    to: d.email,
+                    subject: "Your Driver App Access Link",
+                    body: `Hi ${d.full_name},\n\nHere is your link to access the Driver Mobile App:\n\n${driverAppLink}\n\nBookmark this link on your phone for easy access to:\n• Job assignments\n• Vehicle information\n• AI assistance\n• Document access\n• Damage reporting\n• Notifications\n\nBest regards,\nFleet Management`
+                });
+                successCount++;
+            } catch {
+                failCount++;
+            }
+        }
+
+        setSendingAppLinks(false);
+        if (failCount === 0) {
+            toast.success(`App link sent to ${successCount} driver(s)`);
+        } else {
+            toast.success(`Sent to ${successCount} driver(s), failed for ${failCount}`);
+        }
+    };
+
     const handleEdit = (driver) => {
         setEditingDriver(driver);
         setShowForm(true);
