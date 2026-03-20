@@ -304,67 +304,84 @@ export default function DriversPage() {
                     </div>
                 </div>
 
-                {/* Filters */}
+                {/* Search */}
                 <Card className="p-4 mb-6 bg-white border-0 shadow-sm">
-                    <div className="flex flex-col sm:flex-row gap-4">
-                        <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                            <Input
-                                placeholder="Search by name, phone, or payment reference..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10"
-                            />
-                        </div>
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger className="w-40">
-                                <Filter className="w-4 h-4 mr-2" />
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Status</SelectItem>
-                                <SelectItem value="active">Active</SelectItem>
-                                <SelectItem value="inactive">Inactive</SelectItem>
-                            </SelectContent>
-                        </Select>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Input
+                            placeholder="Search by name, phone, or payment reference..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10"
+                        />
                     </div>
                 </Card>
 
-                {/* Driver Grid */}
+                {/* Active Drivers */}
                 {isLoading ? (
                     <div className="flex items-center justify-center py-20">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                     </div>
-                ) : filteredDrivers.length === 0 ? (
+                ) : filteredActive.length === 0 && !searchTerm ? (
                     <Card className="p-12 text-center bg-white border-0 shadow-sm">
                         <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold text-slate-900 mb-2">No drivers found</h3>
-                        <p className="text-slate-500 mb-4">
-                            {searchTerm || statusFilter !== "all" 
-                                ? "Try adjusting your filters"
-                                : "Add your first driver to get started"
-                            }
-                        </p>
-                        {!searchTerm && statusFilter === "all" && (
-                            <Button onClick={() => setShowForm(true)}>
-                                <Plus className="w-4 h-4 mr-2" />
-                                Add Driver
-                            </Button>
-                        )}
+                        <h3 className="text-lg font-semibold text-slate-900 mb-2">No drivers yet</h3>
+                        <p className="text-slate-500 mb-4">Add your first driver to get started</p>
+                        <Button onClick={() => setShowForm(true)}>
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Driver
+                        </Button>
                     </Card>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredDrivers.map(driver => (
-                            <DriverCard
-                                key={driver.id}
-                                driver={driver}
-                                onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
-                                onEdit={() => handleEdit(driver)}
-                                outstandingFines={getDriverOutstandingFines(driver.id)}
-                                isOnline={onlineDriverIds.has(driver.id)}
-                            />
-                        ))}
-                    </div>
+                    <>
+                        {filteredActive.length > 0 && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                                {filteredActive.map(driver => (
+                                    <DriverCard
+                                        key={driver.id}
+                                        driver={driver}
+                                        onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
+                                        onEdit={() => handleEdit(driver)}
+                                        outstandingFines={getDriverOutstandingFines(driver.id)}
+                                        isOnline={onlineDriverIds.has(driver.id)}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                        {searchTerm && filteredActive.length === 0 && (
+                            <p className="text-slate-400 text-sm mb-6">No current drivers match your search.</p>
+                        )}
+
+                        {/* Deregistered Drivers - Collapsible */}
+                        {filteredInactive.length > 0 && (
+                            <div>
+                                <button
+                                    onClick={() => setShowInactive(v => !v)}
+                                    className="flex items-center gap-2 mb-4 text-slate-500 hover:text-slate-700 transition-colors group"
+                                >
+                                    <Archive className="w-4 h-4" />
+                                    <span className="text-sm font-medium">
+                                        Deregistered Drivers ({filteredInactive.length})
+                                    </span>
+                                    {showInactive ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                </button>
+                                {showInactive && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 opacity-60">
+                                        {filteredInactive.map(driver => (
+                                            <DriverCard
+                                                key={driver.id}
+                                                driver={driver}
+                                                onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
+                                                onEdit={() => handleEdit(driver)}
+                                                outstandingFines={getDriverOutstandingFines(driver.id)}
+                                                isOnline={false}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </>
                 )}
 
                 <MassMessaging
