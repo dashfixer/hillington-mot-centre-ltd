@@ -271,7 +271,15 @@ export default function DriversPage() {
                             </p>
                         </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
+                        <Button 
+                            variant="outline"
+                            onClick={handleSendAppLinkToAll}
+                            disabled={sendingAppLinks}
+                        >
+                            <Send className="w-4 h-4 mr-2" />
+                            {sendingAppLinks ? "Sending..." : "Send App Link to All"}
+                        </Button>
                         <Button 
                             variant="outline"
                             onClick={() => setMassMessageOpen(true)}
