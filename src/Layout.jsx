@@ -29,12 +29,17 @@ export default function Layout({ children, currentPageName }) {
     }, [currentPageName, navigate]);
 
     // Pages with their own full layout
-    if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "DriverMobileApp" || currentPageName === "Login" || currentPageName === "RouteOptimizer") {
+    if (currentPageName === "ClientPortal" || currentPageName === "DriverDashboard" || currentPageName === "DriverMobileApp" || currentPageName === "Login" || currentPageName === "RouteOptimizer" || currentPageName === "MechanicPortal") {
         return <>{children}</>;
     }
 
     // Redirect non-admin users trying to access admin pages
-    if (user && user.role !== 'admin' && currentPageName && !hasRedirected.current) {
+    if (user && user.role === 'mechanic' && currentPageName && !hasRedirected.current) {
+        hasRedirected.current = true;
+        navigate(createPageUrl('MechanicPortal'), { replace: true });
+        return null;
+    }
+    if (user && user.role !== 'admin' && user.role !== 'mechanic' && currentPageName && !hasRedirected.current) {
         hasRedirected.current = true;
         navigate(createPageUrl('DriverDashboard'), { replace: true });
         return null;

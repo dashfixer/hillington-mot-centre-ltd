@@ -1,0 +1,129 @@
+{
+  "name": "VehicleWalkAround",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration for quick reference"
+    },
+    "mechanic_name": {
+      "type": "string",
+      "description": "Name of the mechanic performing the walk-around"
+    },
+    "mechanic_email": {
+      "type": "string",
+      "description": "Email of the mechanic"
+    },
+    "inspection_type": {
+      "type": "string",
+      "enum": [
+        "pre_service",
+        "post_service",
+        "damage_check",
+        "tyre_check",
+        "general"
+      ],
+      "description": "Type of walk-around inspection"
+    },
+    "overall_condition": {
+      "type": "string",
+      "enum": [
+        "good",
+        "fair",
+        "poor",
+        "critical"
+      ],
+      "description": "Overall vehicle condition"
+    },
+    "tyre_front_left": {
+      "type": "string",
+      "enum": [
+        "good",
+        "wear",
+        "replace"
+      ],
+      "description": "Front left tyre condition"
+    },
+    "tyre_front_right": {
+      "type": "string",
+      "enum": [
+        "good",
+        "wear",
+        "replace"
+      ],
+      "description": "Front right tyre condition"
+    },
+    "tyre_rear_left": {
+      "type": "string",
+      "enum": [
+        "good",
+        "wear",
+        "replace"
+      ],
+      "description": "Rear left tyre condition"
+    },
+    "tyre_rear_right": {
+      "type": "string",
+      "enum": [
+        "good",
+        "wear",
+        "replace"
+      ],
+      "description": "Rear right tyre condition"
+    },
+    "damage_notes": {
+      "type": "string",
+      "description": "Notes on any visible damage"
+    },
+    "service_notes": {
+      "type": "string",
+      "description": "Notes on service work performed or required"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photo URLs from walk-around"
+    },
+    "videos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Video URLs from walk-around"
+    },
+    "odometer": {
+      "type": "number",
+      "description": "Odometer reading at inspection"
+    },
+    "issues_found": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether any issues were found"
+    },
+    "requires_action": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether action is required"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "action_required",
+        "pending_review"
+      ],
+      "default": "completed"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "mechanic_name",
+    "inspection_type"
+  ]
+}
