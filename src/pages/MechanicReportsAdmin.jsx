@@ -66,6 +66,10 @@ function InspectionDetailModal({ inspection, vehicles, open, onClose }) {
                             <p className="font-medium">{inspection.mechanic_name}</p>
                         </div>
                         <div className="p-3 bg-slate-50 rounded-lg">
+                            <p className="text-xs text-slate-500 mb-0.5">Driver at Inspection</p>
+                            <p className="font-medium">{inspection.driver_name || <span className="text-slate-400">None assigned</span>}</p>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-lg">
                             <p className="text-xs text-slate-500 mb-0.5">Vehicle</p>
                             <p className="font-medium">{inspection.vehicle_registration}</p>
                             {vehicle && <p className="text-xs text-slate-400">{vehicle.make} {vehicle.model}</p>}

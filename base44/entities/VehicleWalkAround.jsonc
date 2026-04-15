@@ -18,6 +18,14 @@
       "type": "string",
       "description": "Email of the mechanic"
     },
+    "driver_name": {
+      "type": "string",
+      "description": "Name of the current driver assigned to the vehicle at time of inspection"
+    },
+    "driver_id": {
+      "type": "string",
+      "description": "ID of the current driver assigned to the vehicle"
+    },
     "inspection_type": {
       "type": "string",
       "enum": [

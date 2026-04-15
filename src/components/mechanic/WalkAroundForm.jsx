@@ -31,6 +31,7 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
     const queryClient = useQueryClient();
     const [submitted, setSubmitted] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [currentDriver, setCurrentDriver] = useState(null);
     const [form, setForm] = useState({
         vehicle_id: "",
         vehicle_registration: "",
@@ -61,6 +62,8 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
                 ...data,
                 mechanic_name: mechanic.full_name,
                 mechanic_email: mechanic.email,
+                driver_name: currentDriver?.full_name || null,
+                driver_id: currentDriver?.id || null,
                 odometer: data.odometer ? Number(data.odometer) : undefined,
                 issues_found: !!hasIssues,
                 requires_action: data.overall_condition === "poor" || data.overall_condition === "critical",
@@ -75,9 +78,22 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
         onError: (err) => toast.error("Failed to submit: " + err.message)
     });
 
-    const handleVehicleChange = (vehicleId) => {
+    const handleVehicleChange = async (vehicleId) => {
         const v = vehicles.find(v => v.id === vehicleId);
         setForm(f => ({ ...f, vehicle_id: vehicleId, vehicle_registration: v?.registration_number || "" }));
+        // Look up current driver assignment for this vehicle
+        setCurrentDriver(null);
+        try {
+            const assignments = await base44.entities.DriverAssignment.filter({ vehicle_id: vehicleId, is_current: true });
+            if (assignments.length > 0) {
+                const drivers = await base44.entities.Driver.filter({ id: assignments[0].driver_id });
+                if (drivers.length > 0) {
+                    setCurrentDriver(drivers[0]);
+                }
+            }
+        } catch {
+            // silent fail
+        }
     };
 
     const handleMediaUpload = async (e, type) => {
@@ -171,6 +187,11 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
                                 ))}
                             </SelectContent>
                         </Select>
+                        {form.vehicle_id && (
+                            <p className="text-xs text-slate-500">
+                                Current driver: <span className="font-medium text-slate-700">{currentDriver ? currentDriver.full_name : "None assigned"}</span>
+                            </p>
+                        )}
                     </div>
                     <div className="space-y-2">
                         <Label>Inspection Type *</Label>
