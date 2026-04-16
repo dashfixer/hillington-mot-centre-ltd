@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,12 +8,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { 
     Car, AlertTriangle, Upload, Save, CheckCircle, 
-    Camera, Trash2, User
+    Camera, Trash2, User, Wrench, Clock
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+import { format } from "date-fns";
 
 const DamageReport = base44.entities.DamageReport;
 
@@ -34,6 +36,11 @@ export default function ClientPortal() {
     });
 
     const queryClient = useQueryClient();
+
+    const { data: inspections = [] } = useQuery({
+        queryKey: ['walk-arounds-portal'],
+        queryFn: () => base44.entities.VehicleWalkAround.list('-created_date', 20)
+    });
 
     const submitMutation = useMutation({
         mutationFn: async (data) => {
@@ -174,6 +181,80 @@ export default function ClientPortal() {
 
             {/* Main Content */}
             <div className="max-w-4xl mx-auto px-4 py-8">
+                <Tabs defaultValue="damage">
+                    <TabsList className="w-full mb-6 bg-white/10">
+                        <TabsTrigger value="damage" className="flex-1 text-white data-[state=active]:text-slate-900">
+                            <AlertTriangle className="w-4 h-4 mr-2" /> Report Damage
+                        </TabsTrigger>
+                        <TabsTrigger value="mechanic" className="flex-1 text-white data-[state=active]:text-slate-900">
+                            <Wrench className="w-4 h-4 mr-2" /> Mechanic Reports
+                        </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="mechanic">
+                        <Card className="border-0 shadow-2xl overflow-hidden">
+                            <CardHeader className="bg-gradient-to-r from-slate-700 to-slate-800 text-white">
+                                <CardTitle className="flex items-center gap-2 text-xl">
+                                    <Wrench className="w-6 h-6" />
+                                    Mechanic Inspection Reports
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                {inspections.length === 0 ? (
+                                    <div className="text-center py-16 text-slate-400">
+                                        <Wrench className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                                        <p>No inspection reports yet</p>
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-slate-100">
+                                        {inspections.map(insp => {
+                                            const isAction = insp.status === "action_required";
+                                            const conditionColors = { good: "text-green-600", fair: "text-yellow-600", poor: "text-orange-600", critical: "text-red-600" };
+                                            return (
+                                                <div key={insp.id} className="p-4 hover:bg-slate-50 transition-colors">
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div className="flex items-start gap-3">
+                                                            <div className={`p-2 rounded-lg mt-0.5 ${isAction ? "bg-red-100" : "bg-green-100"}`}>
+                                                                {isAction ? <AlertTriangle className="w-4 h-4 text-red-600" /> : <CheckCircle className="w-4 h-4 text-green-600" />}
+                                                            </div>
+                                                            <div>
+                                                                <p className="font-semibold text-slate-900">{insp.vehicle_registration || "Unknown vehicle"}</p>
+                                                                <p className="text-sm text-slate-500">{insp.mechanic_name} · <span className="capitalize">{insp.inspection_type?.replace("_", " ")}</span></p>
+                                                                {insp.driver_name && <p className="text-xs text-slate-400">Driver: {insp.driver_name}</p>}
+                                                                {insp.damage_notes && <p className="text-sm text-amber-700 bg-amber-50 rounded px-2 py-1 mt-1">{insp.damage_notes}</p>}
+                                                                {insp.service_notes && <p className="text-sm text-slate-600 mt-1">{insp.service_notes}</p>}
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-right flex-shrink-0">
+                                                            <Badge className={isAction ? "bg-red-100 text-red-700 border-0" : "bg-green-100 text-green-700 border-0"}>
+                                                                {isAction ? "Action Required" : "Completed"}
+                                                            </Badge>
+                                                            <p className={`text-xs font-medium capitalize mt-1 ${conditionColors[insp.overall_condition]}`}>{insp.overall_condition}</p>
+                                                            <p className="text-xs text-slate-400 mt-1 flex items-center gap-1 justify-end">
+                                                                <Clock className="w-3 h-3" />
+                                                                {insp.created_date ? format(new Date(insp.created_date), "dd MMM yyyy") : ""}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    {insp.photos?.length > 0 && (
+                                                        <div className="flex gap-2 mt-3 ml-11">
+                                                            {insp.photos.map((url, i) => (
+                                                                <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                                                                    <img src={url} alt="" className="w-14 h-14 object-cover rounded-lg border hover:opacity-80 transition-opacity" />
+                                                                </a>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    <TabsContent value="damage">
                 <Card className="border-0 shadow-2xl overflow-hidden">
                     <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
                         <CardTitle className="flex items-center gap-2 text-xl">
@@ -350,6 +431,8 @@ export default function ClientPortal() {
                         </form>
                     </CardContent>
                 </Card>
+                    </TabsContent>
+                </Tabs>
             </div>
         </div>
     );
