@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
     Car, Users, AlertTriangle, Shield, FileCheck, 
-    Search, Plus, Calendar, TrendingUp, Clock
+    Search, Plus, Calendar, TrendingUp, Clock, Wrench, CheckCircle, ExternalLink
 } from "lucide-react";
 import { differenceInDays, isPast, addDays } from "date-fns";
 import { Link } from "react-router-dom";
@@ -56,6 +56,11 @@ export default function AdminDashboard() {
     const { data: maintenance = [] } = useQuery({
         queryKey: ['maintenance-schedules'],
         queryFn: () => base44.entities.MaintenanceSchedule.filter({ status: 'scheduled' })
+    });
+
+    const { data: recentInspections = [] } = useQuery({
+        queryKey: ['walk-arounds-dashboard'],
+        queryFn: () => base44.entities.VehicleWalkAround.list('-created_date', 5)
     });
 
     // Calculate stats
@@ -238,6 +243,61 @@ export default function AdminDashboard() {
                         drivers={drivers}
                         vehicles={vehicles}
                     />
+                </div>
+
+                {/* Mechanic Reports */}
+                <div className="mb-8">
+                    <Card className="p-6 bg-white border-0 shadow-sm">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-semibold text-slate-900 flex items-center gap-2">
+                                <Wrench className="w-5 h-5 text-slate-600" />
+                                Recent Mechanic Inspections
+                            </h3>
+                            <Link to={createPageUrl("MechanicReportsAdmin")}>
+                                <Button variant="outline" size="sm" className="gap-1">
+                                    View All <ExternalLink className="w-3 h-3" />
+                                </Button>
+                            </Link>
+                        </div>
+                        {recentInspections.length === 0 ? (
+                            <p className="text-slate-400 text-sm text-center py-6">No mechanic inspections yet</p>
+                        ) : (
+                            <div className="divide-y divide-slate-100">
+                                {recentInspections.map(insp => {
+                                    const isActionRequired = insp.status === "action_required";
+                                    return (
+                                        <div key={insp.id} className="flex items-center justify-between py-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`p-2 rounded-lg ${isActionRequired ? "bg-red-100" : "bg-green-100"}`}>
+                                                    {isActionRequired
+                                                        ? <AlertTriangle className="w-4 h-4 text-red-600" />
+                                                        : <CheckCircle className="w-4 h-4 text-green-600" />
+                                                    }
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-medium text-slate-900">
+                                                        {insp.vehicle_registration || "Unknown vehicle"}
+                                                    </p>
+                                                    <p className="text-xs text-slate-500">
+                                                        {insp.mechanic_name} · {insp.inspection_type?.replace("_", " ")}
+                                                        {insp.driver_name && ` · ${insp.driver_name}`}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <span className={`text-xs font-medium px-2 py-1 rounded-full ${isActionRequired ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"}`}>
+                                                    {isActionRequired ? "Action Required" : "Completed"}
+                                                </span>
+                                                <p className="text-xs text-slate-400 mt-1">
+                                                    {insp.created_date ? new Date(insp.created_date).toLocaleDateString() : ""}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </Card>
                 </div>
 
                 {/* Main Content */}
