@@ -19,6 +19,7 @@ import MaintenanceCard from "@/components/maintenance/MaintenanceCard";
 import MaintenanceForm from "@/components/maintenance/MaintenanceForm";
 import DocumentCard from "@/components/documents/DocumentCard";
 import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
+import ServiceHistorySection from "@/components/vehicles/ServiceHistorySection";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -347,13 +348,13 @@ export default function VehicleDetailsPage() {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                {maintenance.length === 0 ? (
+                                {maintenance.filter(m => m.status !== "completed").length === 0 ? (
                                     <p className="text-slate-500 text-center py-4">No maintenance scheduled</p>
                                 ) : (
                                     <div className="space-y-3">
                                         {maintenance
+                                            .filter(m => m.status !== "completed")
                                             .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date))
-                                            .slice(0, 5)
                                             .map(item => (
                                                 <MaintenanceCard
                                                     key={item.id}
@@ -369,6 +370,9 @@ export default function VehicleDetailsPage() {
                                 )}
                             </CardContent>
                         </Card>
+
+                        {/* Service History */}
+                        <ServiceHistorySection maintenance={maintenance} />
 
                         {/* Documents */}
                         <Card className="border-0 shadow-sm">
