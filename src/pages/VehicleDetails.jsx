@@ -4,9 +4,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
-    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard, MapPin, Home
+    UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard, MapPin, Home,
+    History, CheckCircle, DollarSign
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -19,7 +21,6 @@ import MaintenanceCard from "@/components/maintenance/MaintenanceCard";
 import MaintenanceForm from "@/components/maintenance/MaintenanceForm";
 import DocumentCard from "@/components/documents/DocumentCard";
 import DocumentUploadForm from "@/components/documents/DocumentUploadForm";
-import ServiceHistorySection from "@/components/vehicles/ServiceHistorySection";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -27,6 +28,13 @@ const DriverAssignment = base44.entities.DriverAssignment;
 const DamageReport = base44.entities.DamageReport;
 const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 const VehicleDocument = base44.entities.VehicleDocument;
+
+const maintenanceTypeLabels = {
+    oil_change: "Oil Change", tire_rotation: "Tire Rotation", brake_service: "Brake Service",
+    air_filter: "Air Filter", transmission_service: "Transmission Service", coolant_flush: "Coolant Flush",
+    spark_plugs: "Spark Plugs", battery_replacement: "Battery Replacement", alignment: "Alignment",
+    general_inspection: "General Inspection", other: "Other"
+};
 
 export default function VehicleDetailsPage() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -75,24 +83,18 @@ export default function VehicleDetailsPage() {
 
     const assignMutation = useMutation({
         mutationFn: async (data) => {
-            // Check if driver is already assigned to another vehicle
             const allAssignments = await DriverAssignment.filter({ is_current: true });
             const driverCurrentAssignment = allAssignments.find(a => 
-                a.driver_id === data.driver_id && 
-                a.vehicle_id !== data.vehicle_id
+                a.driver_id === data.driver_id && a.vehicle_id !== data.vehicle_id
             );
             if (driverCurrentAssignment) {
                 const allVehicles = await base44.entities.Vehicle.list();
                 const otherVehicle = allVehicles.find(v => v.id === driverCurrentAssignment.vehicle_id);
                 throw new Error(`Driver is already assigned to ${otherVehicle?.registration_number || 'another vehicle'}`);
             }
-
             const currentAssignment = assignments.find(a => a.is_current);
             if (currentAssignment) {
-                await DriverAssignment.update(currentAssignment.id, { 
-                    is_current: false, 
-                    end_date: data.start_date 
-                });
+                await DriverAssignment.update(currentAssignment.id, { is_current: false, end_date: data.start_date });
             }
             return DriverAssignment.create(data);
         },
@@ -101,15 +103,12 @@ export default function VehicleDetailsPage() {
             setAssignModalOpen(false);
             toast.success("Driver assigned successfully");
         },
-        onError: (error) => {
-            toast.error(error.message || "Failed to assign driver");
-        }
+        onError: (error) => toast.error(error.message || "Failed to assign driver")
     });
 
     const endAssignmentMutation = useMutation({
         mutationFn: (assignmentId) => DriverAssignment.update(assignmentId, { 
-            is_current: false, 
-            end_date: new Date().toISOString().split('T')[0]
+            is_current: false, end_date: new Date().toISOString().split('T')[0]
         }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['vehicle-assignments'] });
@@ -140,11 +139,7 @@ export default function VehicleDetailsPage() {
     const completeMaintenance = (item) => {
         updateMaintenanceMutation.mutate({
             id: item.id,
-            data: {
-                ...item,
-                status: "completed",
-                completed_date: new Date().toISOString().split('T')[0]
-            }
+            data: { ...item, status: "completed", completed_date: new Date().toISOString().split('T')[0] }
         });
     };
 
@@ -179,9 +174,7 @@ export default function VehicleDetailsPage() {
                 <Card className="max-w-md mx-auto p-8 text-center">
                     <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                     <h2 className="text-xl font-bold mb-2">Vehicle Not Found</h2>
-                    <Link to={createPageUrl("Vehicles")}>
-                        <Button>Back to Vehicles</Button>
-                    </Link>
+                    <Link to={createPageUrl("Vehicles")}><Button>Back to Vehicles</Button></Link>
                 </Card>
             </div>
         );
@@ -191,29 +184,16 @@ export default function VehicleDetailsPage() {
         if (!date) return null;
         const days = differenceInDays(new Date(date), new Date());
         const expired = isPast(new Date(date));
-        
         return (
-            <div className={cn(
-                "flex items-center justify-between p-4 rounded-xl",
-                expired ? "bg-red-50" : days <= 14 ? "bg-amber-50" : "bg-slate-50"
-            )}>
+            <div className={cn("flex items-center justify-between p-4 rounded-xl", expired ? "bg-red-50" : days <= 14 ? "bg-amber-50" : "bg-slate-50")}>
                 <div className="flex items-center gap-3">
-                    <div className={cn(
-                        "p-2 rounded-lg",
-                        expired ? "bg-red-100" : days <= 14 ? "bg-amber-100" : "bg-slate-100"
-                    )}>
-                        <Icon className={cn(
-                            "w-4 h-4",
-                            expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-600"
-                        )} />
+                    <div className={cn("p-2 rounded-lg", expired ? "bg-red-100" : days <= 14 ? "bg-amber-100" : "bg-slate-100")}>
+                        <Icon className={cn("w-4 h-4", expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-600")} />
                     </div>
                     <span className="font-medium text-slate-900">{label}</span>
                 </div>
                 <div className="text-right">
-                    <p className={cn(
-                        "font-semibold",
-                        expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-900"
-                    )}>
+                    <p className={cn("font-semibold", expired ? "text-red-600" : days <= 14 ? "text-amber-600" : "text-slate-900")}>
                         {expired ? "Expired" : `${days} days`}
                     </p>
                     <p className="text-sm text-slate-500">{format(new Date(date), "dd MMM yyyy")}</p>
@@ -224,15 +204,46 @@ export default function VehicleDetailsPage() {
 
     const getDriver = (driverId) => drivers.find(d => d.id === driverId);
     const currentAssignment = assignments.find(a => a.is_current);
-    const pastAssignments = assignments.filter(a => !a.is_current).sort((a, b) => 
-        new Date(b.end_date) - new Date(a.end_date)
-    );
+    const pastAssignments = assignments.filter(a => !a.is_current).sort((a, b) => new Date(b.end_date) - new Date(a.end_date));
 
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600",
         maintenance: "bg-amber-100 text-amber-700"
     };
+
+    // Build unified history timeline
+    const completedServices = maintenance
+        .filter(m => m.status === "completed")
+        .map(m => ({
+            id: m.id,
+            type: "service",
+            date: m.completed_date || m.scheduled_date,
+            title: m.maintenance_type === "other" ? (m.custom_maintenance_type || "Other") : (maintenanceTypeLabels[m.maintenance_type] || m.maintenance_type),
+            detail: m.service_provider ? `Provider: ${m.service_provider}` : null,
+            cost: m.cost,
+            notes: m.notes,
+            mileage: m.mileage,
+        }));
+
+    const repairedDamage = damageReports
+        .filter(r => r.repair_status === "repaired")
+        .map(r => ({
+            id: r.id,
+            type: "repair",
+            date: r.repair_date || r.incident_date,
+            title: `Repair: ${r.report_type?.charAt(0).toUpperCase() + r.report_type?.slice(1) || "Damage"}`,
+            detail: r.location_on_vehicle || null,
+            cost: r.repair_cost,
+            notes: r.description,
+            mileage: null,
+        }));
+
+    const historyTimeline = [...completedServices, ...repairedDamage]
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const totalServiceCost = completedServices.reduce((s, i) => s + (i.cost || 0), 0);
+    const totalRepairCost = repairedDamage.reduce((s, i) => s + (i.cost || 0), 0);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
@@ -241,9 +252,7 @@ export default function VehicleDetailsPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                     <div className="flex items-center gap-4">
                         <Link to={createPageUrl("Vehicles")}>
-                            <Button variant="ghost" size="icon">
-                                <ArrowLeft className="w-5 h-5" />
-                            </Button>
+                            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
                         </Link>
                         <div className="flex items-center gap-4">
                             <div className="p-4 bg-slate-900 rounded-2xl">
@@ -251,9 +260,7 @@ export default function VehicleDetailsPage() {
                             </div>
                             <div>
                                 <div className="flex items-center gap-3">
-                                    <h1 className="text-3xl font-bold text-slate-900 tracking-wide">
-                                        {vehicle.registration_number}
-                                    </h1>
+                                    <h1 className="text-3xl font-bold text-slate-900 tracking-wide">{vehicle.registration_number}</h1>
                                     <Badge className={cn("font-medium", statusColors[vehicle.status || "active"])}>
                                         {vehicle.status || "Active"}
                                     </Badge>
@@ -267,21 +274,17 @@ export default function VehicleDetailsPage() {
                                         <div className="flex items-center gap-4 text-sm">
                                             {vehicle.council_plate_number && (
                                                 <div className="flex items-center gap-2">
-                                                    <Badge variant="outline" className="font-mono">
-                                                        #{vehicle.council_plate_number}
-                                                    </Badge>
+                                                    <Badge variant="outline" className="font-mono">#{vehicle.council_plate_number}</Badge>
                                                     {vehicle.council_area && (
                                                         <span className="flex items-center gap-1 text-slate-600">
-                                                            <MapPin className="w-3 h-3" />
-                                                            {vehicle.council_area}
+                                                            <MapPin className="w-3 h-3" />{vehicle.council_area}
                                                         </span>
                                                     )}
                                                 </div>
                                             )}
                                             {vehicle.base && (
                                                 <span className="flex items-center gap-1 text-slate-600">
-                                                    <Home className="w-3 h-3" />
-                                                    {vehicle.base}
+                                                    <Home className="w-3 h-3" />{vehicle.base}
                                                 </span>
                                             )}
                                         </div>
@@ -291,110 +294,293 @@ export default function VehicleDetailsPage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Button 
-                            variant="outline"
-                            onClick={() => setAssignModalOpen(true)}
-                        >
-                            <UserPlus className="w-4 h-4 mr-2" />
-                            Assign Driver
+                        <Button variant="outline" onClick={() => setAssignModalOpen(true)}>
+                            <UserPlus className="w-4 h-4 mr-2" />Assign Driver
                         </Button>
                         <Link to={createPageUrl(`Vehicles?edit=${vehicle.id}`)}>
                             <Button className="bg-slate-900 hover:bg-slate-800">
-                                <Pencil className="w-4 h-4 mr-2" />
-                                Edit
+                                <Pencil className="w-4 h-4 mr-2" />Edit
                             </Button>
                         </Link>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Key Dates */}
-                    <div className="lg:col-span-2 space-y-6">
-                        <Card className="border-0 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <Calendar className="w-5 h-5 text-slate-600" />
-                                    Important Dates
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                {getExpiryBadge("Insurance Expiry", vehicle.insurance_expiry_date, Shield)}
-                                {getExpiryBadge("Road Tax Expiry", vehicle.road_tax_expiry_date, FileCheck)}
-                                {getExpiryBadge("MOT Due", vehicle.mot_due_date, FileCheck)}
-                                {getExpiryBadge("Council Test", vehicle.council_test_date, Building2)}
-                                {getExpiryBadge("Plate Expiry", vehicle.plate_expiry_date, CreditCard)}
-                            </CardContent>
-                        </Card>
+                {/* Tabs */}
+                <Tabs defaultValue="overview">
+                    <TabsList className="mb-6">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="history" className="flex items-center gap-1.5">
+                            <History className="w-4 h-4" />
+                            Service History
+                            {historyTimeline.length > 0 && (
+                                <Badge className="ml-1 bg-emerald-100 text-emerald-700 border-0 text-xs">{historyTimeline.length}</Badge>
+                            )}
+                        </TabsTrigger>
+                        <TabsTrigger value="documents">Documents</TabsTrigger>
+                    </TabsList>
 
-                        {/* Maintenance Schedule */}
-                        <Card className="border-0 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between">
-                                    <span className="flex items-center gap-2">
-                                        <Wrench className="w-5 h-5 text-blue-600" />
-                                        Maintenance Schedule
-                                    </span>
-                                    <Button 
-                                        size="sm" 
-                                        onClick={() => {
-                                            setEditingMaintenance(null);
-                                            setMaintenanceModalOpen(true);
-                                        }}
-                                        className="bg-blue-600 hover:bg-blue-700"
-                                    >
-                                        <Plus className="w-4 h-4 mr-1" />
-                                        Schedule
-                                    </Button>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                {maintenance.filter(m => m.status !== "completed").length === 0 ? (
-                                    <p className="text-slate-500 text-center py-4">No maintenance scheduled</p>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {maintenance
-                                            .filter(m => m.status !== "completed")
-                                            .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date))
-                                            .map(item => (
-                                                <MaintenanceCard
-                                                    key={item.id}
-                                                    maintenance={item}
-                                                    onEdit={(m) => {
-                                                        setEditingMaintenance(m);
-                                                        setMaintenanceModalOpen(true);
-                                                    }}
-                                                    onComplete={completeMaintenance}
-                                                />
-                                            ))}
-                                    </div>
+                    {/* ── OVERVIEW TAB ── */}
+                    <TabsContent value="overview">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div className="lg:col-span-2 space-y-6">
+                                {/* Important Dates */}
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center gap-2">
+                                            <Calendar className="w-5 h-5 text-slate-600" />Important Dates
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        {getExpiryBadge("Insurance Expiry", vehicle.insurance_expiry_date, Shield)}
+                                        {getExpiryBadge("Road Tax Expiry", vehicle.road_tax_expiry_date, FileCheck)}
+                                        {getExpiryBadge("MOT Due", vehicle.mot_due_date, FileCheck)}
+                                        {getExpiryBadge("Council Test", vehicle.council_test_date, Building2)}
+                                        {getExpiryBadge("Plate Expiry", vehicle.plate_expiry_date, CreditCard)}
+                                    </CardContent>
+                                </Card>
+
+                                {/* Maintenance Schedule */}
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center justify-between">
+                                            <span className="flex items-center gap-2">
+                                                <Wrench className="w-5 h-5 text-blue-600" />Maintenance Schedule
+                                            </span>
+                                            <Button size="sm" onClick={() => { setEditingMaintenance(null); setMaintenanceModalOpen(true); }} className="bg-blue-600 hover:bg-blue-700">
+                                                <Plus className="w-4 h-4 mr-1" />Schedule
+                                            </Button>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {maintenance.filter(m => m.status !== "completed").length === 0 ? (
+                                            <p className="text-slate-500 text-center py-4">No maintenance scheduled</p>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {maintenance
+                                                    .filter(m => m.status !== "completed")
+                                                    .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date))
+                                                    .map(item => (
+                                                        <MaintenanceCard
+                                                            key={item.id}
+                                                            maintenance={item}
+                                                            onEdit={(m) => { setEditingMaintenance(m); setMaintenanceModalOpen(true); }}
+                                                            onComplete={completeMaintenance}
+                                                        />
+                                                    ))}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+
+                                {/* Damage Reports (open/in-progress only) */}
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center justify-between">
+                                            <span className="flex items-center gap-2">
+                                                <AlertTriangle className="w-5 h-5 text-amber-500" />Damage Reports
+                                            </span>
+                                            <Link to={createPageUrl("DamageReports")}>
+                                                <Button size="sm" variant="outline">View All</Button>
+                                            </Link>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {damageReports.filter(r => r.repair_status !== "repaired").length === 0 ? (
+                                            <p className="text-slate-500 text-center py-4">No open damage reports</p>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {damageReports.filter(r => r.repair_status !== "repaired").slice(0, 5).map(report => (
+                                                    <div key={report.id} className="p-3 bg-slate-50 rounded-lg">
+                                                        <div className="flex items-center justify-between mb-1">
+                                                            <Badge className={cn("text-xs",
+                                                                report.repair_status === "in_progress" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"
+                                                            )}>
+                                                                {report.repair_status?.replace('_', ' ')}
+                                                            </Badge>
+                                                            <span className="text-xs text-slate-500">{format(new Date(report.incident_date), "dd MMM yyyy")}</span>
+                                                        </div>
+                                                        <p className="text-sm text-slate-700 line-clamp-2">{report.description}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            {/* Sidebar */}
+                            <div className="space-y-6">
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="flex items-center gap-2">
+                                            <UserCircle className="w-5 h-5 text-blue-600" />Current Driver
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {currentAssignment ? (
+                                            <div className="space-y-4">
+                                                <div className="p-4 bg-blue-50 rounded-xl">
+                                                    <p className="font-bold text-lg text-slate-900">{getDriver(currentAssignment.driver_id)?.full_name || "Unknown"}</p>
+                                                    <p className="text-sm text-slate-500 mt-1">Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}</p>
+                                                </div>
+                                                <Button variant="outline" className="w-full" onClick={() => endAssignmentMutation.mutate(currentAssignment.id)}>
+                                                    End Assignment
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-4">
+                                                <p className="text-slate-500 mb-4">No driver assigned</p>
+                                                <Button onClick={() => setAssignModalOpen(true)}>
+                                                    <UserPlus className="w-4 h-4 mr-2" />Assign Driver
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+
+                                {pastAssignments.length > 0 && (
+                                    <Card className="border-0 shadow-sm">
+                                        <CardHeader>
+                                            <CardTitle className="flex items-center gap-2">
+                                                <Clock className="w-5 h-5 text-slate-600" />Driver History
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <div className="space-y-3">
+                                                {pastAssignments.map(assignment => (
+                                                    <div key={assignment.id} className="p-3 bg-slate-50 rounded-lg">
+                                                        <p className="font-medium text-slate-900">{getDriver(assignment.driver_id)?.full_name || "Unknown"}</p>
+                                                        <p className="text-xs text-slate-500 mt-1">
+                                                            {format(new Date(assignment.start_date), "dd MMM yyyy")} —
+                                                            {assignment.end_date ? format(new Date(assignment.end_date), " dd MMM yyyy") : " Present"}
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
                                 )}
-                            </CardContent>
-                        </Card>
 
-                        {/* Service History */}
-                        <ServiceHistorySection maintenance={maintenance} />
+                                {vehicle.notes && (
+                                    <Card className="border-0 shadow-sm">
+                                        <CardHeader><CardTitle>Notes</CardTitle></CardHeader>
+                                        <CardContent><p className="text-slate-600">{vehicle.notes}</p></CardContent>
+                                    </Card>
+                                )}
+                            </div>
+                        </div>
+                    </TabsContent>
 
-                        {/* Documents */}
+                    {/* ── HISTORY TAB ── */}
+                    <TabsContent value="history">
+                        {/* Summary stats */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                            <Card className="border-0 shadow-sm p-4 text-center">
+                                <p className="text-2xl font-bold text-slate-900">{completedServices.length}</p>
+                                <p className="text-xs text-slate-500 mt-1">Services Done</p>
+                            </Card>
+                            <Card className="border-0 shadow-sm p-4 text-center">
+                                <p className="text-2xl font-bold text-slate-900">{repairedDamage.length}</p>
+                                <p className="text-xs text-slate-500 mt-1">Repairs Done</p>
+                            </Card>
+                            <Card className="border-0 shadow-sm p-4 text-center">
+                                <p className="text-2xl font-bold text-emerald-600">£{totalServiceCost.toFixed(0)}</p>
+                                <p className="text-xs text-slate-500 mt-1">Service Costs</p>
+                            </Card>
+                            <Card className="border-0 shadow-sm p-4 text-center">
+                                <p className="text-2xl font-bold text-amber-600">£{totalRepairCost.toFixed(0)}</p>
+                                <p className="text-xs text-slate-500 mt-1">Repair Costs</p>
+                            </Card>
+                        </div>
+
+                        {historyTimeline.length === 0 ? (
+                            <Card className="border-0 shadow-sm p-12 text-center">
+                                <History className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                                <h3 className="text-lg font-semibold text-slate-900 mb-2">No History Yet</h3>
+                                <p className="text-slate-500">Completed services and repaired damage will appear here.</p>
+                            </Card>
+                        ) : (
+                            <Card className="border-0 shadow-sm overflow-hidden">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <History className="w-5 h-5 text-emerald-600" />
+                                        Full Service & Repair History
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-0">
+                                    <div className="divide-y divide-slate-100">
+                                        {historyTimeline.map(item => (
+                                            <div key={`${item.type}-${item.id}`} className="px-6 py-4 hover:bg-slate-50 transition-colors">
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div className="flex items-start gap-3">
+                                                        <div className={cn("p-2 rounded-lg mt-0.5 flex-shrink-0",
+                                                            item.type === "service" ? "bg-emerald-100" : "bg-amber-100"
+                                                        )}>
+                                                            {item.type === "service"
+                                                                ? <Wrench className="w-4 h-4 text-emerald-600" />
+                                                                : <AlertTriangle className="w-4 h-4 text-amber-600" />
+                                                            }
+                                                        </div>
+                                                        <div>
+                                                            <div className="flex items-center gap-2 mb-0.5">
+                                                                <p className="font-semibold text-slate-900">{item.title}</p>
+                                                                <Badge className={cn("text-xs border-0",
+                                                                    item.type === "service" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                                                                )}>
+                                                                    {item.type === "service" ? "Service" : "Repair"}
+                                                                </Badge>
+                                                            </div>
+                                                            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-slate-500">
+                                                                <span className="flex items-center gap-1">
+                                                                    <Calendar className="w-3 h-3" />
+                                                                    {format(new Date(item.date), "dd MMM yyyy")}
+                                                                </span>
+                                                                {item.detail && (
+                                                                    <span className="flex items-center gap-1">
+                                                                        <MapPin className="w-3 h-3" />{item.detail}
+                                                                    </span>
+                                                                )}
+                                                                {item.mileage && (
+                                                                    <span>{item.mileage.toLocaleString()} mi</span>
+                                                                )}
+                                                            </div>
+                                                            {item.notes && (
+                                                                <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.notes}</p>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {item.cost > 0 && (
+                                                        <div className="flex-shrink-0 text-right">
+                                                            <span className="flex items-center gap-1 font-semibold text-slate-900 text-sm">
+                                                                <DollarSign className="w-3 h-3" />£{item.cost.toFixed(2)}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </TabsContent>
+
+                    {/* ── DOCUMENTS TAB ── */}
+                    <TabsContent value="documents">
                         <Card className="border-0 shadow-sm">
                             <CardHeader>
                                 <CardTitle className="flex items-center justify-between">
                                     <span className="flex items-center gap-2">
-                                        <FileCheck className="w-5 h-5 text-slate-600" />
-                                        Documents
+                                        <FileCheck className="w-5 h-5 text-slate-600" />Documents
                                     </span>
-                                    <Button 
-                                        size="sm" 
-                                        onClick={() => setDocumentUploadOpen(true)}
-                                        className="bg-slate-900 hover:bg-slate-800"
-                                    >
-                                        <Upload className="w-4 h-4 mr-1" />
-                                        Upload
+                                    <Button size="sm" onClick={() => setDocumentUploadOpen(true)} className="bg-slate-900 hover:bg-slate-800">
+                                        <Upload className="w-4 h-4 mr-1" />Upload
                                     </Button>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {documents.length === 0 ? (
-                                    <p className="text-slate-500 text-center py-4">No documents uploaded</p>
+                                    <p className="text-slate-500 text-center py-8">No documents uploaded</p>
                                 ) : (
                                     <div className="space-y-3">
                                         {documents
@@ -404,9 +590,7 @@ export default function VehicleDetailsPage() {
                                                     key={doc.id}
                                                     document={doc}
                                                     onDelete={(d) => {
-                                                        if (confirm("Delete this document?")) {
-                                                            deleteDocumentMutation.mutate(d.id);
-                                                        }
+                                                        if (confirm("Delete this document?")) deleteDocumentMutation.mutate(d.id);
                                                     }}
                                                 />
                                             ))}
@@ -414,129 +598,8 @@ export default function VehicleDetailsPage() {
                                 )}
                             </CardContent>
                         </Card>
-
-                        {/* Damage Reports */}
-                        <Card className="border-0 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center justify-between">
-                                    <span className="flex items-center gap-2">
-                                        <AlertTriangle className="w-5 h-5 text-amber-500" />
-                                        Damage Reports
-                                    </span>
-                                    <Link to={createPageUrl("DamageReports")}>
-                                        <Button size="sm" variant="outline">View All</Button>
-                                    </Link>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                {damageReports.length === 0 ? (
-                                    <p className="text-slate-500 text-center py-4">No damage reports</p>
-                                ) : (
-                                    <div className="space-y-3">
-                                        {damageReports.slice(0, 5).map(report => (
-                                            <div key={report.id} className="p-3 bg-slate-50 rounded-lg">
-                                                <div className="flex items-center justify-between mb-1">
-                                                    <Badge className={cn(
-                                                        "text-xs",
-                                                        report.repair_status === "repaired" ? "bg-emerald-100 text-emerald-700" :
-                                                        report.repair_status === "in_progress" ? "bg-blue-100 text-blue-700" :
-                                                        "bg-amber-100 text-amber-700"
-                                                    )}>
-                                                        {report.repair_status?.replace('_', ' ')}
-                                                    </Badge>
-                                                    <span className="text-xs text-slate-500">
-                                                        {format(new Date(report.incident_date), "dd MMM yyyy")}
-                                                    </span>
-                                                </div>
-                                                <p className="text-sm text-slate-700 line-clamp-2">{report.description}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Driver Assignment */}
-                    <div className="space-y-6">
-                        <Card className="border-0 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <UserCircle className="w-5 h-5 text-blue-600" />
-                                    Current Driver
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                {currentAssignment ? (
-                                    <div className="space-y-4">
-                                        <div className="p-4 bg-blue-50 rounded-xl">
-                                            <p className="font-bold text-lg text-slate-900">
-                                                {getDriver(currentAssignment.driver_id)?.full_name || "Unknown"}
-                                            </p>
-                                            <p className="text-sm text-slate-500 mt-1">
-                                                Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}
-                                            </p>
-                                        </div>
-                                        <Button 
-                                            variant="outline" 
-                                            className="w-full"
-                                            onClick={() => endAssignmentMutation.mutate(currentAssignment.id)}
-                                        >
-                                            End Assignment
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <div className="text-center py-4">
-                                        <p className="text-slate-500 mb-4">No driver assigned</p>
-                                        <Button onClick={() => setAssignModalOpen(true)}>
-                                            <UserPlus className="w-4 h-4 mr-2" />
-                                            Assign Driver
-                                        </Button>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Driver History */}
-                        {pastAssignments.length > 0 && (
-                            <Card className="border-0 shadow-sm">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Clock className="w-5 h-5 text-slate-600" />
-                                        Driver History
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-3">
-                                        {pastAssignments.map(assignment => (
-                                            <div key={assignment.id} className="p-3 bg-slate-50 rounded-lg">
-                                                <p className="font-medium text-slate-900">
-                                                    {getDriver(assignment.driver_id)?.full_name || "Unknown"}
-                                                </p>
-                                                <p className="text-xs text-slate-500 mt-1">
-                                                    {format(new Date(assignment.start_date), "dd MMM yyyy")} - 
-                                                    {assignment.end_date ? format(new Date(assignment.end_date), " dd MMM yyyy") : " Present"}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                        {/* Notes */}
-                        {vehicle.notes && (
-                            <Card className="border-0 shadow-sm">
-                                <CardHeader>
-                                    <CardTitle>Notes</CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-slate-600">{vehicle.notes}</p>
-                                </CardContent>
-                            </Card>
-                        )}
-                    </div>
-                </div>
+                    </TabsContent>
+                </Tabs>
             </div>
 
             <AssignDriverModal
