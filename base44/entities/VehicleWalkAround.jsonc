@@ -127,6 +127,15 @@
         "pending_review"
       ],
       "default": "completed"
+    },
+    "last_edited_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the last edit made to this report"
+    },
+    "last_edited_by": {
+      "type": "string",
+      "description": "Name of the person who last edited this report"
     }
   },
   "required": [

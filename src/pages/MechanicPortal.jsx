@@ -7,16 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Wrench, Car, ClipboardList, LogOut, User, AlertTriangle,
-    CheckCircle, Clock, Camera, Eye
+    CheckCircle, Clock, Camera, Eye, Pencil
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { cn } from "@/lib/utils";
 import WalkAroundForm from "@/components/mechanic/WalkAroundForm";
+import EditInspectionModal from "@/components/mechanic/EditInspectionModal";
 
 export default function MechanicPortal() {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [selectedInspection, setSelectedInspection] = useState(null);
+    const [editingInspection, setEditingInspection] = useState(null);
 
     useEffect(() => {
         base44.auth.me().then(u => {
@@ -120,7 +122,12 @@ export default function MechanicPortal() {
         return (
             <div className="min-h-screen bg-slate-50 p-4">
                 <div className="max-w-2xl mx-auto">
-                    <Button variant="ghost" onClick={() => setSelectedInspection(null)} className="mb-4">← Back</Button>
+                    <div className="flex items-center justify-between mb-4">
+                        <Button variant="ghost" onClick={() => setSelectedInspection(null)}>← Back</Button>
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { setEditingInspection(selectedInspection); setSelectedInspection(null); }}>
+                            <Pencil className="w-3.5 h-3.5" />Edit Report
+                        </Button>
+                    </div>
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-slate-800 text-white rounded-t-xl">
                             <div className="flex items-center justify-between">
@@ -140,7 +147,13 @@ export default function MechanicPortal() {
                                 <div><p className="text-slate-500">Type</p><p className="font-medium capitalize">{selectedInspection.inspection_type?.replace("_", " ")}</p></div>
                                 <div><p className="text-slate-500">Overall Condition</p><p className={cn("font-bold capitalize", conditionColors[selectedInspection.overall_condition])}>{selectedInspection.overall_condition}</p></div>
                                 {selectedInspection.odometer && <div><p className="text-slate-500">Odometer</p><p className="font-medium">{selectedInspection.odometer.toLocaleString()} mi</p></div>}
-                                {selectedInspection.created_date && <div className="col-span-2"><p className="text-slate-500">Date</p><p className="font-medium">{format(new Date(selectedInspection.created_date), "dd MMM yyyy HH:mm")}</p></div>}
+                                {selectedInspection.created_date && <div className="col-span-2"><p className="text-slate-500">Submitted</p><p className="font-medium">{format(new Date(selectedInspection.created_date), "dd MMM yyyy HH:mm")}</p></div>}
+                            {selectedInspection.last_edited_at && (
+                                <div className="col-span-2 bg-blue-50 p-2 rounded-lg">
+                                    <p className="text-xs text-blue-500">Last Edited</p>
+                                    <p className="font-medium text-blue-800 text-sm">{format(new Date(selectedInspection.last_edited_at), "dd MMM yyyy HH:mm")} by {selectedInspection.last_edited_by}</p>
+                                </div>
+                            )}
                             </div>
 
                             {/* Tyres */}
@@ -269,6 +282,13 @@ export default function MechanicPortal() {
                     </TabsContent>
                 </Tabs>
             </div>
+
+            <EditInspectionModal
+                inspection={editingInspection}
+                open={!!editingInspection}
+                onClose={() => setEditingInspection(null)}
+                editorName={user?.full_name || user?.email || "Mechanic"}
+            />
         </div>
     );
 }

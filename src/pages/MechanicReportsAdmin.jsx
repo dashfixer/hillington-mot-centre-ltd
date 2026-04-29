@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import EditInspectionModal from "@/components/mechanic/EditInspectionModal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     ArrowLeft, Wrench, Search, Filter, CheckCircle, AlertTriangle,
-    Clock, Camera, ChevronDown, ChevronUp
+    Clock, Camera, ChevronDown, ChevronUp, Pencil
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -28,7 +29,7 @@ const conditionColors = {
 
 const tyreColor = { good: "text-green-600", wear: "text-amber-600", replace: "text-red-600" };
 
-function InspectionDetailModal({ inspection, vehicles, open, onClose }) {
+function InspectionDetailModal({ inspection, vehicles, open, onClose, onEdit }) {
     if (!inspection) return null;
     const vehicle = vehicles.find(v => v.id === inspection.vehicle_id);
     const cfg = statusConfig[inspection.status] || statusConfig.completed;
@@ -38,10 +39,15 @@ function InspectionDetailModal({ inspection, vehicles, open, onClose }) {
         <Dialog open={open} onOpenChange={onClose}>
             <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Wrench className="w-5 h-5 text-slate-600" />
-                        Inspection Report — {inspection.vehicle_registration}
-                    </DialogTitle>
+                    <div className="flex items-center justify-between">
+                        <DialogTitle className="flex items-center gap-2">
+                            <Wrench className="w-5 h-5 text-slate-600" />
+                            Inspection Report — {inspection.vehicle_registration}
+                        </DialogTitle>
+                        <Button size="sm" variant="outline" onClick={onEdit} className="gap-1.5">
+                            <Pencil className="w-3.5 h-3.5" />Edit
+                        </Button>
+                    </div>
                 </DialogHeader>
                 <div className="space-y-4 pt-1">
                     {/* Header info */}
@@ -87,9 +93,16 @@ function InspectionDetailModal({ inspection, vehicles, open, onClose }) {
                             </div>
                         )}
                         {inspection.created_date && (
-                            <div className="p-3 bg-slate-50 rounded-lg col-span-2">
-                                <p className="text-xs text-slate-500 mb-0.5">Date</p>
+                            <div className="p-3 bg-slate-50 rounded-lg">
+                                <p className="text-xs text-slate-500 mb-0.5">Submitted</p>
                                 <p className="font-medium">{format(new Date(inspection.created_date), "dd MMM yyyy HH:mm")}</p>
+                            </div>
+                        )}
+                        {inspection.last_edited_at && (
+                            <div className="p-3 bg-blue-50 rounded-lg">
+                                <p className="text-xs text-blue-500 mb-0.5">Last Edited</p>
+                                <p className="font-medium text-blue-800 text-sm">{format(new Date(inspection.last_edited_at), "dd MMM yyyy HH:mm")}</p>
+                                <p className="text-xs text-blue-600">by {inspection.last_edited_by}</p>
                             </div>
                         )}
                     </div>
@@ -157,6 +170,12 @@ export default function MechanicReportsAdmin() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [vehicleFilter, setVehicleFilter] = useState("all");
     const [selectedInspection, setSelectedInspection] = useState(null);
+    const [editingInspection, setEditingInspection] = useState(null);
+    const [user, setUser] = useState(null);
+
+    useState(() => {
+        base44.auth.me().then(u => setUser(u)).catch(() => {});
+    });
 
     const { data: inspections = [], isLoading } = useQuery({
         queryKey: ["walk-arounds-admin"],
@@ -332,6 +351,14 @@ export default function MechanicReportsAdmin() {
                 vehicles={vehicles}
                 open={!!selectedInspection}
                 onClose={() => setSelectedInspection(null)}
+                onEdit={() => { setEditingInspection(selectedInspection); setSelectedInspection(null); }}
+            />
+
+            <EditInspectionModal
+                inspection={editingInspection}
+                open={!!editingInspection}
+                onClose={() => setEditingInspection(null)}
+                editorName={user?.full_name || user?.email || "Admin"}
             />
         </div>
     );
