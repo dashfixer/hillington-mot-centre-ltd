@@ -167,7 +167,7 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
                         <h2 className="text-2xl font-bold text-slate-900 mb-2">Inspection Submitted</h2>
                         <p className="text-slate-500 mb-8">Walk-around inspection has been recorded successfully.</p>
                         <div className="flex gap-3 justify-center">
-                            <Button onClick={() => { setSubmitted(false); setForm(f => ({...f, vehicle_id: "", vehicle_registration: "", damage_notes: "", service_notes: "", photos: [], videos: [], odometer: ""})); }}>
+                            <Button onClick={() => { setSubmitted(false); setCurrentDriver(null); setForm({ vehicle_id: "", vehicle_registration: "", inspection_type: "general", overall_condition: "good", tyre_front_left: "good", tyre_front_right: "good", tyre_rear_left: "good", tyre_rear_right: "good", damage_notes: "", service_notes: "", odometer: "", photos: [], videos: [], issues_found: false, requires_action: false, status: "completed" }); }}>
                                 New Inspection
                             </Button>
                             {onComplete && <Button variant="outline" onClick={onComplete}>Done</Button>}
