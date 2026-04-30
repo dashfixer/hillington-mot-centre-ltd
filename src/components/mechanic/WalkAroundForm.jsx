@@ -80,8 +80,25 @@ export default function WalkAroundForm({ vehicles, mechanic, onComplete }) {
 
     const handleVehicleChange = async (vehicleId) => {
         const v = vehicles.find(v => v.id === vehicleId);
-        setForm(f => ({ ...f, vehicle_id: vehicleId, vehicle_registration: v?.registration_number || "" }));
-        // Look up current driver assignment for this vehicle
+        // Full reset of all inspection fields when switching vehicle
+        setForm({
+            vehicle_id: vehicleId,
+            vehicle_registration: v?.registration_number || "",
+            inspection_type: "general",
+            overall_condition: "good",
+            tyre_front_left: "good",
+            tyre_front_right: "good",
+            tyre_rear_left: "good",
+            tyre_rear_right: "good",
+            damage_notes: "",
+            service_notes: "",
+            odometer: "",
+            photos: [],
+            videos: [],
+            issues_found: false,
+            requires_action: false,
+            status: "completed"
+        });
         setCurrentDriver(null);
         try {
             const assignments = await base44.entities.DriverAssignment.filter({ vehicle_id: vehicleId, is_current: true });
