@@ -151,7 +151,7 @@ export default function StaffCalendar() {
             const typeHours = memberLeaves.filter(l => l.leave_type === t).reduce((s, l) => s + (l.hours || 0), 0);
             byType[t] = typeHours;
         });
-        const holidayDays = (byType.holiday || 0) / 8;
+        const holidayDays = totalDays; // all leave types count toward the allowance
         const remainingHolidays = Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
         return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays };
     }).filter(m => m.leaveCount > 0 || staff.length <= 20);
@@ -389,7 +389,7 @@ export default function StaffCalendar() {
                                                 </div>
                                                 <div className="text-right">
                                                     <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{member.holidayDays.toFixed(1)}</div>
-                                                    <div className="text-xs text-slate-400">of {HOLIDAY_ALLOWANCE} days</div>
+                                                    <div className="text-xs text-slate-400">of {HOLIDAY_ALLOWANCE} days used</div>
                                                 </div>
                                             </div>
                                         </CardHeader>
@@ -397,7 +397,7 @@ export default function StaffCalendar() {
                                             {/* Holiday allowance bar */}
                                             <div className="mb-3">
                                                 <div className="flex justify-between text-xs mb-1">
-                                                    <span className="text-slate-500">Holiday used</span>
+                                                    <span className="text-slate-500">Allowance used (all leave)</span>
                                                     <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
                                                         {isOver ? `${(member.holidayDays - HOLIDAY_ALLOWANCE).toFixed(1)}d over` : `${member.remainingHolidays.toFixed(1)}d remaining`}
                                                     </span>
@@ -444,7 +444,7 @@ export default function StaffCalendar() {
                                         <thead>
                                             <tr className="border-b border-slate-100">
                                                 <th className="text-left py-2 px-3 text-slate-500 font-medium">Staff Member</th>
-                                                <th className="text-center py-2 px-3 text-blue-600 font-medium">Holiday Used</th>
+                                                <th className="text-center py-2 px-3 text-blue-600 font-medium">Days Used</th>
                                                 <th className="text-center py-2 px-3 text-green-600 font-medium">Remaining</th>
                                                 <th className="text-center py-2 px-3 text-red-600 font-medium">Sick</th>
                                                 <th className="text-center py-2 px-3 text-amber-600 font-medium">Appt.</th>
