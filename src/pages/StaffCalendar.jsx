@@ -137,6 +137,22 @@ export default function StaffCalendar() {
 
     const HOLIDAY_ALLOWANCE = 28;
 
+    // Format hours as "Xd Yh" e.g. 70h → "8d 6h"
+    const formatDaysHours = (hours) => {
+        const days = Math.floor(hours / 8);
+        const remainingHours = hours % 8;
+        if (days === 0) return `${remainingHours}h`;
+        if (remainingHours === 0) return `${days}d`;
+        return `${days}d ${remainingHours}h`;
+    };
+
+    // Format remaining allowance hours as "Xd Yh"
+    const formatRemaining = (totalUsedHours) => {
+        const allowanceHours = HOLIDAY_ALLOWANCE * 8;
+        const remainingHours = Math.max(0, allowanceHours - totalUsedHours);
+        return formatDaysHours(remainingHours);
+    };
+
     // Tally calculations — filtered by selected year
     const tallyByUser = staff.map(member => {
         const isDriver = member.role === 'driver';
@@ -392,7 +408,7 @@ export default function StaffCalendar() {
                                                     )}
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{member.totalDays.toFixed(1)}</div>
+                                                    <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{formatDaysHours(member.totalHours)}</div>
                                                     <div className="text-xs text-slate-400">{member.isDriver ? "days off" : `of ${HOLIDAY_ALLOWANCE} days used`}</div>
                                                 </div>
                                             </div>
@@ -404,7 +420,7 @@ export default function StaffCalendar() {
                                                     <div className="flex justify-between text-xs mb-1">
                                                         <span className="text-slate-500">Allowance used (all leave)</span>
                                                         <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                            {isOver ? `${(member.holidayDays - HOLIDAY_ALLOWANCE).toFixed(1)}d over` : `${member.remainingHolidays.toFixed(1)}d remaining`}
+                                                            {isOver ? `${formatDaysHours(member.totalHours - HOLIDAY_ALLOWANCE * 8)} over` : `${formatRemaining(member.totalHours)} remaining`}
                                                         </span>
                                                     </div>
                                                     <div className="w-full bg-slate-100 rounded-full h-2.5">
@@ -423,7 +439,7 @@ export default function StaffCalendar() {
                                                     return (
                                                         <div key={key} className="flex items-center justify-between">
                                                             <span className={cn("text-xs px-2 py-0.5 rounded-full border", cfg.color)}>{cfg.label}</span>
-                                                            <span className="text-xs font-medium text-slate-600">{h}h ({(h / 8).toFixed(1)}d)</span>
+                                                            <span className="text-xs font-medium text-slate-600">{formatDaysHours(h)}</span>
                                                         </div>
                                                     );
                                                 })}
@@ -465,14 +481,14 @@ export default function StaffCalendar() {
                                                         {member.full_name}
                                                         {member.isDriver && <span className="ml-1.5 text-xs text-slate-400">(driver)</span>}
                                                     </td>
-                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{member.totalDays.toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{formatDaysHours(member.totalHours)}</td>
                                                     <td className={cn("py-2 px-3 text-center font-semibold", member.isDriver ? "text-slate-400" : member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                        {member.isDriver ? "—" : `${member.remainingHolidays.toFixed(1)}d`}
+                                                        {member.isDriver ? "—" : formatRemaining(member.totalHours)}
                                                     </td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.sick || 0) / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.appointment || 0) / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.other || 0) / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-right font-bold text-slate-900">{member.totalDays.toFixed(1)}</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.sick || 0)}</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.appointment || 0)}</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.other || 0)}</td>
+                                                    <td className="py-2 px-3 text-right font-bold text-slate-900">{formatDaysHours(member.totalHours)}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
