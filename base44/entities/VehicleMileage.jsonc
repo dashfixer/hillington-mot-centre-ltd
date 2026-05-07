@@ -1,0 +1,36 @@
+{
+  "name": "VehicleMileage",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration for quick reference"
+    },
+    "mileage": {
+      "type": "number",
+      "description": "Current mileage reading"
+    },
+    "recorded_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date mileage was recorded"
+    },
+    "recorded_by": {
+      "type": "string",
+      "description": "Who recorded this mileage"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "mileage",
+    "recorded_date"
+  ]
+}

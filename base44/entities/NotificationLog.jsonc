@@ -1,0 +1,73 @@
+{
+  "name": "NotificationLog",
+  "type": "object",
+  "properties": {
+    "notification_type": {
+      "type": "string",
+      "enum": [
+        "insurance_expiry",
+        "road_tax_expiry",
+        "mot_expiry",
+        "council_test_expiry",
+        "driver_licence_expiry",
+        "taxi_badge_expiry",
+        "damage_report",
+        "daily_summary"
+      ],
+      "description": "Type of notification"
+    },
+    "recipient": {
+      "type": "string",
+      "description": "Email or phone number of recipient"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms"
+      ],
+      "description": "Method used to send notification"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Notification subject/title"
+    },
+    "message": {
+      "type": "string",
+      "description": "Notification message content"
+    },
+    "related_entity_id": {
+      "type": "string",
+      "description": "ID of related vehicle/driver/report"
+    },
+    "related_entity_type": {
+      "type": "string",
+      "description": "Type of related entity"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed",
+        "pending"
+      ],
+      "default": "pending",
+      "description": "Status of notification"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Error message if failed"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the notification was sent"
+    }
+  },
+  "required": [
+    "notification_type",
+    "recipient",
+    "method",
+    "message"
+  ]
+}

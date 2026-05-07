@@ -1,0 +1,52 @@
+{
+  "name": "RentalPayment",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "week_starting": {
+      "type": "string",
+      "format": "date",
+      "description": "Monday of the rental week"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Weekly rental amount"
+    },
+    "is_paid": {
+      "type": "boolean",
+      "default": false,
+      "description": "Payment status"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date payment was received"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "bank_transfer",
+        "card",
+        "other"
+      ],
+      "description": "How payment was made"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "driver_id",
+    "week_starting",
+    "amount"
+  ]
+}

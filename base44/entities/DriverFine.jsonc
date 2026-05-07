@@ -1,0 +1,75 @@
+{
+  "name": "DriverFine",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "fine_type": {
+      "type": "string",
+      "enum": [
+        "parking",
+        "speeding",
+        "bus_lane",
+        "insurance_excess",
+        "other"
+      ],
+      "description": "Type of fine or charge"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of the fine"
+    },
+    "incident_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the incident"
+    },
+    "total_amount": {
+      "type": "number",
+      "description": "Total amount of the fine"
+    },
+    "amount_paid": {
+      "type": "number",
+      "default": 0,
+      "description": "Amount paid so far"
+    },
+    "amount_outstanding": {
+      "type": "number",
+      "description": "Amount still owed (calculated)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "outstanding",
+        "partially_paid",
+        "paid"
+      ],
+      "default": "outstanding",
+      "description": "Payment status"
+    },
+    "reference_number": {
+      "type": "string",
+      "description": "Fine reference number"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle involved if applicable"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "driver_id",
+    "fine_type",
+    "total_amount",
+    "incident_date"
+  ]
+}

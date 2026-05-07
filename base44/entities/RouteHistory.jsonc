@@ -1,0 +1,78 @@
+{
+  "name": "RouteHistory",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "origin": {
+      "type": "string",
+      "description": "Starting location"
+    },
+    "destination": {
+      "type": "string",
+      "description": "Destination location"
+    },
+    "route_taken": {
+      "type": "string",
+      "description": "Actual route description"
+    },
+    "distance_miles": {
+      "type": "number",
+      "description": "Distance in miles"
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Duration in minutes"
+    },
+    "fuel_cost": {
+      "type": "number",
+      "description": "Estimated or actual fuel cost"
+    },
+    "traffic_conditions": {
+      "type": "string",
+      "enum": [
+        "light",
+        "moderate",
+        "heavy"
+      ],
+      "description": "Traffic conditions"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the trip"
+    },
+    "time_of_day": {
+      "type": "string",
+      "description": "Time the trip started"
+    },
+    "is_recurring": {
+      "type": "boolean",
+      "default": false,
+      "description": "If this is a recurring route"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "origin",
+    "destination",
+    "date"
+  ]
+}

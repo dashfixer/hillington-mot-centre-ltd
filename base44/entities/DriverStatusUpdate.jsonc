@@ -1,0 +1,52 @@
+{
+  "name": "DriverStatusUpdate",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "en_route",
+        "arrived",
+        "on_job",
+        "break",
+        "completed",
+        "offline"
+      ],
+      "description": "Current driver status"
+    },
+    "location": {
+      "type": "string",
+      "description": "Current location or destination"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the status was updated"
+    }
+  },
+  "required": [
+    "driver_id",
+    "status"
+  ]
+}

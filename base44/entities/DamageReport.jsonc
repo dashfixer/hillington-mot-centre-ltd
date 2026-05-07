@@ -1,0 +1,71 @@
+{
+  "name": "DamageReport",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration for quick reference"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name at time of report"
+    },
+    "report_type": {
+      "type": "string",
+      "enum": [
+        "damage",
+        "accident",
+        "servicing"
+      ],
+      "description": "Type of report"
+    },
+    "incident_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of damage/accident"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed description of damage"
+    },
+    "location_on_vehicle": {
+      "type": "string",
+      "description": "Where on the vehicle is the damage"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photos of damage"
+    },
+    "repair_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "repaired"
+      ],
+      "default": "pending"
+    },
+    "repair_cost": {
+      "type": "number"
+    },
+    "repair_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "incident_date",
+    "description"
+  ]
+}

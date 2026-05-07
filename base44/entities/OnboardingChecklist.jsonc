@@ -1,0 +1,85 @@
+{
+  "name": "OnboardingChecklist",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "driver_email": {
+      "type": "string",
+      "description": "Driver email"
+    },
+    "unique_driver_id": {
+      "type": "string",
+      "description": "Auto-generated unique driver ID"
+    },
+    "onboarding_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "completed"
+      ],
+      "default": "not_started",
+      "description": "Overall onboarding status"
+    },
+    "started_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date onboarding started"
+    },
+    "completed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date onboarding completed"
+    },
+    "welcome_email_sent": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether welcome email was sent"
+    },
+    "documents_uploaded": {
+      "type": "boolean",
+      "default": false,
+      "description": "Required documents uploaded"
+    },
+    "company_policies_reviewed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Company policies reviewed"
+    },
+    "system_access_granted": {
+      "type": "boolean",
+      "default": false,
+      "description": "System access granted"
+    },
+    "first_vehicle_assigned": {
+      "type": "boolean",
+      "default": false,
+      "description": "First vehicle assigned"
+    },
+    "excess_sheet_signed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Excess sheet signed by driver"
+    },
+    "hr_notified": {
+      "type": "boolean",
+      "default": false,
+      "description": "HR/Management notified of completion"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "driver_id",
+    "driver_name"
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "name": "TripInspection",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "inspection_type": {
+      "type": "string",
+      "enum": [
+        "pre_trip",
+        "post_trip"
+      ],
+      "description": "Type of inspection"
+    },
+    "inspection_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date and time of inspection"
+    },
+    "mileage": {
+      "type": "number",
+      "description": "Vehicle mileage at inspection"
+    },
+    "exterior_condition": {
+      "type": "string",
+      "enum": [
+        "good",
+        "minor_issues",
+        "major_issues"
+      ],
+      "default": "good",
+      "description": "Exterior condition"
+    },
+    "interior_condition": {
+      "type": "string",
+      "enum": [
+        "good",
+        "minor_issues",
+        "major_issues"
+      ],
+      "default": "good",
+      "description": "Interior condition"
+    },
+    "tire_condition": {
+      "type": "string",
+      "enum": [
+        "good",
+        "minor_issues",
+        "major_issues"
+      ],
+      "default": "good",
+      "description": "Tire condition"
+    },
+    "lights_working": {
+      "type": "boolean",
+      "default": true,
+      "description": "All lights working"
+    },
+    "brakes_working": {
+      "type": "boolean",
+      "default": true,
+      "description": "Brakes working properly"
+    },
+    "fluid_levels_ok": {
+      "type": "boolean",
+      "default": true,
+      "description": "Fluid levels adequate"
+    },
+    "cleanliness": {
+      "type": "string",
+      "enum": [
+        "excellent",
+        "good",
+        "needs_cleaning"
+      ],
+      "default": "good",
+      "description": "Vehicle cleanliness"
+    },
+    "issues_found": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of issues found"
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Photos of vehicle/issues"
+    },
+    "videos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Videos of issues"
+    },
+    "location": {
+      "type": "string",
+      "description": "Location where inspection was done"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "signature": {
+      "type": "string",
+      "description": "Digital signature or confirmation"
+    }
+  },
+  "required": [
+    "driver_id",
+    "vehicle_id",
+    "inspection_type",
+    "inspection_date"
+  ]
+}

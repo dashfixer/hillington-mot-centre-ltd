@@ -1,0 +1,115 @@
+{
+  "name": "NotificationSettings",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "User email for identification"
+    },
+    "phone_number": {
+      "type": "string",
+      "description": "Phone number for SMS notifications"
+    },
+    "notification_method": {
+      "type": "string",
+      "enum": [
+        "email",
+        "sms",
+        "both"
+      ],
+      "default": "email",
+      "description": "Preferred notification method"
+    },
+    "insurance_expiry_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for insurance expiring"
+    },
+    "insurance_alert_days": {
+      "type": "number",
+      "default": 30,
+      "description": "Days before insurance expiry to alert"
+    },
+    "road_tax_expiry_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for road tax expiring"
+    },
+    "road_tax_alert_days": {
+      "type": "number",
+      "default": 30,
+      "description": "Days before road tax expiry to alert"
+    },
+    "mot_expiry_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for MOT expiring"
+    },
+    "mot_alert_days": {
+      "type": "number",
+      "default": 14,
+      "description": "Days before MOT expiry to alert"
+    },
+    "council_test_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for council test expiring"
+    },
+    "council_test_alert_days": {
+      "type": "number",
+      "default": 14,
+      "description": "Days before council test to alert"
+    },
+    "driver_licence_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for driver licence expiring"
+    },
+    "driver_licence_alert_days": {
+      "type": "number",
+      "default": 60,
+      "description": "Days before driver licence expiry to alert"
+    },
+    "taxi_badge_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for taxi badge expiring"
+    },
+    "taxi_badge_alert_days": {
+      "type": "number",
+      "default": 30,
+      "description": "Days before taxi badge expiry to alert"
+    },
+    "damage_report_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert when new damage reports are submitted"
+    },
+    "maintenance_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for upcoming scheduled maintenance"
+    },
+    "maintenance_alert_days": {
+      "type": "number",
+      "default": 7,
+      "description": "Days before maintenance to alert"
+    },
+    "document_expiry_alert": {
+      "type": "boolean",
+      "default": true,
+      "description": "Alert for expiring uploaded documents"
+    },
+    "document_expiry_alert_days": {
+      "type": "number",
+      "default": 30,
+      "description": "Days before document expiry to alert"
+    },
+    "daily_summary": {
+      "type": "boolean",
+      "default": false,
+      "description": "Receive daily summary of fleet status"
+    }
+  },
+  "required": []
+}

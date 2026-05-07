@@ -1,0 +1,55 @@
+{
+  "name": "VehicleDocument",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration for quick reference"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "mot_certificate",
+        "insurance_policy",
+        "v5c_logbook",
+        "service_history",
+        "warranty",
+        "purchase_invoice",
+        "other"
+      ],
+      "description": "Type of document"
+    },
+    "document_name": {
+      "type": "string",
+      "description": "Name/title of the document"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded document"
+    },
+    "expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Expiry date if applicable"
+    },
+    "upload_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date document was uploaded"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "document_type",
+    "document_name",
+    "file_url"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "name": "DriverNotification",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_email": {
+      "type": "string",
+      "description": "Driver email for quick lookup"
+    },
+    "notification_type": {
+      "type": "string",
+      "enum": [
+        "job_assignment",
+        "route_change",
+        "company_update",
+        "maintenance_reminder",
+        "document_expiry",
+        "general"
+      ],
+      "description": "Type of notification"
+    },
+    "title": {
+      "type": "string",
+      "description": "Notification title"
+    },
+    "message": {
+      "type": "string",
+      "description": "Notification message content"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "default": "normal",
+      "description": "Notification priority"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether notification has been read"
+    },
+    "read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When notification was read"
+    },
+    "action_url": {
+      "type": "string",
+      "description": "Optional URL to navigate to"
+    },
+    "sent_by": {
+      "type": "string",
+      "description": "Who sent the notification"
+    }
+  },
+  "required": [
+    "driver_id",
+    "notification_type",
+    "title",
+    "message"
+  ]
+}

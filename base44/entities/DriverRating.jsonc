@@ -1,0 +1,44 @@
+{
+  "name": "DriverRating",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "rating": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Rating from 1 to 5 stars"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "vehicle_condition",
+        "punctuality",
+        "communication",
+        "professionalism",
+        "overall"
+      ],
+      "description": "Category of rating"
+    },
+    "feedback": {
+      "type": "string",
+      "description": "Detailed feedback comments"
+    },
+    "submitted_by": {
+      "type": "string",
+      "description": "Who submitted this rating"
+    }
+  },
+  "required": [
+    "driver_id",
+    "rating",
+    "category"
+  ]
+}

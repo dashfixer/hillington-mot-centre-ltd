@@ -43,6 +43,7 @@ export default function StaffCalendar() {
     const [showAddModal, setShowAddModal] = useState(false);
     const [activeTab, setActiveTab] = useState("calendar"); // "calendar" | "tally"
     const [filterUser, setFilterUser] = useState("all");
+    const [tallyYear, setTallyYear] = useState(new Date().getFullYear());
 
     const [form, setForm] = useState({
         user_id: "",
@@ -134,9 +135,15 @@ export default function StaffCalendar() {
 
     const getLeavesForDay = (day) => monthLeaves.filter(l => isSameDay(parseISO(l.date), day));
 
-    // Tally calculations
+    const HOLIDAY_ALLOWANCE = 28;
+
+    // Tally calculations — filtered by selected year
     const tallyByUser = staff.map(member => {
-        const memberLeaves = leaves.filter(l => l.user_id === member.id && l.status !== "rejected");
+        const memberLeaves = leaves.filter(l => {
+            if (l.user_id !== member.id || l.status === "rejected") return false;
+            const year = parseInt(l.date?.slice(0, 4));
+            return year === tallyYear;
+        });
         const totalHours = memberLeaves.reduce((sum, l) => sum + (l.hours || 0), 0);
         const totalDays = totalHours / 8;
         const byType = {};
@@ -144,7 +151,9 @@ export default function StaffCalendar() {
             const typeHours = memberLeaves.filter(l => l.leave_type === t).reduce((s, l) => s + (l.hours || 0), 0);
             byType[t] = typeHours;
         });
-        return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length };
+        const holidayDays = (byType.holiday || 0) / 8;
+        const remainingHolidays = Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
+        return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays };
     }).filter(m => m.leaveCount > 0 || staff.length <= 20);
 
     const selectedDayLeaves = selectedDay ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay)) : [];
@@ -353,52 +362,80 @@ export default function StaffCalendar() {
 
                 {activeTab === "tally" && (
                     <div className="space-y-4">
+                        {/* Year selector */}
+                        <div className="flex items-center gap-3">
+                            <button onClick={() => setTallyYear(y => y - 1)} className="p-1.5 rounded-lg hover:bg-slate-200 transition-colors bg-white border border-slate-200">
+                                <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <span className="text-lg font-bold text-slate-900 w-20 text-center">{tallyYear}</span>
+                            <button onClick={() => setTallyYear(y => y + 1)} className="p-1.5 rounded-lg hover:bg-slate-200 transition-colors bg-white border border-slate-200">
+                                <ChevronRight className="w-4 h-4" />
+                            </button>
+                            <span className="text-xs text-slate-400 ml-2">1 Jan {tallyYear} – 31 Dec {tallyYear} · Holiday allowance: {HOLIDAY_ALLOWANCE} days/year</span>
+                        </div>
+
+                        {/* Per-staff cards */}
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                            {tallyByUser.map(member => (
-                                <Card key={member.id} className="border-0 shadow-sm hover:shadow-md transition-all">
-                                    <CardHeader className="pb-2">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <CardTitle className="text-base">{member.full_name}</CardTitle>
-                                                <p className="text-xs text-slate-400">{member.email}</p>
+                            {tallyByUser.map(member => {
+                                const pct = Math.min(100, (member.holidayDays / HOLIDAY_ALLOWANCE) * 100);
+                                const isOver = member.holidayDays > HOLIDAY_ALLOWANCE;
+                                return (
+                                    <Card key={member.id} className="border-0 shadow-sm hover:shadow-md transition-all">
+                                        <CardHeader className="pb-2">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <CardTitle className="text-base">{member.full_name}</CardTitle>
+                                                    <p className="text-xs text-slate-400">{member.email}</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{member.holidayDays.toFixed(1)}</div>
+                                                    <div className="text-xs text-slate-400">of {HOLIDAY_ALLOWANCE} days</div>
+                                                </div>
                                             </div>
-                                            <div className="text-right">
-                                                <div className="text-2xl font-bold text-slate-900">{member.totalDays.toFixed(1)}</div>
-                                                <div className="text-xs text-slate-400">days off</div>
+                                        </CardHeader>
+                                        <CardContent>
+                                            {/* Holiday allowance bar */}
+                                            <div className="mb-3">
+                                                <div className="flex justify-between text-xs mb-1">
+                                                    <span className="text-slate-500">Holiday used</span>
+                                                    <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
+                                                        {isOver ? `${(member.holidayDays - HOLIDAY_ALLOWANCE).toFixed(1)}d over` : `${member.remainingHolidays.toFixed(1)}d remaining`}
+                                                    </span>
+                                                </div>
+                                                <div className="w-full bg-slate-100 rounded-full h-2.5">
+                                                    <div
+                                                        className={cn("h-2.5 rounded-full transition-all", isOver ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-green-500")}
+                                                        style={{ width: `${pct}%` }}
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        {/* Hours bar */}
-                                        <div className="mb-3">
-                                            <div className="flex justify-between text-xs text-slate-500 mb-1">
-                                                <span>{member.totalHours}h total</span>
-                                                <span>{member.leaveCount} entries</span>
+                                            {/* By type breakdown */}
+                                            <div className="space-y-1.5">
+                                                {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
+                                                    const h = member.byType[key] || 0;
+                                                    if (h === 0) return null;
+                                                    return (
+                                                        <div key={key} className="flex items-center justify-between">
+                                                            <span className={cn("text-xs px-2 py-0.5 rounded-full border", cfg.color)}>{cfg.label}</span>
+                                                            <span className="text-xs font-medium text-slate-600">{h}h ({(h / 8).toFixed(1)}d)</span>
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
-                                        </div>
-                                        {/* By type breakdown */}
-                                        <div className="space-y-1.5">
-                                            {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
-                                                const h = member.byType[key] || 0;
-                                                if (h === 0) return null;
-                                                return (
-                                                    <div key={key} className="flex items-center justify-between">
-                                                        <span className={cn("text-xs px-2 py-0.5 rounded-full border", cfg.color)}>{cfg.label}</span>
-                                                        <span className="text-xs font-medium text-slate-600">{h}h ({(h / 8).toFixed(1)}d)</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                            {tallyByUser.length === 0 && (
+                                <div className="col-span-3 text-center py-12 text-slate-400">No leave records for {tallyYear}</div>
+                            )}
                         </div>
 
                         {/* Summary table */}
                         <Card className="border-0 shadow-sm">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <TrendingDown className="w-4 h-4" /> All-Time Leave Summary
+                                    <TrendingDown className="w-4 h-4" /> {tallyYear} Leave Summary
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
@@ -407,21 +444,25 @@ export default function StaffCalendar() {
                                         <thead>
                                             <tr className="border-b border-slate-100">
                                                 <th className="text-left py-2 px-3 text-slate-500 font-medium">Staff Member</th>
-                                                <th className="text-center py-2 px-3 text-blue-600 font-medium">Holiday</th>
+                                                <th className="text-center py-2 px-3 text-blue-600 font-medium">Holiday Used</th>
+                                                <th className="text-center py-2 px-3 text-green-600 font-medium">Remaining</th>
                                                 <th className="text-center py-2 px-3 text-red-600 font-medium">Sick</th>
                                                 <th className="text-center py-2 px-3 text-amber-600 font-medium">Appt.</th>
                                                 <th className="text-center py-2 px-3 text-slate-600 font-medium">Other</th>
-                                                <th className="text-right py-2 px-3 text-slate-700 font-semibold">Total Days</th>
+                                                <th className="text-right py-2 px-3 text-slate-700 font-semibold">Total Days Off</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {tallyByUser.map((member, i) => (
                                                 <tr key={member.id} className={i % 2 === 0 ? "bg-slate-50/50" : ""}>
                                                     <td className="py-2 px-3 font-medium text-slate-900">{member.full_name}</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.holiday / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.sick / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.appointment / 8).toFixed(1)}d</td>
-                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.other / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{member.holidayDays.toFixed(1)}d</td>
+                                                    <td className={cn("py-2 px-3 text-center font-semibold", member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
+                                                        {member.remainingHolidays.toFixed(1)}d
+                                                    </td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.sick || 0) / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.appointment || 0) / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{((member.byType.other || 0) / 8).toFixed(1)}d</td>
                                                     <td className="py-2 px-3 text-right font-bold text-slate-900">{member.totalDays.toFixed(1)}</td>
                                                 </tr>
                                             ))}

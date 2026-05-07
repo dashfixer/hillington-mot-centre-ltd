@@ -1,0 +1,70 @@
+{
+  "name": "Driver",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Driver's full name"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contact phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email address"
+    },
+    "address": {
+      "type": "string",
+      "description": "Home address"
+    },
+    "national_insurance_number": {
+      "type": "string",
+      "description": "National Insurance (NI) number"
+    },
+    "drivers_licence_number": {
+      "type": "string",
+      "description": "Driving licence number"
+    },
+    "drivers_licence_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Driving licence expiry date"
+    },
+    "drivers_licence_image": {
+      "type": "string",
+      "description": "Photo/scan of driving licence"
+    },
+    "taxi_badge_number": {
+      "type": "string",
+      "description": "Taxi badge/PCO licence number"
+    },
+    "taxi_badge_expiry": {
+      "type": "string",
+      "format": "date",
+      "description": "Taxi badge expiry date"
+    },
+    "taxi_badge_image": {
+      "type": "string",
+      "description": "Photo/scan of taxi badge"
+    },
+    "bank_payment_reference": {
+      "type": "string",
+      "description": "Info line used for bank payments to identify this driver"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "full_name"
+  ]
+}

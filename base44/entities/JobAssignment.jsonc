@@ -1,0 +1,132 @@
+{
+  "name": "JobAssignment",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "job_type": {
+      "type": "string",
+      "enum": [
+        "pickup",
+        "delivery",
+        "transfer",
+        "maintenance",
+        "other"
+      ],
+      "description": "Type of job"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "default": "normal",
+      "description": "Job priority"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "assigned",
+        "accepted",
+        "en_route",
+        "in_progress",
+        "completed",
+        "cancelled"
+      ],
+      "default": "assigned",
+      "description": "Job status"
+    },
+    "pickup_location": {
+      "type": "string",
+      "description": "Pickup location"
+    },
+    "pickup_coordinates": {
+      "type": "string",
+      "description": "Pickup GPS coordinates"
+    },
+    "dropoff_location": {
+      "type": "string",
+      "description": "Drop-off location"
+    },
+    "dropoff_coordinates": {
+      "type": "string",
+      "description": "Drop-off GPS coordinates"
+    },
+    "scheduled_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Scheduled job time"
+    },
+    "accepted_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When driver accepted"
+    },
+    "started_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When job started"
+    },
+    "completed_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When job completed"
+    },
+    "estimated_duration": {
+      "type": "number",
+      "description": "Estimated duration in minutes"
+    },
+    "actual_duration": {
+      "type": "number",
+      "description": "Actual duration in minutes"
+    },
+    "route_details": {
+      "type": "string",
+      "description": "Route information or instructions"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Customer name"
+    },
+    "customer_phone": {
+      "type": "string",
+      "description": "Customer phone"
+    },
+    "special_instructions": {
+      "type": "string",
+      "description": "Special instructions"
+    },
+    "assigned_by": {
+      "type": "string",
+      "description": "Admin who assigned the job"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "driver_id",
+    "job_type",
+    "pickup_location",
+    "dropoff_location",
+    "scheduled_time"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "name": "DriverWaitingList",
+  "type": "object",
+  "properties": {
+    "driver_name": {
+      "type": "string",
+      "description": "Full name of the driver"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contact phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email address"
+    },
+    "enquiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of enquiry"
+    },
+    "driver_licence_number": {
+      "type": "string",
+      "description": "Driving licence number"
+    },
+    "taxi_badge_number": {
+      "type": "string",
+      "description": "Taxi badge number"
+    },
+    "preferred_vehicle_type": {
+      "type": "string",
+      "description": "Preferred vehicle type or model"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "waiting",
+        "contacted",
+        "assigned",
+        "cancelled"
+      ],
+      "default": "waiting",
+      "description": "Status in waiting list"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "assigned_vehicle_id": {
+      "type": "string",
+      "description": "Vehicle ID when assigned"
+    },
+    "assigned_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when vehicle was assigned"
+    }
+  },
+  "required": [
+    "driver_name",
+    "enquiry_date"
+  ]
+}

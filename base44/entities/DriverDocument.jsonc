@@ -1,0 +1,56 @@
+{
+  "name": "DriverDocument",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "driving_licence",
+        "taxi_badge",
+        "pco_licence",
+        "dbs_check",
+        "medical_certificate",
+        "passport",
+        "proof_of_address",
+        "other"
+      ],
+      "description": "Type of document"
+    },
+    "document_name": {
+      "type": "string",
+      "description": "Name/title of the document"
+    },
+    "file_url": {
+      "type": "string",
+      "description": "URL to the uploaded document"
+    },
+    "expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Expiry date if applicable"
+    },
+    "upload_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date document was uploaded"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "driver_id",
+    "document_type",
+    "document_name",
+    "file_url"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "name": "SupportMessage",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name"
+    },
+    "subject": {
+      "type": "string",
+      "description": "Message subject"
+    },
+    "message": {
+      "type": "string",
+      "description": "Message content"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "technical_issue",
+        "vehicle_issue",
+        "route_problem",
+        "payment_query",
+        "general_question",
+        "emergency"
+      ],
+      "description": "Message category"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "default": "normal",
+      "description": "Message priority"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "resolved",
+        "closed"
+      ],
+      "default": "open",
+      "description": "Message status"
+    },
+    "response": {
+      "type": "string",
+      "description": "Admin response"
+    },
+    "responded_by": {
+      "type": "string",
+      "description": "Who responded"
+    },
+    "responded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When response was sent"
+    }
+  },
+  "required": [
+    "driver_id",
+    "driver_name",
+    "subject",
+    "message",
+    "category"
+  ]
+}

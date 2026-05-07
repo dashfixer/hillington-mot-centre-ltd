@@ -1,0 +1,70 @@
+{
+  "name": "MaintenanceTemplate",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Template name"
+    },
+    "maintenance_type": {
+      "type": "string",
+      "enum": [
+        "oil_change",
+        "tire_rotation",
+        "brake_service",
+        "air_filter",
+        "transmission_service",
+        "coolant_flush",
+        "spark_plugs",
+        "battery_replacement",
+        "alignment",
+        "general_inspection",
+        "other"
+      ],
+      "description": "Type of maintenance"
+    },
+    "custom_maintenance_type": {
+      "type": "string",
+      "description": "Custom maintenance type"
+    },
+    "interval_type": {
+      "type": "string",
+      "enum": [
+        "time",
+        "mileage",
+        "both"
+      ],
+      "description": "Type of recurrence interval"
+    },
+    "interval_days": {
+      "type": "number",
+      "description": "Days between maintenance (for time-based)"
+    },
+    "interval_miles": {
+      "type": "number",
+      "description": "Miles between maintenance (for mileage-based)"
+    },
+    "estimated_cost": {
+      "type": "number",
+      "description": "Estimated cost"
+    },
+    "default_service_provider": {
+      "type": "string",
+      "description": "Default service provider"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description of maintenance task"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether template is active"
+    }
+  },
+  "required": [
+    "name",
+    "maintenance_type",
+    "interval_type"
+  ]
+}

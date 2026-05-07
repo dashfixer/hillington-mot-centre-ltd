@@ -1,0 +1,121 @@
+{
+  "name": "Vehicle",
+  "type": "object",
+  "properties": {
+    "registration_number": {
+      "type": "string",
+      "description": "Vehicle registration plate number"
+    },
+    "make": {
+      "type": "string",
+      "description": "Vehicle manufacturer"
+    },
+    "model": {
+      "type": "string",
+      "description": "Vehicle model"
+    },
+    "year": {
+      "type": "number",
+      "description": "Year of manufacture"
+    },
+    "color": {
+      "type": "string",
+      "description": "Vehicle color"
+    },
+    "council_plate_number": {
+      "type": "string",
+      "description": "Council plate number (max 4 digits)",
+      "maxLength": 4
+    },
+    "council_area": {
+      "type": "string",
+      "description": "Location/area of council plate (e.g., Glasgow, Renfrewshire)"
+    },
+    "base": {
+      "type": "string",
+      "description": "Base being worked out of (e.g., Uber, Bolt)"
+    },
+    "insurance_expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Insurance expiry date"
+    },
+    "road_tax_expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Road tax expiry date"
+    },
+    "mot_due_date": {
+      "type": "string",
+      "format": "date",
+      "description": "MOT due date"
+    },
+    "council_test_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Council test date"
+    },
+    "plate_expiry_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Plate expiry date"
+    },
+    "camera_fitted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a camera is fitted in the vehicle"
+    },
+    "tyre_front_left_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date front left tyre was changed"
+    },
+    "tyre_front_left_mileage": {
+      "type": "number",
+      "description": "Mileage when front left tyre was changed"
+    },
+    "tyre_front_right_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date front right tyre was changed"
+    },
+    "tyre_front_right_mileage": {
+      "type": "number",
+      "description": "Mileage when front right tyre was changed"
+    },
+    "tyre_rear_left_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date rear left tyre was changed"
+    },
+    "tyre_rear_left_mileage": {
+      "type": "number",
+      "description": "Mileage when rear left tyre was changed"
+    },
+    "tyre_rear_right_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date rear right tyre was changed"
+    },
+    "tyre_rear_right_mileage": {
+      "type": "number",
+      "description": "Mileage when rear right tyre was changed"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive",
+        "maintenance"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    }
+  },
+  "required": [
+    "registration_number"
+  ]
+}

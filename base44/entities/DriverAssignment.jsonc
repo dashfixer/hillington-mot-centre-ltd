@@ -1,0 +1,37 @@
+{
+  "name": "DriverAssignment",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date driver started on this vehicle"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date driver ended on this vehicle (empty if current)"
+    },
+    "is_current": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this is the current assignment"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "driver_id",
+    "start_date"
+  ]
+}

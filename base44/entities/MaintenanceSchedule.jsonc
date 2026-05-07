@@ -1,0 +1,94 @@
+{
+  "name": "MaintenanceSchedule",
+  "type": "object",
+  "properties": {
+    "vehicle_id": {
+      "type": "string",
+      "description": "Reference to the vehicle"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration for quick reference"
+    },
+    "maintenance_type": {
+      "type": "string",
+      "enum": [
+        "oil_change",
+        "tire_rotation",
+        "brake_service",
+        "air_filter",
+        "transmission_service",
+        "coolant_flush",
+        "spark_plugs",
+        "battery_replacement",
+        "alignment",
+        "general_inspection",
+        "other"
+      ],
+      "description": "Type of maintenance"
+    },
+    "custom_maintenance_type": {
+      "type": "string",
+      "description": "Custom maintenance type if 'other' is selected"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date maintenance is scheduled"
+    },
+    "completed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date maintenance was completed"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "completed",
+        "cancelled",
+        "overdue"
+      ],
+      "default": "scheduled",
+      "description": "Status of the maintenance"
+    },
+    "mileage": {
+      "type": "number",
+      "description": "Vehicle mileage at time of maintenance"
+    },
+    "cost": {
+      "type": "number",
+      "description": "Cost of maintenance"
+    },
+    "service_provider": {
+      "type": "string",
+      "description": "Name of service provider/garage"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "is_recurring": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this is a recurring maintenance task"
+    },
+    "recurrence_interval_days": {
+      "type": "number",
+      "description": "Days between recurring maintenance"
+    },
+    "recurrence_interval_miles": {
+      "type": "number",
+      "description": "Miles between recurring maintenance"
+    },
+    "template_id": {
+      "type": "string",
+      "description": "Reference to maintenance template if created from one"
+    }
+  },
+  "required": [
+    "vehicle_id",
+    "maintenance_type",
+    "scheduled_date"
+  ]
+}
