@@ -1,0 +1,60 @@
+{
+  "name": "StaffLeave",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID of the staff member"
+    },
+    "user_name": {
+      "type": "string",
+      "description": "Name of the staff member"
+    },
+    "user_email": {
+      "type": "string",
+      "description": "Email of the staff member"
+    },
+    "leave_type": {
+      "type": "string",
+      "enum": [
+        "holiday",
+        "sick",
+        "appointment",
+        "other"
+      ],
+      "description": "Type of leave"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of the leave"
+    },
+    "hours": {
+      "type": "number",
+      "description": "Number of hours off (1-8, where 8 = full day)",
+      "minimum": 0.5,
+      "maximum": 8
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "approved",
+      "description": "Approval status"
+    }
+  },
+  "required": [
+    "user_id",
+    "user_name",
+    "leave_type",
+    "date",
+    "hours"
+  ]
+}

@@ -8,6 +8,7 @@ import PageNotFound from './lib/PageNotFound';
 import MechanicPortal from './pages/MechanicPortal';
 import DamageReportsAdmin from './pages/DamageReportsAdmin';
 import MechanicReportsAdmin from './pages/MechanicReportsAdmin';
+import StaffCalendar from './pages/StaffCalendar';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
       <Route path="/MechanicPortal" element={<MechanicPortal />} />
       <Route path="/DamageReportsAdmin" element={<LayoutWrapper currentPageName="DamageReportsAdmin"><DamageReportsAdmin /></LayoutWrapper>} />
       <Route path="/MechanicReportsAdmin" element={<LayoutWrapper currentPageName="MechanicReportsAdmin"><MechanicReportsAdmin /></LayoutWrapper>} />
+      <Route path="/StaffCalendar" element={<LayoutWrapper currentPageName="StaffCalendar"><StaffCalendar /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

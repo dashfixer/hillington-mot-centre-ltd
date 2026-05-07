@@ -1,0 +1,531 @@
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+    ChevronLeft, ChevronRight, Plus, Calendar, Users,
+    Trash2, Clock, TrendingDown, X
+} from "lucide-react";
+import {
+    format, startOfMonth, endOfMonth, eachDayOfInterval,
+    getDay, addMonths, subMonths, isSameDay, isSameMonth,
+    isWeekend, parseISO
+} from "date-fns";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+const LEAVE_TYPES = {
+    holiday: { label: "Holiday", color: "bg-blue-100 text-blue-700 border-blue-200" },
+    sick: { label: "Sick Day", color: "bg-red-100 text-red-700 border-red-200" },
+    appointment: { label: "Appointment", color: "bg-amber-100 text-amber-700 border-amber-200" },
+    other: { label: "Other", color: "bg-slate-100 text-slate-700 border-slate-200" }
+};
+
+const STATUS_COLORS = {
+    approved: "bg-green-100 text-green-700",
+    pending: "bg-amber-100 text-amber-700",
+    rejected: "bg-red-100 text-red-700"
+};
+
+const HOURS_OPTIONS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8];
+
+export default function StaffCalendar() {
+    const queryClient = useQueryClient();
+    const [currentMonth, setCurrentMonth] = useState(new Date());
+    const [selectedDay, setSelectedDay] = useState(null);
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [activeTab, setActiveTab] = useState("calendar"); // "calendar" | "tally"
+    const [filterUser, setFilterUser] = useState("all");
+
+    const [form, setForm] = useState({
+        user_id: "",
+        user_name: "",
+        user_email: "",
+        leave_type: "holiday",
+        date: "",
+        hours: 8,
+        notes: "",
+        status: "approved"
+    });
+
+    // Fetch all staff (users)
+    const { data: staff = [] } = useQuery({
+        queryKey: ["staff-users"],
+        queryFn: () => base44.entities.User.list()
+    });
+
+    // Fetch all leave entries
+    const { data: leaves = [] } = useQuery({
+        queryKey: ["staff-leave"],
+        queryFn: () => base44.entities.StaffLeave.list("-date", 500)
+    });
+
+    const createMutation = useMutation({
+        mutationFn: (data) => base44.entities.StaffLeave.create(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["staff-leave"] });
+            setShowAddModal(false);
+            resetForm();
+            toast.success("Leave entry added");
+        },
+        onError: (e) => toast.error("Failed: " + e.message)
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: (id) => base44.entities.StaffLeave.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["staff-leave"] });
+            toast.success("Entry removed");
+        }
+    });
+
+    const resetForm = () => setForm({
+        user_id: "", user_name: "", user_email: "",
+        leave_type: "holiday", date: "", hours: 8, notes: "", status: "approved"
+    });
+
+    const handleStaffSelect = (userId) => {
+        const member = staff.find(s => s.id === userId);
+        if (member) {
+            setForm(f => ({
+                ...f,
+                user_id: member.id,
+                user_name: member.full_name,
+                user_email: member.email
+            }));
+        }
+    };
+
+    const handleSubmit = () => {
+        if (!form.user_id || !form.date || !form.hours) {
+            toast.error("Please fill in all required fields");
+            return;
+        }
+        createMutation.mutate(form);
+    };
+
+    const openAddForDay = (date) => {
+        if (isWeekend(date)) return;
+        setForm(f => ({ ...f, date: format(date, "yyyy-MM-dd") }));
+        setShowAddModal(true);
+    };
+
+    // Calendar days
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(currentMonth);
+    const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+    // Padding for the first row (Mon = 0)
+    const startDayOfWeek = (getDay(monthStart) + 6) % 7; // 0=Mon
+    const paddingDays = Array(startDayOfWeek).fill(null);
+
+    // Filter leaves to current month for the calendar
+    const monthLeaves = leaves.filter(l => {
+        const d = parseISO(l.date);
+        return isSameMonth(d, currentMonth) && (filterUser === "all" || l.user_id === filterUser);
+    });
+
+    const getLeavesForDay = (day) => monthLeaves.filter(l => isSameDay(parseISO(l.date), day));
+
+    // Tally calculations
+    const tallyByUser = staff.map(member => {
+        const memberLeaves = leaves.filter(l => l.user_id === member.id && l.status !== "rejected");
+        const totalHours = memberLeaves.reduce((sum, l) => sum + (l.hours || 0), 0);
+        const totalDays = totalHours / 8;
+        const byType = {};
+        Object.keys(LEAVE_TYPES).forEach(t => {
+            const typeHours = memberLeaves.filter(l => l.leave_type === t).reduce((s, l) => s + (l.hours || 0), 0);
+            byType[t] = typeHours;
+        });
+        return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length };
+    }).filter(m => m.leaveCount > 0 || staff.length <= 20);
+
+    const selectedDayLeaves = selectedDay ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay)) : [];
+
+    return (
+        <div className="min-h-screen bg-slate-50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                    <div>
+                        <h1 className="text-3xl font-bold text-slate-900">Staff Calendar</h1>
+                        <p className="text-slate-500 mt-1">Track holidays, sick days and time off</p>
+                    </div>
+                    <Button onClick={() => { resetForm(); setShowAddModal(true); }} className="bg-slate-900 hover:bg-slate-800">
+                        <Plus className="w-4 h-4 mr-2" /> Add Leave
+                    </Button>
+                </div>
+
+                {/* Tabs */}
+                <div className="flex gap-2 mb-6">
+                    <button
+                        onClick={() => setActiveTab("calendar")}
+                        className={cn("px-4 py-2 rounded-lg font-medium text-sm transition-all", activeTab === "calendar" ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")}
+                    >
+                        <Calendar className="w-4 h-4 inline mr-2" />Calendar
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("tally")}
+                        className={cn("px-4 py-2 rounded-lg font-medium text-sm transition-all", activeTab === "tally" ? "bg-slate-900 text-white" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200")}
+                    >
+                        <Users className="w-4 h-4 inline mr-2" />Staff Tally
+                    </button>
+                </div>
+
+                {activeTab === "calendar" && (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Calendar */}
+                        <div className="lg:col-span-2">
+                            <Card className="border-0 shadow-sm">
+                                <CardHeader className="pb-2">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <button onClick={() => setCurrentMonth(m => subMonths(m, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                                                <ChevronLeft className="w-5 h-5" />
+                                            </button>
+                                            <h2 className="text-xl font-bold text-slate-900 w-40 text-center">
+                                                {format(currentMonth, "MMMM yyyy")}
+                                            </h2>
+                                            <button onClick={() => setCurrentMonth(m => addMonths(m, 1))} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                                                <ChevronRight className="w-5 h-5" />
+                                            </button>
+                                        </div>
+                                        {/* Filter by staff */}
+                                        <Select value={filterUser} onValueChange={setFilterUser}>
+                                            <SelectTrigger className="w-44">
+                                                <SelectValue placeholder="All staff" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">All Staff</SelectItem>
+                                                {staff.map(s => (
+                                                    <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    {/* Day headers */}
+                                    <div className="grid grid-cols-7 mb-2">
+                                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => (
+                                            <div key={d} className={cn("text-center text-xs font-semibold py-2", (d === "Sat" || d === "Sun") ? "text-slate-300" : "text-slate-500")}>
+                                                {d}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    {/* Calendar grid */}
+                                    <div className="grid grid-cols-7 gap-1">
+                                        {paddingDays.map((_, i) => <div key={`pad-${i}`} />)}
+                                        {days.map(day => {
+                                            const dayLeaves = getLeavesForDay(day);
+                                            const isWeekendDay = isWeekend(day);
+                                            const isSelected = selectedDay && isSameDay(day, selectedDay);
+                                            const isToday = isSameDay(day, new Date());
+                                            return (
+                                                <div
+                                                    key={day.toString()}
+                                                    onClick={() => !isWeekendDay && setSelectedDay(isSameDay(day, selectedDay) ? null : day)}
+                                                    onDoubleClick={() => openAddForDay(day)}
+                                                    className={cn(
+                                                        "min-h-[72px] p-1.5 rounded-lg border transition-all",
+                                                        isWeekendDay ? "bg-slate-50 border-slate-100 opacity-40" : "cursor-pointer hover:border-slate-300",
+                                                        isSelected ? "border-slate-900 bg-slate-50" : "border-transparent",
+                                                        isToday && !isSelected ? "border-blue-300 bg-blue-50" : ""
+                                                    )}
+                                                >
+                                                    <div className={cn("text-xs font-semibold mb-1", isToday ? "text-blue-600" : "text-slate-700")}>
+                                                        {format(day, "d")}
+                                                    </div>
+                                                    <div className="space-y-0.5">
+                                                        {dayLeaves.slice(0, 3).map(l => (
+                                                            <div key={l.id} className={cn("text-xs px-1 py-0.5 rounded truncate border", LEAVE_TYPES[l.leave_type]?.color)}>
+                                                                {l.user_name?.split(" ")[0]} {l.hours < 8 ? `(${l.hours}h)` : ""}
+                                                            </div>
+                                                        ))}
+                                                        {dayLeaves.length > 3 && (
+                                                            <div className="text-xs text-slate-400">+{dayLeaves.length - 3} more</div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Legend */}
+                                    <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100">
+                                        {Object.entries(LEAVE_TYPES).map(([k, v]) => (
+                                            <span key={k} className={cn("text-xs px-2 py-0.5 rounded-full border", v.color)}>{v.label}</span>
+                                        ))}
+                                        <span className="text-xs text-slate-400 ml-auto">Double-click a day to add leave</span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+
+                        {/* Day detail panel */}
+                        <div>
+                            {selectedDay ? (
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader className="pb-3">
+                                        <div className="flex items-center justify-between">
+                                            <CardTitle className="text-base">{format(selectedDay, "EEEE, d MMMM")}</CardTitle>
+                                            <button onClick={() => setSelectedDay(null)} className="p-1 rounded hover:bg-slate-100">
+                                                <X className="w-4 h-4 text-slate-400" />
+                                            </button>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {selectedDayLeaves.length === 0 ? (
+                                            <p className="text-sm text-slate-400 text-center py-4">No leave on this day</p>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                {selectedDayLeaves.map(l => (
+                                                    <div key={l.id} className="flex items-start justify-between p-3 bg-slate-50 rounded-lg">
+                                                        <div>
+                                                            <p className="text-sm font-medium text-slate-900">{l.user_name}</p>
+                                                            <div className="flex items-center gap-2 mt-1">
+                                                                <Badge className={cn("text-xs", LEAVE_TYPES[l.leave_type]?.color)}>
+                                                                    {LEAVE_TYPES[l.leave_type]?.label}
+                                                                </Badge>
+                                                                <span className="text-xs text-slate-500 flex items-center gap-1">
+                                                                    <Clock className="w-3 h-3" />{l.hours}h {l.hours < 8 ? `(${(l.hours / 8 * 100).toFixed(0)}% day)` : "(full day)"}
+                                                                </span>
+                                                            </div>
+                                                            {l.notes && <p className="text-xs text-slate-500 mt-1">{l.notes}</p>}
+                                                        </div>
+                                                        <button
+                                                            onClick={() => deleteMutation.mutate(l.id)}
+                                                            className="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                                        >
+                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <Button
+                                            size="sm"
+                                            className="w-full mt-3 bg-slate-900 hover:bg-slate-800"
+                                            onClick={() => openAddForDay(selectedDay)}
+                                        >
+                                            <Plus className="w-3.5 h-3.5 mr-1" /> Add Leave for This Day
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            ) : (
+                                <Card className="border-0 shadow-sm">
+                                    <CardContent className="py-12 text-center">
+                                        <Calendar className="w-10 h-10 text-slate-200 mx-auto mb-3" />
+                                        <p className="text-sm text-slate-400">Click a weekday to see leave entries</p>
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* Monthly summary */}
+                            <Card className="border-0 shadow-sm mt-4">
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm text-slate-600">This Month's Summary</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-2">
+                                    {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
+                                        const count = monthLeaves.filter(l => l.leave_type === key).reduce((s, l) => s + (l.hours || 0), 0);
+                                        if (count === 0) return null;
+                                        return (
+                                            <div key={key} className="flex items-center justify-between">
+                                                <span className={cn("text-xs px-2 py-0.5 rounded-full border", cfg.color)}>{cfg.label}</span>
+                                                <span className="text-xs font-semibold text-slate-700">{count}h ({(count / 8).toFixed(1)} days)</span>
+                                            </div>
+                                        );
+                                    })}
+                                    {monthLeaves.length === 0 && <p className="text-xs text-slate-400 text-center py-2">No leave this month</p>}
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === "tally" && (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {tallyByUser.map(member => (
+                                <Card key={member.id} className="border-0 shadow-sm hover:shadow-md transition-all">
+                                    <CardHeader className="pb-2">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <CardTitle className="text-base">{member.full_name}</CardTitle>
+                                                <p className="text-xs text-slate-400">{member.email}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-2xl font-bold text-slate-900">{member.totalDays.toFixed(1)}</div>
+                                                <div className="text-xs text-slate-400">days off</div>
+                                            </div>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {/* Hours bar */}
+                                        <div className="mb-3">
+                                            <div className="flex justify-between text-xs text-slate-500 mb-1">
+                                                <span>{member.totalHours}h total</span>
+                                                <span>{member.leaveCount} entries</span>
+                                            </div>
+                                        </div>
+                                        {/* By type breakdown */}
+                                        <div className="space-y-1.5">
+                                            {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
+                                                const h = member.byType[key] || 0;
+                                                if (h === 0) return null;
+                                                return (
+                                                    <div key={key} className="flex items-center justify-between">
+                                                        <span className={cn("text-xs px-2 py-0.5 rounded-full border", cfg.color)}>{cfg.label}</span>
+                                                        <span className="text-xs font-medium text-slate-600">{h}h ({(h / 8).toFixed(1)}d)</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+
+                        {/* Summary table */}
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <TrendingDown className="w-4 h-4" /> All-Time Leave Summary
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-100">
+                                                <th className="text-left py-2 px-3 text-slate-500 font-medium">Staff Member</th>
+                                                <th className="text-center py-2 px-3 text-blue-600 font-medium">Holiday</th>
+                                                <th className="text-center py-2 px-3 text-red-600 font-medium">Sick</th>
+                                                <th className="text-center py-2 px-3 text-amber-600 font-medium">Appt.</th>
+                                                <th className="text-center py-2 px-3 text-slate-600 font-medium">Other</th>
+                                                <th className="text-right py-2 px-3 text-slate-700 font-semibold">Total Days</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {tallyByUser.map((member, i) => (
+                                                <tr key={member.id} className={i % 2 === 0 ? "bg-slate-50/50" : ""}>
+                                                    <td className="py-2 px-3 font-medium text-slate-900">{member.full_name}</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.holiday / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.sick / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.appointment / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-center text-slate-600">{(member.byType.other / 8).toFixed(1)}d</td>
+                                                    <td className="py-2 px-3 text-right font-bold text-slate-900">{member.totalDays.toFixed(1)}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+            </div>
+
+            {/* Add Leave Modal */}
+            <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add Leave Entry</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Staff Member *</Label>
+                            <Select value={form.user_id} onValueChange={handleStaffSelect}>
+                                <SelectTrigger><SelectValue placeholder="Select staff member..." /></SelectTrigger>
+                                <SelectContent>
+                                    {staff.map(s => (
+                                        <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-2">
+                                <Label>Date *</Label>
+                                <Input
+                                    type="date"
+                                    value={form.date}
+                                    onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label>Leave Type *</Label>
+                                <Select value={form.leave_type} onValueChange={v => setForm(f => ({ ...f, leave_type: v }))}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        {Object.entries(LEAVE_TYPES).map(([k, v]) => (
+                                            <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Hours *</Label>
+                            <Select value={String(form.hours)} onValueChange={v => setForm(f => ({ ...f, hours: parseFloat(v) }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {HOURS_OPTIONS.map(h => (
+                                        <SelectItem key={h} value={String(h)}>
+                                            {h}h {h === 8 ? "(Full Day)" : h === 4 ? "(Half Day)" : `(${(h / 8 * 100).toFixed(0)}% of day)`}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <p className="text-xs text-slate-400">8 hours = 1 full working day</p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Status</Label>
+                            <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="approved">Approved</SelectItem>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="rejected">Rejected</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Notes</Label>
+                            <Textarea
+                                value={form.notes}
+                                onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                                placeholder="Optional notes..."
+                                rows={2}
+                                className="resize-none"
+                            />
+                        </div>
+
+                        <div className="flex gap-3 pt-2">
+                            <Button variant="outline" className="flex-1" onClick={() => setShowAddModal(false)}>Cancel</Button>
+                            <Button
+                                className="flex-1 bg-slate-900 hover:bg-slate-800"
+                                onClick={handleSubmit}
+                                disabled={createMutation.isPending}
+                            >
+                                {createMutation.isPending ? "Adding..." : "Add Leave"}
+                            </Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}
