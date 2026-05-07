@@ -57,9 +57,42 @@ export default function StaffCalendar() {
     });
 
     // Fetch all staff (users)
-    const { data: staff = [] } = useQuery({
+    const { data: allStaff = [] } = useQuery({
         queryKey: ["staff-users"],
         queryFn: () => base44.entities.User.list()
+    });
+
+    // Fetch all driver assignments to check last vehicle date
+    const { data: allAssignments = [] } = useQuery({
+        queryKey: ["all-assignments"],
+        queryFn: () => base44.entities.DriverAssignment.list("-end_date", 500)
+    });
+
+    // Filter out drivers who left their vehicle more than 3 weeks ago
+    const THREE_WEEKS_MS = 21 * 24 * 60 * 60 * 1000;
+    const now = new Date();
+
+    const staff = allStaff.filter(member => {
+        if (member.role !== 'driver') return true; // always show non-drivers
+
+        // Find this driver's assignments (matched by email or id via user_id on DriverAssignment)
+        const driverAssignments = allAssignments.filter(a => a.driver_id === member.id);
+
+        if (driverAssignments.length === 0) return false; // never assigned, exclude
+
+        // Check if any current assignment exists
+        const hasCurrent = driverAssignments.some(a => a.is_current);
+        if (hasCurrent) return true;
+
+        // Find the most recent end_date
+        const mostRecentEnd = driverAssignments
+            .filter(a => a.end_date)
+            .map(a => new Date(a.end_date))
+            .sort((a, b) => b - a)[0];
+
+        if (!mostRecentEnd) return true; // no end date, keep them
+
+        return (now - mostRecentEnd) <= THREE_WEEKS_MS;
     });
 
     // Fetch all leave entries
