@@ -139,6 +139,7 @@ export default function StaffCalendar() {
 
     // Tally calculations — filtered by selected year
     const tallyByUser = staff.map(member => {
+        const isDriver = member.role === 'driver';
         const memberLeaves = leaves.filter(l => {
             if (l.user_id !== member.id || l.status === "rejected") return false;
             const year = parseInt(l.date?.slice(0, 4));
@@ -151,9 +152,9 @@ export default function StaffCalendar() {
             const typeHours = memberLeaves.filter(l => l.leave_type === t).reduce((s, l) => s + (l.hours || 0), 0);
             byType[t] = typeHours;
         });
-        const holidayDays = totalDays; // all leave types count toward the allowance
-        const remainingHolidays = Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
-        return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays };
+        const holidayDays = totalDays;
+        const remainingHolidays = isDriver ? null : Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
+        return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays, isDriver };
     }).filter(m => m.leaveCount > 0 || staff.length <= 20);
 
     const selectedDayLeaves = selectedDay ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay)) : [];
@@ -378,7 +379,7 @@ export default function StaffCalendar() {
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                             {tallyByUser.map(member => {
                                 const pct = Math.min(100, (member.holidayDays / HOLIDAY_ALLOWANCE) * 100);
-                                const isOver = member.holidayDays > HOLIDAY_ALLOWANCE;
+                                const isOver = !member.isDriver && member.holidayDays > HOLIDAY_ALLOWANCE;
                                 return (
                                     <Card key={member.id} className="border-0 shadow-sm hover:shadow-md transition-all">
                                         <CardHeader className="pb-2">
@@ -386,29 +387,34 @@ export default function StaffCalendar() {
                                                 <div>
                                                     <CardTitle className="text-base">{member.full_name}</CardTitle>
                                                     <p className="text-xs text-slate-400">{member.email}</p>
+                                                    {member.isDriver && (
+                                                        <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full mt-1 inline-block">Self-employed driver</span>
+                                                    )}
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{member.holidayDays.toFixed(1)}</div>
-                                                    <div className="text-xs text-slate-400">of {HOLIDAY_ALLOWANCE} days used</div>
+                                                    <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{member.totalDays.toFixed(1)}</div>
+                                                    <div className="text-xs text-slate-400">{member.isDriver ? "days off" : `of ${HOLIDAY_ALLOWANCE} days used`}</div>
                                                 </div>
                                             </div>
                                         </CardHeader>
                                         <CardContent>
-                                            {/* Holiday allowance bar */}
-                                            <div className="mb-3">
-                                                <div className="flex justify-between text-xs mb-1">
-                                                    <span className="text-slate-500">Allowance used (all leave)</span>
-                                                    <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                        {isOver ? `${(member.holidayDays - HOLIDAY_ALLOWANCE).toFixed(1)}d over` : `${member.remainingHolidays.toFixed(1)}d remaining`}
-                                                    </span>
+                                            {/* Show allowance bar only for non-drivers */}
+                                            {!member.isDriver && (
+                                                <div className="mb-3">
+                                                    <div className="flex justify-between text-xs mb-1">
+                                                        <span className="text-slate-500">Allowance used (all leave)</span>
+                                                        <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
+                                                            {isOver ? `${(member.holidayDays - HOLIDAY_ALLOWANCE).toFixed(1)}d over` : `${member.remainingHolidays.toFixed(1)}d remaining`}
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full bg-slate-100 rounded-full h-2.5">
+                                                        <div
+                                                            className={cn("h-2.5 rounded-full transition-all", isOver ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-green-500")}
+                                                            style={{ width: `${pct}%` }}
+                                                        />
+                                                    </div>
                                                 </div>
-                                                <div className="w-full bg-slate-100 rounded-full h-2.5">
-                                                    <div
-                                                        className={cn("h-2.5 rounded-full transition-all", isOver ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-green-500")}
-                                                        style={{ width: `${pct}%` }}
-                                                    />
-                                                </div>
-                                            </div>
+                                            )}
                                             {/* By type breakdown */}
                                             <div className="space-y-1.5">
                                                 {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
@@ -455,10 +461,13 @@ export default function StaffCalendar() {
                                         <tbody>
                                             {tallyByUser.map((member, i) => (
                                                 <tr key={member.id} className={i % 2 === 0 ? "bg-slate-50/50" : ""}>
-                                                    <td className="py-2 px-3 font-medium text-slate-900">{member.full_name}</td>
-                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{member.holidayDays.toFixed(1)}d</td>
-                                                    <td className={cn("py-2 px-3 text-center font-semibold", member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                        {member.remainingHolidays.toFixed(1)}d
+                                                    <td className="py-2 px-3 font-medium text-slate-900">
+                                                        {member.full_name}
+                                                        {member.isDriver && <span className="ml-1.5 text-xs text-slate-400">(driver)</span>}
+                                                    </td>
+                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{member.totalDays.toFixed(1)}d</td>
+                                                    <td className={cn("py-2 px-3 text-center font-semibold", member.isDriver ? "text-slate-400" : member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
+                                                        {member.isDriver ? "—" : `${member.remainingHolidays.toFixed(1)}d`}
                                                     </td>
                                                     <td className="py-2 px-3 text-center text-slate-600">{((member.byType.sick || 0) / 8).toFixed(1)}d</td>
                                                     <td className="py-2 px-3 text-center text-slate-600">{((member.byType.appointment || 0) / 8).toFixed(1)}d</td>
