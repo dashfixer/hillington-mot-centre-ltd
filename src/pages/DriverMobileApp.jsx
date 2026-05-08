@@ -143,6 +143,20 @@ export default function DriverMobileApp() {
         enabled: !!currentAssignment
     });
 
+    // Post an "available" status on login so the driver shows up immediately in the admin sidebar
+    useEffect(() => {
+        if (!driver) return;
+        base44.entities.DriverStatusUpdate.create({
+            driver_id: driver.id,
+            driver_name: driver.full_name,
+            vehicle_id: currentAssignment?.vehicle_id || "",
+            vehicle_registration: vehicle?.registration_number || "",
+            status: "available",
+            location: null,
+            timestamp: new Date().toISOString()
+        }).catch(() => {});
+    }, [driver?.id]);
+
     // Auto-track GPS location silently from login
     useAutoLocationTracking(driver, vehicle);
 

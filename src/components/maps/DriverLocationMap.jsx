@@ -122,21 +122,22 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         queryKey: ['driver-locations'],
         queryFn: async () => {
             const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
-            // Track latest status per driver AND latest GPS location per driver separately
-            const latestStatusByDriver = {};
-            const latestLocationByDriver = {};
+            // Get the latest record per driver (for status) and the latest record with GPS (for map coords)
+            const latestByDriver = {};
+            const latestGpsByDriver = {};
             updates.forEach(u => {
-                if (!latestStatusByDriver[u.driver_id]) {
-                    latestStatusByDriver[u.driver_id] = u;
+                if (!latestByDriver[u.driver_id]) {
+                    latestByDriver[u.driver_id] = u;
                 }
-                if (!latestLocationByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
-                    latestLocationByDriver[u.driver_id] = u;
+                if (!latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
+                    latestGpsByDriver[u.driver_id] = u;
                 }
             });
-            // Show any driver who has a known GPS location, using their current status
-            return Object.keys(latestLocationByDriver).map(driverId => ({
-                ...latestLocationByDriver[driverId],
-                status: latestStatusByDriver[driverId]?.status || latestLocationByDriver[driverId].status
+            // Return all drivers that have ANY status update (not just GPS ones)
+            // Merge latest status with latest GPS location
+            return Object.keys(latestByDriver).map(driverId => ({
+                ...latestByDriver[driverId],
+                location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
             }));
         },
         refetchInterval: liveUpdate ? 15000 : false
@@ -148,15 +149,19 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         }
     }, [dataUpdatedAt]);
 
-    const driverLocations = statusUpdates
+    // All drivers with a recent status update (for sidebar)
+    const driverStatuses = statusUpdates
         .map(update => {
             const driver = drivers.find(d => d.id === update.driver_id);
             const vehicle = vehicles.find(v => v.id === update.vehicle_id);
+            if (!driver) return null;
             const coords = parseCoords(update.location);
-            if (!coords || !driver) return null;
             return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.timestamp };
         })
         .filter(Boolean);
+
+    // Only those with parseable GPS coords go on the map
+    const driverLocations = driverStatuses.filter(d => d.coords !== null);
 
     const handleRefresh = async () => {
         await refetch();
@@ -171,7 +176,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                         <MapPin className="w-5 h-5 text-blue-600" />
                         Live Driver Locations
                         <Badge className="bg-blue-100 text-blue-700 font-normal">
-                            {driverLocations.length} active
+                            {driverStatuses.length} active
                         </Badge>
                     </CardTitle>
                     <div className="flex items-center gap-2">
@@ -264,10 +269,10 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                     </div>
 
                     {/* Driver List Sidebar */}
-                    {driverLocations.length > 0 && (
+                    {driverStatuses.length > 0 && (
                         <div className="w-full lg:w-64 space-y-2 max-h-[480px] overflow-y-auto">
                             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Active Drivers</p>
-                            {driverLocations.map((loc, idx) => (
+                            {driverStatuses.map((loc, idx) => (
                                 <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors">
                                     <div className="flex items-start gap-2">
                                         <div
@@ -286,6 +291,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                                 <p className="text-xs text-slate-400 mt-1">
                                                     {formatDistanceToNow(new Date(loc.timestamp), { addSuffix: true })}
                                                 </p>
+                                            )}
+                                            {!loc.coords && (
+                                                <p className="text-xs text-slate-400 italic mt-0.5">No GPS location</p>
                                             )}
                                         </div>
                                     </div>
