@@ -14,6 +14,7 @@ import { differenceInDays, isPast, addDays } from "date-fns";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
+import FleetDvlaSync from "@/components/vehicles/FleetDvlaSync.jsx";
 import StatCard from "@/components/dashboard/StatCard";
 import ExpiryAlert from "@/components/dashboard/ExpiryAlert";
 import VehicleCard from "@/components/vehicles/VehicleCard";
@@ -156,7 +157,8 @@ export default function AdminDashboard() {
                             Manage your taxi fleet, drivers, and compliance
                         </p>
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex gap-3 flex-wrap">
+                        <FleetDvlaSync vehicles={vehicles} />
                         <Link to={createPageUrl("Vehicles")}>
                             <Button className="bg-slate-900 hover:bg-slate-800">
                                 <Car className="w-4 h-4 mr-2" />

@@ -160,6 +160,11 @@ export default function VehicleDetailsPage() {
         }
     });
 
+    const [dvlaData, setDvlaData] = useState(null);
+    const [dvlaLoading, setDvlaLoading] = useState(false);
+    const [dvlaError, setDvlaError] = useState(null);
+    const [dvlaSyncing, setDvlaSyncing] = useState(false);
+
     if (isLoading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
@@ -179,11 +184,6 @@ export default function VehicleDetailsPage() {
             </div>
         );
     }
-
-    const [dvlaData, setDvlaData] = useState(null);
-    const [dvlaLoading, setDvlaLoading] = useState(false);
-    const [dvlaError, setDvlaError] = useState(null);
-    const [dvlaSyncing, setDvlaSyncing] = useState(false);
 
     const getExpiryBadge = (label, date, Icon) => {
         if (!date) return null;
