@@ -43,9 +43,6 @@ export default function VehicleDetailsPage() {
     const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
     const [editingMaintenance, setEditingMaintenance] = useState(null);
     const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
-    const [dvlaData, setDvlaData] = useState(null);
-    const [dvlaLoading, setDvlaLoading] = useState(false);
-    const [dvlaError, setDvlaError] = useState(null);
     
     const queryClient = useQueryClient();
 
@@ -183,6 +180,11 @@ export default function VehicleDetailsPage() {
         );
     }
 
+    const [dvlaData, setDvlaData] = useState(null);
+    const [dvlaLoading, setDvlaLoading] = useState(false);
+    const [dvlaError, setDvlaError] = useState(null);
+    const [dvlaSyncing, setDvlaSyncing] = useState(false);
+
     const getExpiryBadge = (label, date, Icon) => {
         if (!date) return null;
         const days = differenceInDays(new Date(date), new Date());
@@ -216,6 +218,33 @@ export default function VehicleDetailsPage() {
             setDvlaError(err.response?.data?.error || 'Could not fetch DVLA data');
         } finally {
             setDvlaLoading(false);
+        }
+    };
+
+    // Fields DVLA can provide that map to vehicle record
+    const getDvlaSyncFields = () => {
+        if (!dvlaData) return {};
+        const fields = {};
+        if (dvlaData.mot_due_date) fields.mot_due_date = dvlaData.mot_due_date;
+        if (dvlaData.make) fields.make = dvlaData.make;
+        if (dvlaData.model) fields.model = dvlaData.model;
+        if (dvlaData.year) fields.year = dvlaData.year;
+        if (dvlaData.color) fields.color = dvlaData.color;
+        return fields;
+    };
+
+    const syncDvlaToVehicle = async () => {
+        const fields = getDvlaSyncFields();
+        if (!Object.keys(fields).length) return;
+        setDvlaSyncing(true);
+        try {
+            await Vehicle.update(vehicle.id, fields);
+            queryClient.invalidateQueries({ queryKey: ['vehicle', vehicleId] });
+            toast.success("Vehicle record updated from DVLA data");
+        } catch (err) {
+            toast.error("Failed to sync: " + err.message);
+        } finally {
+            setDvlaSyncing(false);
         }
     };
 
@@ -343,16 +372,46 @@ export default function VehicleDetailsPage() {
                                 {/* Important Dates */}
                                 <Card className="border-0 shadow-sm">
                                     <CardHeader>
-                                        <CardTitle className="flex items-center gap-2">
-                                            <Calendar className="w-5 h-5 text-slate-600" />Important Dates
+                                        <CardTitle className="flex items-center justify-between">
+                                            <span className="flex items-center gap-2">
+                                                <Calendar className="w-5 h-5 text-slate-600" />Important Dates
+                                            </span>
+                                            {dvlaData && Object.keys(getDvlaSyncFields()).length > 0 && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={syncDvlaToVehicle}
+                                                    disabled={dvlaSyncing}
+                                                    className="h-7 text-xs gap-1 border-blue-200 text-blue-700 hover:bg-blue-50"
+                                                >
+                                                    {dvlaSyncing
+                                                        ? <Loader2 className="w-3 h-3 animate-spin" />
+                                                        : <RefreshCw className="w-3 h-3" />
+                                                    }
+                                                    Sync from DVLA
+                                                </Button>
+                                            )}
                                         </CardTitle>
                                     </CardHeader>
                                     <CardContent className="space-y-3">
                                         {getExpiryBadge("Insurance Expiry", vehicle.insurance_expiry_date, Shield)}
                                         {getExpiryBadge("Road Tax Expiry", vehicle.road_tax_expiry_date, FileCheck)}
+                                        {/* MOT — show DVLA value hint if it differs */}
                                         {getExpiryBadge("MOT Due", vehicle.mot_due_date, FileCheck)}
+                                        {dvlaData?.mot_due_date && dvlaData.mot_due_date !== vehicle.mot_due_date && (
+                                            <div className="flex items-center gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+                                                <Info className="w-3.5 h-3.5 shrink-0" />
+                                                DVLA shows MOT expiry: <strong>{format(new Date(dvlaData.mot_due_date), "dd MMM yyyy")}</strong>
+                                                — click "Sync from DVLA" to update
+                                            </div>
+                                        )}
                                         {getExpiryBadge("Council Test", vehicle.council_test_date, Building2)}
                                         {getExpiryBadge("Plate Expiry", vehicle.plate_expiry_date, CreditCard)}
+                                        {!dvlaData && (
+                                            <p className="text-xs text-slate-400 text-center pt-1">
+                                                Fetch DVLA data (sidebar) to auto-sync MOT date
+                                            </p>
+                                        )}
                                     </CardContent>
                                 </Card>
 
