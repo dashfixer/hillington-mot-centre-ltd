@@ -14,7 +14,7 @@ import { differenceInDays, isPast, addDays } from "date-fns";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
-import FleetDvlaSync from "@/components/vehicles/FleetDvlaSync.jsx";
+import FleetDvlaSync from "@/components/vehicles/FleetDvlaSync";
 import StatCard from "@/components/dashboard/StatCard";
 import ExpiryAlert from "@/components/dashboard/ExpiryAlert";
 import VehicleCard from "@/components/vehicles/VehicleCard";
