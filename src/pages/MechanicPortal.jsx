@@ -13,6 +13,7 @@ import { formatDistanceToNow, format } from "date-fns";
 import { cn } from "@/lib/utils";
 import WalkAroundForm from "@/components/mechanic/WalkAroundForm";
 import EditInspectionModal from "@/components/mechanic/EditInspectionModal";
+import MechanicAIAssistant from "@/components/mechanic/MechanicAIAssistant";
 
 export default function MechanicPortal() {
     const [user, setUser] = useState(null);
@@ -245,10 +246,11 @@ export default function MechanicPortal() {
                 </div>
 
                 <Tabs defaultValue="new">
-                    <TabsList className="grid w-full grid-cols-3 mb-6">
+                    <TabsList className="grid w-full grid-cols-4 mb-6">
                         <TabsTrigger value="new">New Inspection</TabsTrigger>
                         <TabsTrigger value="mine">My Reports</TabsTrigger>
                         <TabsTrigger value="all">All Reports</TabsTrigger>
+                        <TabsTrigger value="ai">AI Assistant</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="new">
@@ -279,6 +281,10 @@ export default function MechanicPortal() {
                                 {allInspections.map(i => <InspectionCard key={i.id} inspection={i} />)}
                             </div>
                         )}
+                    </TabsContent>
+
+                    <TabsContent value="ai">
+                        <MechanicAIAssistant mechanic={user} />
                     </TabsContent>
                 </Tabs>
             </div>
