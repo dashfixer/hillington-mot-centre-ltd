@@ -5,11 +5,34 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Car, Save, X } from "lucide-react";
+import { Car, Save, X, Search, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { Checkbox } from "@/components/ui/checkbox";
 import TyreTracker from "./TyreTracker";
 
 export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
+    const [lookupState, setLookupState] = useState({ loading: false, result: null, error: null });
+
+    const handleRegLookup = async () => {
+        if (!formData.registration_number) return;
+        setLookupState({ loading: true, result: null, error: null });
+        try {
+            const res = await base44.functions.invoke('vehicleRegLookup', { registration: formData.registration_number });
+            const v = res.data.vehicle;
+            setFormData(f => ({
+                ...f,
+                make: v.make || f.make,
+                model: v.model || f.model,
+                year: v.year ? String(v.year) : f.year,
+                color: v.color || f.color,
+                mot_due_date: v.mot_due_date || f.mot_due_date
+            }));
+            setLookupState({ loading: false, result: v, error: null });
+        } catch (err) {
+            setLookupState({ loading: false, result: null, error: err.response?.data?.error || err.message || 'Lookup failed' });
+        }
+    };
+
     const [formData, setFormData] = useState({
         registration_number: "",
         make: "",
@@ -82,14 +105,45 @@ export default function VehicleForm({ vehicle, onSave, onCancel, isLoading }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <Label htmlFor="registration_number">Registration Number *</Label>
-                            <Input
-                                id="registration_number"
-                                value={formData.registration_number}
-                                onChange={(e) => setFormData({...formData, registration_number: e.target.value.toUpperCase()})}
-                                placeholder="AB12 CDE"
-                                className="uppercase font-semibold text-lg"
-                                required
-                            />
+                            <div className="flex gap-2">
+                                <Input
+                                    id="registration_number"
+                                    value={formData.registration_number}
+                                    onChange={(e) => {
+                                        setFormData({...formData, registration_number: e.target.value.toUpperCase()});
+                                        setLookupState({ loading: false, result: null, error: null });
+                                    }}
+                                    placeholder="AB12 CDE"
+                                    className="uppercase font-semibold text-lg flex-1"
+                                    required
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleRegLookup}
+                                    disabled={!formData.registration_number || lookupState.loading}
+                                    className="shrink-0 border-blue-200 text-blue-700 hover:bg-blue-50"
+                                    title="Lookup vehicle details from DVLA"
+                                >
+                                    {lookupState.loading
+                                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                                        : <Search className="w-4 h-4" />
+                                    }
+                                    <span className="hidden sm:inline ml-1">Lookup</span>
+                                </Button>
+                            </div>
+                            {lookupState.result && (
+                                <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">
+                                    <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                                    Vehicle found: <strong>{lookupState.result.make} {lookupState.result.model}</strong> ({lookupState.result.year}) · {lookupState.result.fuel_type} · Details auto-filled below
+                                </div>
+                            )}
+                            {lookupState.error && (
+                                <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+                                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                    {lookupState.error}
+                                </div>
+                            )}
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="status">Status</Label>
