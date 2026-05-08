@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
     UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard, MapPin, Home,
-    History, CheckCircle, DollarSign
+    History, CheckCircle, DollarSign, Search, Loader2, Fuel, Gauge, RefreshCw, Info
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -43,6 +43,9 @@ export default function VehicleDetailsPage() {
     const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
     const [editingMaintenance, setEditingMaintenance] = useState(null);
     const [documentUploadOpen, setDocumentUploadOpen] = useState(false);
+    const [dvlaData, setDvlaData] = useState(null);
+    const [dvlaLoading, setDvlaLoading] = useState(false);
+    const [dvlaError, setDvlaError] = useState(null);
     
     const queryClient = useQueryClient();
 
@@ -200,6 +203,20 @@ export default function VehicleDetailsPage() {
                 </div>
             </div>
         );
+    };
+
+    const fetchDvlaData = async () => {
+        if (!vehicle?.registration_number) return;
+        setDvlaLoading(true);
+        setDvlaError(null);
+        try {
+            const res = await base44.functions.invoke('vehicleRegLookup', { registration: vehicle.registration_number });
+            setDvlaData(res.data.vehicle);
+        } catch (err) {
+            setDvlaError(err.response?.data?.error || 'Could not fetch DVLA data');
+        } finally {
+            setDvlaLoading(false);
+        }
     };
 
     const getDriver = (driverId) => drivers.find(d => d.id === driverId);
@@ -460,6 +477,84 @@ export default function VehicleDetailsPage() {
                                         </CardContent>
                                     </Card>
                                 )}
+
+                                {/* DVLA Live Info */}
+                                <Card className="border-0 shadow-sm">
+                                    <CardHeader className="pb-3">
+                                        <CardTitle className="flex items-center justify-between text-base">
+                                            <span className="flex items-center gap-2">
+                                                <Info className="w-4 h-4 text-blue-600" />DVLA Information
+                                            </span>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={fetchDvlaData}
+                                                disabled={dvlaLoading}
+                                                className="h-7 text-xs gap-1"
+                                            >
+                                                {dvlaLoading
+                                                    ? <Loader2 className="w-3 h-3 animate-spin" />
+                                                    : <RefreshCw className="w-3 h-3" />
+                                                }
+                                                {dvlaData ? "Refresh" : "Fetch"}
+                                            </Button>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        {!dvlaData && !dvlaLoading && !dvlaError && (
+                                            <div className="text-center py-4">
+                                                <Search className="w-8 h-8 text-slate-200 mx-auto mb-2" />
+                                                <p className="text-xs text-slate-400">Click Fetch to load live DVLA data for this vehicle</p>
+                                            </div>
+                                        )}
+                                        {dvlaLoading && (
+                                            <div className="flex items-center justify-center py-6 gap-2 text-slate-500 text-sm">
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                Querying DVLA...
+                                            </div>
+                                        )}
+                                        {dvlaError && (
+                                            <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 rounded-lg p-3">
+                                                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                                {dvlaError}
+                                            </div>
+                                        )}
+                                        {dvlaData && !dvlaLoading && (
+                                            <div className="space-y-2">
+                                                {[
+                                                    { label: "Make", value: dvlaData.make },
+                                                    { label: "Model", value: dvlaData.model },
+                                                    { label: "Year", value: dvlaData.year },
+                                                    { label: "Colour", value: dvlaData.color },
+                                                    { label: "Fuel Type", value: dvlaData.fuel_type },
+                                                    { label: "Engine (cc)", value: dvlaData.engine_capacity ? `${dvlaData.engine_capacity} cc` : null },
+                                                    { label: "CO₂ (g/km)", value: dvlaData.co2_emissions ? `${dvlaData.co2_emissions} g/km` : null },
+                                                    { label: "Tax Status", value: dvlaData.tax_status, badge: true },
+                                                    { label: "MOT Status", value: dvlaData.mot_status, badge: true },
+                                                    { label: "MOT Expiry", value: dvlaData.mot_due_date ? format(new Date(dvlaData.mot_due_date), "dd MMM yyyy") : null },
+                                                ].filter(r => r.value).map(row => (
+                                                    <div key={row.label} className="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+                                                        <span className="text-xs text-slate-500">{row.label}</span>
+                                                        {row.badge ? (
+                                                            <Badge className={cn("text-xs",
+                                                                row.value?.toLowerCase().includes("taxed") || row.value?.toLowerCase() === "valid"
+                                                                    ? "bg-green-100 text-green-700"
+                                                                    : row.value?.toLowerCase().includes("not") || row.value?.toLowerCase().includes("sorn")
+                                                                        ? "bg-red-100 text-red-700"
+                                                                        : "bg-slate-100 text-slate-600"
+                                                            )}>
+                                                                {row.value}
+                                                            </Badge>
+                                                        ) : (
+                                                            <span className="text-xs font-semibold text-slate-800">{row.value}</span>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                <p className="text-xs text-slate-400 pt-1 text-center">Source: DVLA</p>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
 
                                 {vehicle.notes && (
                                     <Card className="border-0 shadow-sm">
