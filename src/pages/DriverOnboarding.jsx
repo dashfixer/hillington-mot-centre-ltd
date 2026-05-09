@@ -1,21 +1,24 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { 
     UserPlus, Search, CheckCircle2, Clock, AlertCircle, 
-    TrendingUp, Users, FileCheck
+    TrendingUp, Users, FileCheck, UserX, Trash2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { differenceInWeeks } from "date-fns";
+import { toast } from "sonner";
 import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
 import BulkOnboardingWizard from "@/components/onboarding/BulkOnboardingWizard";
 import OnboardingProgressCard from "@/components/onboarding/OnboardingProgressCard";
 
 const Driver = base44.entities.Driver;
 const OnboardingChecklist = base44.entities.OnboardingChecklist;
+const DriverAssignment = base44.entities.DriverAssignment;
 
 export default function DriverOnboardingPage() {
     const [searchTerm, setSearchTerm] = useState("");
@@ -33,10 +36,50 @@ export default function DriverOnboardingPage() {
         queryFn: () => OnboardingChecklist.list('-created_date')
     });
 
+    const { data: allAssignments = [] } = useQuery({
+        queryKey: ['all-assignments'],
+        queryFn: () => DriverAssignment.list('-created_date', 500)
+    });
+
+    const queryClient = useQueryClient();
+
+    const removeStaleDriverMutation = useMutation({
+        mutationFn: async (driver) => {
+            // Delete their onboarding record(s)
+            const records = onboardingRecords.filter(r => r.driver_id === driver.id);
+            await Promise.all(records.map(r => OnboardingChecklist.delete(r.id)));
+            // Set driver to inactive
+            await Driver.update(driver.id, { status: 'inactive' });
+        },
+        onSuccess: (_, driver) => {
+            queryClient.invalidateQueries({ queryKey: ['onboarding-checklists'] });
+            queryClient.invalidateQueries({ queryKey: ['drivers'] });
+            toast.success(`${driver.full_name} removed from onboarding and set to inactive`);
+        }
+    });
+
     // Get drivers without onboarding records
     const driversWithoutOnboarding = drivers.filter(driver => 
         !onboardingRecords.some(record => record.driver_id === driver.id)
     );
+
+    // Drivers with onboarding records but no vehicle assignment for 4+ weeks
+    const staleDrivers = drivers.filter(driver => {
+        const hasOnboarding = onboardingRecords.some(r => r.driver_id === driver.id);
+        if (!hasOnboarding) return false;
+        if (driver.status === 'inactive') return false;
+        const driverAssignments = allAssignments.filter(a => a.driver_id === driver.id);
+        if (driverAssignments.length === 0) {
+            // Never assigned — check how long they've been a driver
+            const weeksOld = differenceInWeeks(new Date(), new Date(driver.created_date));
+            return weeksOld >= 4;
+        }
+        const mostRecent = driverAssignments.sort((a, b) => new Date(b.start_date) - new Date(a.start_date))[0];
+        const isCurrentlyAssigned = mostRecent.is_current;
+        if (isCurrentlyAssigned) return false;
+        const endDate = mostRecent.end_date ? new Date(mostRecent.end_date) : new Date(mostRecent.start_date);
+        return differenceInWeeks(new Date(), endDate) >= 4;
+    });
 
     // Filter onboarding records
     const filteredRecords = onboardingRecords.filter(record =>
@@ -171,6 +214,40 @@ export default function DriverOnboardingPage() {
                         </div>
                     </CardContent>
                 </Card>
+
+                {/* Stale Drivers Warning */}
+                {staleDrivers.length > 0 && (
+                    <Card className="border-0 shadow-sm mb-6 border-l-4 border-l-amber-400 bg-amber-50">
+                        <CardHeader className="pb-3">
+                            <CardTitle className="flex items-center gap-2 text-amber-800 text-base">
+                                <UserX className="w-5 h-5" />
+                                Likely Inactive Drivers ({staleDrivers.length})
+                                <Badge className="bg-amber-200 text-amber-800 border-0 ml-1">No vehicle for 4+ weeks</Badge>
+                            </CardTitle>
+                            <p className="text-sm text-amber-700">These drivers haven't been assigned a vehicle in over 4 weeks and may no longer be active.</p>
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                            {staleDrivers.map(driver => (
+                                <div key={driver.id} className="flex items-center justify-between bg-white rounded-lg px-4 py-3 border border-amber-100">
+                                    <div>
+                                        <p className="font-medium text-slate-900">{driver.full_name}</p>
+                                        {driver.email && <p className="text-sm text-slate-500">{driver.email}</p>}
+                                    </div>
+                                    <Button
+                                        size="sm"
+                                        variant="destructive"
+                                        onClick={() => removeStaleDriverMutation.mutate(driver)}
+                                        disabled={removeStaleDriverMutation.isPending}
+                                        className="gap-1"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        Remove
+                                    </Button>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Onboarding Records */}
                 <Card className="border-0 shadow-sm">
