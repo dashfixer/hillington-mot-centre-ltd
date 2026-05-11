@@ -52,6 +52,15 @@ export default function DriversPage() {
         queryFn: () => base44.entities.DriverFine.list()
     });
 
+    const { data: allAssignments = [] } = useQuery({
+        queryKey: ['driver-assignments'],
+        queryFn: () => base44.entities.DriverAssignment.list()
+    });
+
+    const assignedDriverIds = new Set(
+        allAssignments.filter(a => a.is_current).map(a => a.driver_id)
+    );
+
     const { data: recentStatusUpdates = [] } = useQuery({
         queryKey: ['driver-online-status'],
         queryFn: () => base44.entities.DriverStatusUpdate.list('-created_date', 200),
@@ -343,6 +352,7 @@ export default function DriversPage() {
                                         onEdit={() => handleEdit(driver)}
                                         outstandingFines={getDriverOutstandingFines(driver.id)}
                                         isOnline={onlineDriverIds.has(driver.id)}
+                                        isUnassigned={!assignedDriverIds.has(driver.id)}
                                     />
                                 ))}
                             </div>

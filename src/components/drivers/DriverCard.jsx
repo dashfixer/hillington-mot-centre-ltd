@@ -5,7 +5,7 @@ import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, Alert
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0, isOnline }) {
+export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0, isOnline, isUnassigned }) {
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"
@@ -23,7 +23,7 @@ export default function DriverCard({ driver, onView, onEdit, showActions = true,
     const badgeStatus = getExpiryStatus(driver.taxi_badge_expiry);
 
     return (
-        <Card className="p-5 bg-white border-0 shadow-sm hover:shadow-md transition-all duration-300">
+        <Card className={cn("p-5 bg-white border-0 shadow-sm hover:shadow-md transition-all duration-300", isUnassigned && "opacity-50 grayscale")}>
             <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
                     <div className="p-3 bg-blue-600 rounded-xl">
