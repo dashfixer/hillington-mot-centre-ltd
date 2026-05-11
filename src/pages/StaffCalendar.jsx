@@ -77,33 +77,11 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.User.list()
     });
 
-    // Fetch all driver assignments to check last vehicle date
-    const { data: allAssignments = [] } = useQuery({
-        queryKey: ["all-assignments"],
-        queryFn: () => base44.entities.DriverAssignment.list("-end_date", 500)
-    });
-
-    // Filter out drivers who left their vehicle more than 3 weeks ago
-    const THREE_WEEKS_MS = 21 * 24 * 60 * 60 * 1000;
-    const now = new Date();
-
     // Non-driver staff (admin, user, mechanic)
     const staff = allStaff.filter(member => member.role !== 'driver');
 
-    // Drivers (role === 'driver'), filtered to active/recent ones
-    const drivers = allStaff.filter(member => {
-        if (member.role !== 'driver') return false;
-        const driverAssignments = allAssignments.filter(a => a.driver_id === member.id);
-        if (driverAssignments.length === 0) return false;
-        const hasCurrent = driverAssignments.some(a => a.is_current);
-        if (hasCurrent) return true;
-        const mostRecentEnd = driverAssignments
-            .filter(a => a.end_date)
-            .map(a => new Date(a.end_date))
-            .sort((a, b) => b - a)[0];
-        if (!mostRecentEnd) return true;
-        return (now - mostRecentEnd) <= THREE_WEEKS_MS;
-    });
+    // Drivers — all users with role === 'driver'
+    const drivers = allStaff.filter(member => member.role === 'driver');
 
     // Active group based on switch
     const activeGroup = calendarMode === "staff" ? staff : drivers;
