@@ -588,11 +588,11 @@ export default function StaffCalendar() {
 
             {/* Add Leave Modal */}
             <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
-                <DialogContent className="max-w-md">
+                <DialogContent className="max-w-md flex flex-col max-h-[90vh]">
                     <DialogHeader>
                         <DialogTitle>Add Leave Entry</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4 pt-2">
+                    <div className="space-y-4 pt-2 overflow-y-auto pr-1">
                         <div className="space-y-2">
                             <Label>Staff Member *</Label>
                             <Select value={form.user_id} onValueChange={handleStaffSelect}>
