@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     ChevronLeft, ChevronRight, Plus, Calendar, Users,
-    Trash2, Clock, TrendingDown, X
+    Trash2, Clock, TrendingDown, X, Car
 } from "lucide-react";
 import {
     format, startOfMonth, endOfMonth, eachDayOfInterval,
@@ -43,6 +43,7 @@ export default function StaffCalendar() {
     const [selectedDay, setSelectedDay] = useState(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [activeTab, setActiveTab] = useState("calendar"); // "calendar" | "tally"
+    const [calendarMode, setCalendarMode] = useState("staff"); // "staff" | "drivers"
     const [filterUser, setFilterUser] = useState("all");
     const [tallyYear, setTallyYear] = useState(new Date().getFullYear());
 
@@ -86,28 +87,26 @@ export default function StaffCalendar() {
     const THREE_WEEKS_MS = 21 * 24 * 60 * 60 * 1000;
     const now = new Date();
 
-    const staff = allStaff.filter(member => {
-        if (member.role !== 'driver') return true; // always show non-drivers
+    // Non-driver staff (admin, user, mechanic)
+    const staff = allStaff.filter(member => member.role !== 'driver');
 
-        // Find this driver's assignments (matched by email or id via user_id on DriverAssignment)
+    // Drivers (role === 'driver'), filtered to active/recent ones
+    const drivers = allStaff.filter(member => {
+        if (member.role !== 'driver') return false;
         const driverAssignments = allAssignments.filter(a => a.driver_id === member.id);
-
-        if (driverAssignments.length === 0) return false; // never assigned, exclude
-
-        // Check if any current assignment exists
+        if (driverAssignments.length === 0) return false;
         const hasCurrent = driverAssignments.some(a => a.is_current);
         if (hasCurrent) return true;
-
-        // Find the most recent end_date
         const mostRecentEnd = driverAssignments
             .filter(a => a.end_date)
             .map(a => new Date(a.end_date))
             .sort((a, b) => b - a)[0];
-
-        if (!mostRecentEnd) return true; // no end date, keep them
-
+        if (!mostRecentEnd) return true;
         return (now - mostRecentEnd) <= THREE_WEEKS_MS;
     });
+
+    // Active group based on switch
+    const activeGroup = calendarMode === "staff" ? staff : drivers;
 
     // Fetch all leave entries
     const { data: leaves = [] } = useQuery({
@@ -140,7 +139,7 @@ export default function StaffCalendar() {
     };
 
     const handleStaffSelect = (userId) => {
-        const member = staff.find(s => s.id === userId);
+        const member = activeGroup.find(s => s.id === userId);
         if (member) {
             setForm(f => ({
                 ...f,
@@ -213,15 +212,22 @@ export default function StaffCalendar() {
     const startDayOfWeek = (getDay(monthStart) + 6) % 7; // 0=Mon
     const paddingDays = Array(startDayOfWeek).fill(null);
 
-    // Filter leaves to current month for the calendar
+    // Active group user IDs for filtering leaves
+    const activeGroupIds = new Set(activeGroup.map(m => m.id));
+
+    // Filter leaves to current month for the calendar — only show current group's members
     const monthLeaves = leaves.filter(l => {
         const d = parseISO(l.date);
-        return isSameMonth(d, currentMonth) && (filterUser === "all" || l.user_id === filterUser);
+        return isSameMonth(d, currentMonth)
+            && activeGroupIds.has(l.user_id)
+            && (filterUser === "all" || l.user_id === filterUser);
     });
 
     const getLeavesForDay = (day) => monthLeaves.filter(l => isSameDay(parseISO(l.date), day));
 
-    const HOLIDAY_ALLOWANCE = 28;
+    const STAFF_HOLIDAY_ALLOWANCE = 28;
+    const DRIVER_HOLIDAY_ALLOWANCE = 14;
+    const HOLIDAY_ALLOWANCE = calendarMode === "drivers" ? DRIVER_HOLIDAY_ALLOWANCE : STAFF_HOLIDAY_ALLOWANCE;
 
     // Format hours as "Xd Yh" e.g. 70h → "8d 6h"
     const formatDaysHours = (hours) => {
@@ -239,8 +245,8 @@ export default function StaffCalendar() {
         return formatDaysHours(remainingHours);
     };
 
-    // Tally calculations — filtered by selected year
-    const tallyByUser = staff.map(member => {
+    // Tally calculations — filtered by selected year and active group
+    const tallyByUser = activeGroup.map(member => {
         const isDriver = member.role === 'driver';
         const memberLeaves = leaves.filter(l => {
             if (l.user_id !== member.id || l.status === "rejected") return false;
@@ -255,17 +261,19 @@ export default function StaffCalendar() {
             byType[t] = typeHours;
         });
         const holidayDays = totalDays;
-        const remainingHolidays = isDriver ? null : Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
+        const remainingHolidays = Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
         return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays, isDriver };
-    }).filter(m => m.leaveCount > 0 || staff.length <= 20);
+    }).filter(m => m.leaveCount > 0 || activeGroup.length <= 20);
 
-    const selectedDayLeaves = selectedDay ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay)) : [];
+    const selectedDayLeaves = selectedDay
+        ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay) && activeGroupIds.has(l.user_id))
+        : [];
 
     return (
         <div className="min-h-screen bg-slate-50">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                     <div>
                         <h1 className="text-3xl font-bold text-slate-900">Staff Calendar</h1>
                         <p className="text-slate-500 mt-1">Track holidays, sick days and time off</p>
@@ -273,6 +281,38 @@ export default function StaffCalendar() {
                     <Button onClick={() => { resetForm(); setShowAddModal(true); }} className="bg-slate-900 hover:bg-slate-800">
                         <Plus className="w-4 h-4 mr-2" /> Add Leave
                     </Button>
+                </div>
+
+                {/* Staff / Drivers toggle */}
+                <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit mb-6 shadow-sm">
+                    <button
+                        onClick={() => { setCalendarMode("staff"); setFilterUser("all"); setSelectedDay(null); }}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            calendarMode === "staff"
+                                ? "bg-slate-900 text-white shadow"
+                                : "text-slate-600 hover:bg-slate-50"
+                        )}
+                    >
+                        <Users className="w-4 h-4" /> Staff
+                        <span className={cn("text-xs px-1.5 py-0.5 rounded-full", calendarMode === "staff" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>
+                            {staff.length}
+                        </span>
+                    </button>
+                    <button
+                        onClick={() => { setCalendarMode("drivers"); setFilterUser("all"); setSelectedDay(null); }}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            calendarMode === "drivers"
+                                ? "bg-blue-600 text-white shadow"
+                                : "text-slate-600 hover:bg-slate-50"
+                        )}
+                    >
+                        <Car className="w-4 h-4" /> Drivers
+                        <span className={cn("text-xs px-1.5 py-0.5 rounded-full", calendarMode === "drivers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>
+                            {drivers.length}
+                        </span>
+                    </button>
                 </div>
 
                 {/* Tabs */}
@@ -315,10 +355,10 @@ export default function StaffCalendar() {
                                                 <SelectValue placeholder="All staff" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="all">All Staff</SelectItem>
-                                                {staff.map(s => (
-                                                    <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
-                                                ))}
+                                            <SelectItem value="all">{calendarMode === "drivers" ? "All Drivers" : "All Staff"}</SelectItem>
+                                            {activeGroup.map(s => (
+                                               <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
+                                            ))}
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -474,14 +514,16 @@ export default function StaffCalendar() {
                             <button onClick={() => setTallyYear(y => y + 1)} className="p-1.5 rounded-lg hover:bg-slate-200 transition-colors bg-white border border-slate-200">
                                 <ChevronRight className="w-4 h-4" />
                             </button>
-                            <span className="text-xs text-slate-400 ml-2">1 Jan {tallyYear} – 31 Dec {tallyYear} · Holiday allowance: {HOLIDAY_ALLOWANCE} days/year</span>
+                            <span className="text-xs text-slate-400 ml-2">
+                                1 Jan {tallyYear} – 31 Dec {tallyYear} · {calendarMode === "drivers" ? "Drivers" : "Staff"} holiday allowance: {HOLIDAY_ALLOWANCE} days/year
+                            </span>
                         </div>
 
-                        {/* Per-staff cards */}
+                        {/* Per-staff/driver cards */}
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                             {tallyByUser.map(member => {
                                 const pct = Math.min(100, (member.holidayDays / HOLIDAY_ALLOWANCE) * 100);
-                                const isOver = !member.isDriver && member.holidayDays > HOLIDAY_ALLOWANCE;
+                                const isOver = member.holidayDays > HOLIDAY_ALLOWANCE;
                                 return (
                                     <Card key={member.id} className="border-0 shadow-sm hover:shadow-md transition-all">
                                         <CardHeader className="pb-2">
@@ -489,34 +531,28 @@ export default function StaffCalendar() {
                                                 <div>
                                                     <CardTitle className="text-base">{member.full_name}</CardTitle>
                                                     <p className="text-xs text-slate-400">{member.email}</p>
-                                                    {member.isDriver && (
-                                                        <span className="text-xs bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full mt-1 inline-block">Self-employed driver</span>
-                                                    )}
                                                 </div>
                                                 <div className="text-right">
                                                     <div className={cn("text-2xl font-bold", isOver ? "text-red-600" : "text-slate-900")}>{formatDaysHours(member.totalHours)}</div>
-                                                    <div className="text-xs text-slate-400">{member.isDriver ? "days off" : `of ${HOLIDAY_ALLOWANCE} days used`}</div>
+                                                    <div className="text-xs text-slate-400">of {HOLIDAY_ALLOWANCE} days used</div>
                                                 </div>
                                             </div>
                                         </CardHeader>
                                         <CardContent>
-                                            {/* Show allowance bar only for non-drivers */}
-                                            {!member.isDriver && (
-                                                <div className="mb-3">
-                                                    <div className="flex justify-between text-xs mb-1">
-                                                        <span className="text-slate-500">Allowance used (all leave)</span>
-                                                        <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                            {isOver ? `${formatDaysHours(member.totalHours - HOLIDAY_ALLOWANCE * 8)} over` : `${formatRemaining(member.totalHours)} remaining`}
-                                                        </span>
-                                                    </div>
-                                                    <div className="w-full bg-slate-100 rounded-full h-2.5">
-                                                        <div
-                                                            className={cn("h-2.5 rounded-full transition-all", isOver ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-green-500")}
-                                                            style={{ width: `${pct}%` }}
-                                                        />
-                                                    </div>
+                                            <div className="mb-3">
+                                                <div className="flex justify-between text-xs mb-1">
+                                                    <span className="text-slate-500">Allowance used</span>
+                                                    <span className={cn("font-semibold", isOver ? "text-red-600" : member.remainingHolidays <= 3 ? "text-amber-600" : "text-green-600")}>
+                                                        {isOver ? `${formatDaysHours((member.holidayDays - HOLIDAY_ALLOWANCE) * 8)} over` : `${formatRemaining(member.totalHours)} remaining`}
+                                                    </span>
                                                 </div>
-                                            )}
+                                                <div className="w-full bg-slate-100 rounded-full h-2.5">
+                                                    <div
+                                                        className={cn("h-2.5 rounded-full transition-all", isOver ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-green-500")}
+                                                        style={{ width: `${pct}%` }}
+                                                    />
+                                                </div>
+                                            </div>
                                             {/* By type breakdown */}
                                             <div className="space-y-1.5">
                                                 {Object.entries(LEAVE_TYPES).map(([key, cfg]) => {
@@ -562,15 +598,12 @@ export default function StaffCalendar() {
                                         </thead>
                                         <tbody>
                                             {tallyByUser.map((member, i) => (
-                                                <tr key={member.id} className={i % 2 === 0 ? "bg-slate-50/50" : ""}>
-                                                    <td className="py-2 px-3 font-medium text-slate-900">
-                                                        {member.full_name}
-                                                        {member.isDriver && <span className="ml-1.5 text-xs text-slate-400">(driver)</span>}
-                                                    </td>
-                                                    <td className="py-2 px-3 text-center text-blue-700 font-semibold">{formatDaysHours(member.totalHours)}</td>
-                                                    <td className={cn("py-2 px-3 text-center font-semibold", member.isDriver ? "text-slate-400" : member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 5 ? "text-amber-600" : "text-green-600")}>
-                                                        {member.isDriver ? "—" : formatRemaining(member.totalHours)}
-                                                    </td>
+                                            <tr key={member.id} className={i % 2 === 0 ? "bg-slate-50/50" : ""}>
+                                            <td className="py-2 px-3 font-medium text-slate-900">{member.full_name}</td>
+                                            <td className="py-2 px-3 text-center text-blue-700 font-semibold">{formatDaysHours(member.totalHours)}</td>
+                                            <td className={cn("py-2 px-3 text-center font-semibold", member.remainingHolidays === 0 ? "text-red-600" : member.remainingHolidays <= 3 ? "text-amber-600" : "text-green-600")}>
+                                               {formatRemaining(member.totalHours)}
+                                            </td>
                                                     <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.sick || 0)}</td>
                                                     <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.appointment || 0)}</td>
                                                     <td className="py-2 px-3 text-center text-slate-600">{formatDaysHours(member.byType.other || 0)}</td>
@@ -596,9 +629,9 @@ export default function StaffCalendar() {
                         <div className="space-y-2">
                             <Label>Staff Member *</Label>
                             <Select value={form.user_id} onValueChange={handleStaffSelect}>
-                                <SelectTrigger><SelectValue placeholder="Select staff member..." /></SelectTrigger>
+                                <SelectTrigger><SelectValue placeholder={calendarMode === "drivers" ? "Select driver..." : "Select staff member..."} /></SelectTrigger>
                                 <SelectContent>
-                                    {staff.map(s => (
+                                    {activeGroup.map(s => (
                                         <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
                                     ))}
                                 </SelectContent>
