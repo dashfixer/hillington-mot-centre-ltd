@@ -77,11 +77,24 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.User.list()
     });
 
-    // Non-driver staff (admin, user, mechanic only)
-    const staff = allStaff.filter(member => ['admin', 'user', 'mechanic'].includes(member.role));
+    // Fetch all Driver entity records to get their emails
+    const { data: driverRecords = [] } = useQuery({
+        queryKey: ["driver-records-calendar"],
+        queryFn: () => base44.entities.Driver.list()
+    });
 
-    // Drivers — all users with role === 'driver'
-    const drivers = allStaff.filter(member => member.role === 'driver');
+    const driverEmails = new Set(driverRecords.map(d => d.email).filter(Boolean));
+
+    // Non-driver staff: has a staff role AND email doesn't match a Driver record
+    const staff = allStaff.filter(member =>
+        ['admin', 'user', 'mechanic'].includes(member.role) &&
+        !driverEmails.has(member.email)
+    );
+
+    // Drivers — users with role 'driver' OR whose email matches a Driver entity record
+    const drivers = allStaff.filter(member =>
+        member.role === 'driver' || driverEmails.has(member.email)
+    );
 
     // Active group based on switch
     const activeGroup = calendarMode === "staff" ? staff : drivers;
