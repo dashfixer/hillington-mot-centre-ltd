@@ -18,6 +18,7 @@ import {
     getDay, addMonths, subMonths, isSameDay, isSameMonth,
     isWeekend, parseISO
 } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -51,10 +52,23 @@ export default function StaffCalendar() {
         user_email: "",
         leave_type: "holiday",
         date: "",
+        date_to: "",
         hours: 8,
         notes: "",
         status: "approved"
     });
+
+    // For date range: list of weekdays between date and date_to, with checked state
+    const [rangeDays, setRangeDays] = useState([]);
+
+    const buildRangeDays = (from, to) => {
+        if (!from || !to) { setRangeDays([]); return; }
+        const start = parseISO(from);
+        const end = parseISO(to);
+        if (end < start) { setRangeDays([]); return; }
+        const all = eachDayOfInterval({ start, end });
+        setRangeDays(all.map(d => ({ date: d, checked: !isWeekend(d) })));
+    };
 
     // Fetch all staff (users)
     const { data: allStaff = [] } = useQuery({
@@ -120,10 +134,10 @@ export default function StaffCalendar() {
         }
     });
 
-    const resetForm = () => setForm({
-        user_id: "", user_name: "", user_email: "",
-        leave_type: "holiday", date: "", hours: 8, notes: "", status: "approved"
-    });
+    const resetForm = () => {
+        setForm({ user_id: "", user_name: "", user_email: "", leave_type: "holiday", date: "", date_to: "", hours: 8, notes: "", status: "approved" });
+        setRangeDays([]);
+    };
 
     const handleStaffSelect = (userId) => {
         const member = staff.find(s => s.id === userId);
@@ -137,9 +151,48 @@ export default function StaffCalendar() {
         }
     };
 
+    const bulkCreateMutation = useMutation({
+        mutationFn: async (entries) => {
+            for (const entry of entries) {
+                await base44.entities.StaffLeave.create(entry);
+            }
+        },
+        onSuccess: (_, entries) => {
+            queryClient.invalidateQueries({ queryKey: ["staff-leave"] });
+            setShowAddModal(false);
+            resetForm();
+            toast.success(`${entries.length} leave day(s) added`);
+        },
+        onError: (e) => toast.error("Failed: " + e.message)
+    });
+
     const handleSubmit = () => {
-        if (!form.user_id || !form.date || !form.hours) {
+        if (!form.user_id || !form.hours) {
             toast.error("Please fill in all required fields");
+            return;
+        }
+        // Date range mode
+        if (form.date && form.date_to) {
+            const selected = rangeDays.filter(d => d.checked);
+            if (selected.length === 0) {
+                toast.error("No days selected in range");
+                return;
+            }
+            const entries = selected.map(d => ({
+                user_id: form.user_id,
+                user_name: form.user_name,
+                user_email: form.user_email,
+                leave_type: form.leave_type,
+                date: format(d.date, "yyyy-MM-dd"),
+                hours: form.hours,
+                notes: form.notes,
+                status: form.status
+            }));
+            bulkCreateMutation.mutate(entries);
+            return;
+        }
+        if (!form.date) {
+            toast.error("Please select a date");
             return;
         }
         createMutation.mutate(form);
@@ -552,27 +605,72 @@ export default function StaffCalendar() {
                             </Select>
                         </div>
 
+                        <div className="space-y-2">
+                            <Label>Leave Type *</Label>
+                            <Select value={form.leave_type} onValueChange={v => setForm(f => ({ ...f, leave_type: v }))}>
+                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {Object.entries(LEAVE_TYPES).map(([k, v]) => (
+                                        <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-2">
-                                <Label>Date *</Label>
+                                <Label>From Date *</Label>
                                 <Input
                                     type="date"
                                     value={form.date}
-                                    onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                                    onChange={e => {
+                                        const val = e.target.value;
+                                        setForm(f => ({ ...f, date: val }));
+                                        buildRangeDays(val, form.date_to);
+                                    }}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Leave Type *</Label>
-                                <Select value={form.leave_type} onValueChange={v => setForm(f => ({ ...f, leave_type: v }))}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(LEAVE_TYPES).map(([k, v]) => (
-                                            <SelectItem key={k} value={k}>{v.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Label>To Date <span className="text-slate-400 font-normal">(optional)</span></Label>
+                                <Input
+                                    type="date"
+                                    value={form.date_to}
+                                    onChange={e => {
+                                        const val = e.target.value;
+                                        setForm(f => ({ ...f, date_to: val }));
+                                        buildRangeDays(form.date, val);
+                                    }}
+                                />
                             </div>
                         </div>
+
+                        {/* Day picker for range */}
+                        {rangeDays.length > 0 && (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <Label>Days to Include ({rangeDays.filter(d => d.checked).length} selected)</Label>
+                                    <div className="flex gap-2">
+                                        <button type="button" onClick={() => setRangeDays(d => d.map(x => ({ ...x, checked: !isWeekend(x.date) })))} className="text-xs text-blue-600 hover:underline">Weekdays only</button>
+                                        <span className="text-slate-300">|</span>
+                                        <button type="button" onClick={() => setRangeDays(d => d.map(x => ({ ...x, checked: true })))} className="text-xs text-blue-600 hover:underline">All</button>
+                                        <span className="text-slate-300">|</span>
+                                        <button type="button" onClick={() => setRangeDays(d => d.map(x => ({ ...x, checked: false })))} className="text-xs text-slate-500 hover:underline">None</button>
+                                    </div>
+                                </div>
+                                <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 grid grid-cols-2 gap-1">
+                                    {rangeDays.map((d, i) => (
+                                        <label key={i} className={cn("flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer hover:bg-slate-50 text-sm", isWeekend(d.date) ? "text-slate-400" : "text-slate-700", !d.checked && "opacity-50")}>
+                                            <Checkbox
+                                                checked={d.checked}
+                                                onCheckedChange={v => setRangeDays(prev => prev.map((x, j) => j === i ? { ...x, checked: !!v } : x))}
+                                            />
+                                            <span>{format(d.date, "EEE dd MMM")}</span>
+                                            {isWeekend(d.date) && <span className="text-xs text-slate-400">(weekend)</span>}
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="space-y-2">
                             <Label>Hours *</Label>
@@ -617,9 +715,10 @@ export default function StaffCalendar() {
                             <Button
                                 className="flex-1 bg-slate-900 hover:bg-slate-800"
                                 onClick={handleSubmit}
-                                disabled={createMutation.isPending}
+                                disabled={createMutation.isPending || bulkCreateMutation.isPending}
                             >
-                                {createMutation.isPending ? "Adding..." : "Add Leave"}
+                                {(createMutation.isPending || bulkCreateMutation.isPending) ? "Adding..." : 
+                                    rangeDays.length > 0 ? `Add ${rangeDays.filter(d => d.checked).length} Day(s)` : "Add Leave"}
                             </Button>
                         </div>
                     </div>
