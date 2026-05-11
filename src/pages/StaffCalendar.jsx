@@ -676,7 +676,7 @@ export default function StaffCalendar() {
                             <Label>Hours *</Label>
                             <Select value={String(form.hours)} onValueChange={v => setForm(f => ({ ...f, hours: parseFloat(v) }))}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="max-h-48 overflow-y-auto">
                                     {HOURS_OPTIONS.map(h => (
                                         <SelectItem key={h} value={String(h)}>
                                             {h}h {h === 8 ? "(Full Day)" : h === 4 ? "(Half Day)" : `(${(h / 8 * 100).toFixed(0)}% of day)`}
