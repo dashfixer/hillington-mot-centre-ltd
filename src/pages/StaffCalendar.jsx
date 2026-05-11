@@ -592,7 +592,7 @@ export default function StaffCalendar() {
                     <DialogHeader>
                         <DialogTitle>Add Leave Entry</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4 pt-2 overflow-y-auto pr-1">
+                    <div className="space-y-4 pt-2 overflow-y-auto flex-1 pr-1">
                         <div className="space-y-2">
                             <Label>Staff Member *</Label>
                             <Select value={form.user_id} onValueChange={handleStaffSelect}>
@@ -710,17 +710,17 @@ export default function StaffCalendar() {
                             />
                         </div>
 
-                        <div className="flex gap-3 pt-2">
-                            <Button variant="outline" className="flex-1" onClick={() => setShowAddModal(false)}>Cancel</Button>
-                            <Button
-                                className="flex-1 bg-slate-900 hover:bg-slate-800"
-                                onClick={handleSubmit}
-                                disabled={createMutation.isPending || bulkCreateMutation.isPending}
-                            >
-                                {(createMutation.isPending || bulkCreateMutation.isPending) ? "Adding..." : 
-                                    rangeDays.length > 0 ? `Add ${rangeDays.filter(d => d.checked).length} Day(s)` : "Add Leave"}
-                            </Button>
-                        </div>
+                    </div>
+                    <div className="flex gap-3 pt-3 border-t border-slate-100 mt-2">
+                        <Button variant="outline" className="flex-1" onClick={() => setShowAddModal(false)}>Cancel</Button>
+                        <Button
+                            className="flex-1 bg-slate-900 hover:bg-slate-800"
+                            onClick={handleSubmit}
+                            disabled={createMutation.isPending || bulkCreateMutation.isPending}
+                        >
+                            {(createMutation.isPending || bulkCreateMutation.isPending) ? "Adding..." : 
+                                rangeDays.length > 0 ? `Add ${rangeDays.filter(d => d.checked).length} Day(s)` : "Add Leave"}
+                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>
