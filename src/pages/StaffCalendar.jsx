@@ -77,8 +77,8 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.User.list()
     });
 
-    // Non-driver staff (admin, user, mechanic)
-    const staff = allStaff.filter(member => member.role !== 'driver');
+    // Non-driver staff (admin, user, mechanic only)
+    const staff = allStaff.filter(member => ['admin', 'user', 'mechanic'].includes(member.role));
 
     // Drivers — all users with role === 'driver'
     const drivers = allStaff.filter(member => member.role === 'driver');
