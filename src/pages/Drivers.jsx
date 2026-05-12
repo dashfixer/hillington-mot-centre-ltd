@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 
 import { Card } from "@/components/ui/card";
 import { 
-    Users, Plus, Search, ArrowLeft, MessageSquare, Send, ChevronDown, ChevronUp, Archive
+    Users, Plus, Search, ArrowLeft, MessageSquare, Send, ChevronDown, ChevronUp, Archive, UserPlus
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -27,6 +27,7 @@ export default function DriversPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [massMessageOpen, setMassMessageOpen] = useState(false);
     const [sendingAppLinks, setSendingAppLinks] = useState(false);
+    const [bulkInviting, setBulkInviting] = useState(false);
     const [showInactive, setShowInactive] = useState(false);
     
     const queryClient = useQueryClient();
@@ -205,6 +206,41 @@ export default function DriversPage() {
         }
     };
 
+    const handleBulkInvite = async () => {
+        const driversWithEmail = drivers.filter(d => d.email && d.status === "active");
+        if (driversWithEmail.length === 0) {
+            toast.error("No active drivers with email addresses found");
+            return;
+        }
+        if (!confirm(`This will invite ${driversWithEmail.length} driver(s) to the app as users. They will receive an email invite. Continue?`)) return;
+
+        setBulkInviting(true);
+        let successCount = 0;
+        let failCount = 0;
+        const alreadyExists = [];
+
+        for (const d of driversWithEmail) {
+            try {
+                await base44.users.inviteUser(d.email, "user");
+                successCount++;
+            } catch (err) {
+                const msg = err?.message || "";
+                if (msg.toLowerCase().includes("already") || msg.toLowerCase().includes("exist")) {
+                    alreadyExists.push(d.full_name);
+                } else {
+                    failCount++;
+                }
+            }
+        }
+
+        setBulkInviting(false);
+
+        let summary = `Invited ${successCount} driver(s) successfully.`;
+        if (alreadyExists.length > 0) summary += ` ${alreadyExists.length} already had accounts.`;
+        if (failCount > 0) summary += ` ${failCount} failed.`;
+        toast.success(summary);
+    };
+
     const handleEdit = (driver) => {
         setEditingDriver(driver);
         setShowForm(true);
@@ -287,6 +323,14 @@ export default function DriversPage() {
                         </div>
                     </div>
                     <div className="flex gap-2 flex-wrap">
+                        <Button 
+                            variant="outline"
+                            onClick={handleBulkInvite}
+                            disabled={bulkInviting}
+                        >
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            {bulkInviting ? "Inviting..." : "Bulk Invite Drivers"}
+                        </Button>
                         <Button 
                             variant="outline"
                             onClick={handleSendAppLinkToAll}
