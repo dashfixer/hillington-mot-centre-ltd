@@ -13,12 +13,13 @@ Deno.serve(async (req) => {
         const allUsers = await base44.asServiceRole.entities.User.list();
         const allDrivers = await base44.asServiceRole.entities.Driver.list();
 
-        // Build a set of driver emails (lowercase)
-        const driverEmails = new Set(
-            allDrivers
-                .filter(d => d.email)
-                .map(d => d.email.toLowerCase().trim())
-        );
+        // Build a map of driver email -> driver record
+        const driverByEmail = {};
+        for (const d of allDrivers) {
+            if (d.email) {
+                driverByEmail[d.email.toLowerCase().trim()] = d;
+            }
+        }
 
         let updated = 0;
         let skipped = 0;
@@ -26,9 +27,21 @@ Deno.serve(async (req) => {
         for (const u of allUsers) {
             if (!u.email) continue;
             const email = u.email.toLowerCase().trim();
-            if (driverEmails.has(email) && u.role !== 'driver') {
-                await base44.asServiceRole.entities.User.update(u.id, { role: 'driver' });
-                updated++;
+            const matchedDriver = driverByEmail[email];
+            if (matchedDriver) {
+                const updateData = {};
+                if (u.role !== 'driver') updateData.role = 'driver';
+                // Update full_name if driver has one and user's name still looks like an email prefix
+                if (matchedDriver.full_name) {
+                    const looksLikeEmailPrefix = !u.full_name || u.full_name === email.split('@')[0];
+                    if (looksLikeEmailPrefix) updateData.full_name = matchedDriver.full_name;
+                }
+                if (Object.keys(updateData).length > 0) {
+                    await base44.asServiceRole.entities.User.update(u.id, updateData);
+                    updated++;
+                } else {
+                    skipped++;
+                }
             } else {
                 skipped++;
             }
