@@ -39,7 +39,7 @@ export default function Layout({ children, currentPageName }) {
         navigate(createPageUrl('MechanicPortal'), { replace: true });
         return null;
     }
-    if (user && user.role !== 'admin' && user.role !== 'mechanic' && currentPageName && !hasRedirected.current) {
+    if (user && (user.role === 'driver' || user.role === 'user') && user.role !== 'admin' && user.role !== 'mechanic' && currentPageName && !hasRedirected.current) {
         hasRedirected.current = true;
         navigate(createPageUrl('DriverDashboard'), { replace: true });
         return null;

@@ -221,7 +221,7 @@ export default function DriversPage() {
 
         for (const d of driversWithEmail) {
             try {
-                await base44.users.inviteUser(d.email, "user");
+                await base44.users.inviteUser(d.email, "driver");
                 successCount++;
             } catch (err) {
                 const msg = err?.message || "";
