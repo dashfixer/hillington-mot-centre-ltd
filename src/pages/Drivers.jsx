@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 
 import { Card } from "@/components/ui/card";
 import { 
-    Users, Plus, Search, ArrowLeft, MessageSquare, Send, ChevronDown, ChevronUp, Archive, UserPlus
+    Users, Plus, Search, ArrowLeft, MessageSquare, Send, ChevronDown, ChevronUp, Archive, UserPlus, RefreshCw
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -28,6 +28,7 @@ export default function DriversPage() {
     const [massMessageOpen, setMassMessageOpen] = useState(false);
     const [sendingAppLinks, setSendingAppLinks] = useState(false);
     const [bulkInviting, setBulkInviting] = useState(false);
+    const [syncingRoles, setSyncingRoles] = useState(false);
     const [showInactive, setShowInactive] = useState(false);
     
     const queryClient = useQueryClient();
@@ -241,6 +242,18 @@ export default function DriversPage() {
         toast.success(summary);
     };
 
+    const handleSyncDriverRoles = async () => {
+        if (!confirm("This will scan all existing users and automatically set their role to 'driver' if their email matches a driver record. Continue?")) return;
+        setSyncingRoles(true);
+        try {
+            const res = await base44.functions.invoke("autoAssignDriverRole", {});
+            toast.success(res.data?.message || "Sync complete");
+        } catch (err) {
+            toast.error(err?.message || "Sync failed");
+        }
+        setSyncingRoles(false);
+    };
+
     const handleEdit = (driver) => {
         setEditingDriver(driver);
         setShowForm(true);
@@ -323,6 +336,14 @@ export default function DriversPage() {
                         </div>
                     </div>
                     <div className="flex gap-2 flex-wrap">
+                        <Button 
+                            variant="outline"
+                            onClick={handleSyncDriverRoles}
+                            disabled={syncingRoles}
+                        >
+                            <RefreshCw className={`w-4 h-4 mr-2 ${syncingRoles ? "animate-spin" : ""}`} />
+                            {syncingRoles ? "Syncing..." : "Sync Driver Roles"}
+                        </Button>
                         <Button 
                             variant="outline"
                             onClick={handleBulkInvite}
