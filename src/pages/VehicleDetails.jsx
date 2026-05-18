@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Car, ArrowLeft, Calendar, Shield, FileCheck, Building2,
     UserCircle, Clock, Pencil, UserPlus, AlertTriangle, Wrench, Plus, Upload, CreditCard, MapPin, Home,
-    History, CheckCircle, DollarSign, Search, Loader2, Fuel, Gauge, RefreshCw, Info
+    History, CheckCircle, DollarSign, Search, Loader2, Fuel, Gauge, RefreshCw, Info, Trash2
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -157,6 +157,14 @@ export default function VehicleDetailsPage() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['vehicle-documents'] });
             toast.success("Document deleted");
+        }
+    });
+
+    const deleteMaintenanceMutation = useMutation({
+        mutationFn: (id) => MaintenanceSchedule.delete(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['vehicle-maintenance'] });
+            toast.success("Service record deleted");
         }
     });
 
@@ -703,13 +711,26 @@ export default function VehicleDetailsPage() {
                                                             )}
                                                         </div>
                                                     </div>
-                                                    {item.cost > 0 && (
-                                                        <div className="flex-shrink-0 text-right">
+                                                    <div className="flex items-center gap-3 flex-shrink-0">
+                                                        {item.cost > 0 && (
                                                             <span className="flex items-center gap-1 font-semibold text-slate-900 text-sm">
                                                                 <DollarSign className="w-3 h-3" />£{item.cost.toFixed(2)}
                                                             </span>
-                                                        </div>
-                                                    )}
+                                                        )}
+                                                        {item.type === "service" && (
+                                                            <button
+                                                                onClick={() => {
+                                                                    if (confirm("Delete this service record? This cannot be undone.")) {
+                                                                        deleteMaintenanceMutation.mutate(item.id);
+                                                                    }
+                                                                }}
+                                                                className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                                                title="Delete record"
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
