@@ -71,17 +71,30 @@ export default function StaffCalendar() {
         setRangeDays(all.map(d => ({ date: d, checked: !isWeekend(d) })));
     };
 
-    // Fetch all staff (users)
-    const { data: allStaff = [] } = useQuery({
+    // Fetch all users (for staff) and all Driver records
+    const { data: allUsers = [] } = useQuery({
         queryKey: ["staff-users"],
         queryFn: () => base44.entities.User.list()
     });
 
-    // Staff = anyone who is NOT a driver role
-    const staff = allStaff.filter(member => member.role !== 'driver');
+    const { data: allDriverRecords = [] } = useQuery({
+        queryKey: ["all-drivers"],
+        queryFn: () => base44.entities.Driver.list('-created_date', 200)
+    });
 
-    // Drivers = only users with role 'driver'
-    const drivers = allStaff.filter(member => member.role === 'driver');
+    // Staff = users who are NOT drivers (admin, user, mechanic, etc.)
+    const staff = allUsers.filter(member => member.role !== 'driver');
+
+    // Drivers = built from the Driver entity (all drivers regardless of sign-in status)
+    // We use driver.id as the user_id for leave tracking
+    const drivers = allDriverRecords
+        .filter(d => d.status === 'active')
+        .map(d => ({
+            id: d.id,
+            full_name: d.full_name,
+            email: d.email || '',
+            role: 'driver'
+        }));
 
     // Active group based on switch
     const activeGroup = calendarMode === "staff" ? staff : drivers;
