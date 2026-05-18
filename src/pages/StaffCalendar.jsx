@@ -254,7 +254,7 @@ export default function StaffCalendar() {
         const holidayDays = totalDays;
         const remainingHolidays = Math.max(0, HOLIDAY_ALLOWANCE - holidayDays);
         return { ...member, totalHours, totalDays, byType, leaveCount: memberLeaves.length, holidayDays, remainingHolidays, isDriver };
-    }).filter(m => m.leaveCount > 0 || activeGroup.length <= 20);
+    });
 
     const selectedDayLeaves = selectedDay
         ? leaves.filter(l => isSameDay(parseISO(l.date), selectedDay) && activeGroupIds.has(l.user_id))
