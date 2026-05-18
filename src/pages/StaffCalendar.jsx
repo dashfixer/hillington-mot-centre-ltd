@@ -82,7 +82,7 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.Driver.list('-created_date', 200)
     });
 
-    // Staff = users who are NOT drivers (admin, user, mechanic, etc.)
+    // Staff = anyone who is NOT a driver (includes admins, mechanics, regular users, etc.)
     const staff = allUsers.filter(member => member.role !== 'driver');
 
     // Drivers = built from the Driver entity (all drivers regardless of sign-in status)
