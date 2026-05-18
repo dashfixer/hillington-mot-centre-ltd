@@ -46,6 +46,8 @@ export default function StaffCalendar() {
     const [calendarMode, setCalendarMode] = useState("staff"); // "staff" | "drivers" | "mechanics"
     const [filterUser, setFilterUser] = useState("all");
     const [tallyYear, setTallyYear] = useState(new Date().getFullYear());
+    const [showAddMechanicModal, setShowAddMechanicModal] = useState(false);
+    const [mechanicForm, setMechanicForm] = useState({ full_name: "", email: "", phone: "" });
 
     const [form, setForm] = useState({
         user_id: "",
@@ -141,6 +143,25 @@ export default function StaffCalendar() {
     const resetForm = () => {
         setForm({ user_id: "", user_name: "", user_email: "", leave_type: "holiday", date: "", date_to: "", hours: 8, notes: "", status: "approved" });
         setRangeDays([]);
+    };
+
+    const addMechanicMutation = useMutation({
+        mutationFn: (data) => base44.entities.Mechanic.create({ ...data, status: "active" }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["all-mechanics"] });
+            setShowAddMechanicModal(false);
+            setMechanicForm({ full_name: "", email: "", phone: "" });
+            toast.success("Mechanic added");
+        },
+        onError: (e) => toast.error("Failed: " + e.message)
+    });
+
+    const handleAddMechanic = () => {
+        if (!mechanicForm.full_name.trim()) {
+            toast.error("Name is required");
+            return;
+        }
+        addMechanicMutation.mutate(mechanicForm);
     };
 
     const handleStaffSelect = (userId) => {
@@ -284,9 +305,16 @@ export default function StaffCalendar() {
                         <h1 className="text-3xl font-bold text-slate-900">Staff Calendar</h1>
                         <p className="text-slate-500 mt-1">Track holidays, sick days and time off</p>
                     </div>
-                    <Button onClick={() => { resetForm(); setShowAddModal(true); }} className="bg-slate-900 hover:bg-slate-800">
-                        <Plus className="w-4 h-4 mr-2" /> Add Leave
-                    </Button>
+                    <div className="flex gap-2">
+                        {calendarMode === "mechanics" && (
+                            <Button onClick={() => setShowAddMechanicModal(true)} variant="outline" className="border-orange-300 text-orange-700 hover:bg-orange-50">
+                                <Wrench className="w-4 h-4 mr-2" /> Add Mechanic
+                            </Button>
+                        )}
+                        <Button onClick={() => { resetForm(); setShowAddModal(true); }} className="bg-slate-900 hover:bg-slate-800">
+                            <Plus className="w-4 h-4 mr-2" /> Add Leave
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Staff / Drivers toggle */}
@@ -638,6 +666,52 @@ export default function StaffCalendar() {
                     </div>
                 )}
             </div>
+
+            {/* Add Mechanic Modal */}
+            <Dialog open={showAddMechanicModal} onOpenChange={setShowAddMechanicModal}>
+                <DialogContent className="max-w-sm">
+                    <DialogHeader>
+                        <DialogTitle>Add Mechanic</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 pt-2">
+                        <div className="space-y-2">
+                            <Label>Full Name *</Label>
+                            <Input
+                                value={mechanicForm.full_name}
+                                onChange={e => setMechanicForm(f => ({ ...f, full_name: e.target.value }))}
+                                placeholder="e.g. John Smith"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Email</Label>
+                            <Input
+                                type="email"
+                                value={mechanicForm.email}
+                                onChange={e => setMechanicForm(f => ({ ...f, email: e.target.value }))}
+                                placeholder="email@example.com"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Phone</Label>
+                            <Input
+                                value={mechanicForm.phone}
+                                onChange={e => setMechanicForm(f => ({ ...f, phone: e.target.value }))}
+                                placeholder="07700 000000"
+                            />
+                        </div>
+                    </div>
+                    <div className="flex gap-3 pt-3 border-t border-slate-100 mt-2">
+                        <Button variant="outline" className="flex-1" onClick={() => setShowAddMechanicModal(false)}>Cancel</Button>
+                        <Button
+                            className="flex-1 bg-orange-600 hover:bg-orange-700"
+                            onClick={handleAddMechanic}
+                            disabled={addMechanicMutation.isPending}
+                        >
+                            {addMechanicMutation.isPending ? "Adding..." : "Add Mechanic"}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             {/* Add Leave Modal */}
             <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
