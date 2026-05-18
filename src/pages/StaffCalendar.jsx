@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     ChevronLeft, ChevronRight, Plus, Calendar, Users,
-    Trash2, Clock, TrendingDown, X, Car
+    Trash2, Clock, TrendingDown, X, Car, Wrench
 } from "lucide-react";
 import {
     format, startOfMonth, endOfMonth, eachDayOfInterval,
@@ -43,7 +43,7 @@ export default function StaffCalendar() {
     const [selectedDay, setSelectedDay] = useState(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [activeTab, setActiveTab] = useState("calendar"); // "calendar" | "tally"
-    const [calendarMode, setCalendarMode] = useState("staff"); // "staff" | "drivers"
+    const [calendarMode, setCalendarMode] = useState("staff"); // "staff" | "drivers" | "mechanics"
     const [filterUser, setFilterUser] = useState("all");
     const [tallyYear, setTallyYear] = useState(new Date().getFullYear());
 
@@ -82,11 +82,13 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.Driver.list('-created_date', 200)
     });
 
-    // Staff = users who are NOT drivers (admin, user, mechanic, etc.)
-    const staff = allUsers.filter(member => member.role !== 'driver');
+    // Staff = users who are admin/user (not driver or mechanic)
+    const staff = allUsers.filter(member => member.role !== 'driver' && member.role !== 'mechanic');
+
+    // Mechanics = users with role mechanic
+    const mechanics = allUsers.filter(member => member.role === 'mechanic');
 
     // Drivers = built from the Driver entity (all drivers regardless of sign-in status)
-    // We use driver.id as the user_id for leave tracking
     const drivers = allDriverRecords
         .filter(d => d.status === 'active')
         .map(d => ({
@@ -97,7 +99,7 @@ export default function StaffCalendar() {
         }));
 
     // Active group based on switch
-    const activeGroup = calendarMode === "staff" ? staff : drivers;
+    const activeGroup = calendarMode === "staff" ? staff : calendarMode === "mechanics" ? mechanics : drivers;
 
     // Fetch all leave entries
     const { data: leaves = [] } = useQuery({
@@ -218,7 +220,8 @@ export default function StaffCalendar() {
 
     const STAFF_HOLIDAY_ALLOWANCE = 28;
     const DRIVER_HOLIDAY_ALLOWANCE = 14;
-    const HOLIDAY_ALLOWANCE = calendarMode === "drivers" ? DRIVER_HOLIDAY_ALLOWANCE : STAFF_HOLIDAY_ALLOWANCE;
+    const MECHANIC_HOLIDAY_ALLOWANCE = 28;
+    const HOLIDAY_ALLOWANCE = calendarMode === "drivers" ? DRIVER_HOLIDAY_ALLOWANCE : calendarMode === "mechanics" ? MECHANIC_HOLIDAY_ALLOWANCE : STAFF_HOLIDAY_ALLOWANCE;
 
     // Format hours as "Xd Yh" e.g. 70h → "8d 6h"
     const formatDaysHours = (hours) => {
@@ -304,6 +307,20 @@ export default function StaffCalendar() {
                             {drivers.length}
                         </span>
                     </button>
+                    <button
+                        onClick={() => { setCalendarMode("mechanics"); setFilterUser("all"); setSelectedDay(null); }}
+                        className={cn(
+                            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            calendarMode === "mechanics"
+                                ? "bg-orange-600 text-white shadow"
+                                : "text-slate-600 hover:bg-slate-50"
+                        )}
+                    >
+                        <Wrench className="w-4 h-4" /> Mechanics
+                        <span className={cn("text-xs px-1.5 py-0.5 rounded-full", calendarMode === "mechanics" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>
+                            {mechanics.length}
+                        </span>
+                    </button>
                 </div>
 
                 {/* Tabs */}
@@ -346,7 +363,7 @@ export default function StaffCalendar() {
                                                 <SelectValue placeholder="All staff" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                            <SelectItem value="all">{calendarMode === "drivers" ? "All Drivers" : "All Staff"}</SelectItem>
+                                            <SelectItem value="all">{calendarMode === "drivers" ? "All Drivers" : calendarMode === "mechanics" ? "All Mechanics" : "All Staff"}</SelectItem>
                                             {activeGroup.map(s => (
                                                <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
                                             ))}
@@ -506,7 +523,7 @@ export default function StaffCalendar() {
                                 <ChevronRight className="w-4 h-4" />
                             </button>
                             <span className="text-xs text-slate-400 ml-2">
-                                1 Jan {tallyYear} – 31 Dec {tallyYear} · {calendarMode === "drivers" ? "Drivers" : "Staff"} holiday allowance: {HOLIDAY_ALLOWANCE} days/year
+                                1 Jan {tallyYear} – 31 Dec {tallyYear} · {calendarMode === "drivers" ? "Drivers" : calendarMode === "mechanics" ? "Mechanics" : "Staff"} holiday allowance: {HOLIDAY_ALLOWANCE} days/year
                             </span>
                         </div>
 
@@ -620,7 +637,7 @@ export default function StaffCalendar() {
                         <div className="space-y-2">
                             <Label>Staff Member *</Label>
                             <Select value={form.user_id} onValueChange={handleStaffSelect}>
-                                <SelectTrigger><SelectValue placeholder={calendarMode === "drivers" ? "Select driver..." : "Select staff member..."} /></SelectTrigger>
+                                <SelectTrigger><SelectValue placeholder={calendarMode === "drivers" ? "Select driver..." : calendarMode === "mechanics" ? "Select mechanic..." : "Select staff member..."} /></SelectTrigger>
                                 <SelectContent>
                                     {activeGroup.map(s => (
                                         <SelectItem key={s.id} value={s.id}>{s.full_name}</SelectItem>
