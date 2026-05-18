@@ -82,11 +82,23 @@ export default function StaffCalendar() {
         queryFn: () => base44.entities.Driver.list('-created_date', 200)
     });
 
+    const { data: allMechanicRecords = [] } = useQuery({
+        queryKey: ["all-mechanics"],
+        queryFn: () => base44.entities.Mechanic.list('-created_date', 200)
+    });
+
     // Staff = users who are admin/user (not driver or mechanic)
     const staff = allUsers.filter(member => member.role !== 'driver' && member.role !== 'mechanic');
 
-    // Mechanics = users with role mechanic
-    const mechanics = allUsers.filter(member => member.role === 'mechanic');
+    // Mechanics = built from the Mechanic entity (all mechanics regardless of sign-in status)
+    const mechanics = allMechanicRecords
+        .filter(m => m.status === 'active')
+        .map(m => ({
+            id: m.id,
+            full_name: m.full_name,
+            email: m.email || '',
+            role: 'mechanic'
+        }));
 
     // Drivers = built from the Driver entity (all drivers regardless of sign-in status)
     const drivers = allDriverRecords

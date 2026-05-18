@@ -1,0 +1,32 @@
+{
+  "name": "Mechanic",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Mechanic's full name"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contact phone number"
+    },
+    "email": {
+      "type": "string",
+      "description": "Email address"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "full_name"
+  ]
+}
