@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { History, Wrench, Calendar, DollarSign, MapPin, ChevronDown, ChevronUp } from "lucide-react";
+import { History, Wrench, Calendar, DollarSign, MapPin, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { base44 } from "@/api/base44Client";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 const typeLabels = {
     oil_change: "Oil Change",
@@ -21,6 +24,17 @@ const typeLabels = {
 
 export default function ServiceHistorySection({ maintenance }) {
     const [expanded, setExpanded] = useState(false);
+    const [deletingId, setDeletingId] = useState(null);
+    const queryClient = useQueryClient();
+
+    const handleDelete = async (id) => {
+        if (!confirm("Delete this service history entry? This cannot be undone.")) return;
+        setDeletingId(id);
+        await base44.entities.MaintenanceSchedule.delete(id);
+        queryClient.invalidateQueries({ queryKey: ["maintenance"] });
+        toast.success("Service record deleted");
+        setDeletingId(null);
+    };
 
     const completed = maintenance
         .filter(m => m.status === "completed")
@@ -84,14 +98,22 @@ export default function ServiceHistorySection({ maintenance }) {
                                         )}
                                     </div>
                                 </div>
-                                {item.cost > 0 && (
-                                    <div className="text-right flex-shrink-0">
+                                <div className="flex items-center gap-3 flex-shrink-0">
+                                    {item.cost > 0 && (
                                         <span className="flex items-center gap-1 text-emerald-700 font-semibold text-sm">
                                             <DollarSign className="w-3 h-3" />
                                             £{item.cost.toFixed(2)}
                                         </span>
-                                    </div>
-                                )}
+                                    )}
+                                    <button
+                                        onClick={() => handleDelete(item.id)}
+                                        disabled={deletingId === item.id}
+                                        className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                        title="Delete record"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ))}
