@@ -242,6 +242,24 @@ export default function DriversPage() {
         toast.success(summary);
     };
 
+    const handleInviteDriver = async (driver) => {
+        if (!driver.email) {
+            toast.error("This driver has no email address");
+            return;
+        }
+        try {
+            await base44.users.inviteUser(driver.email, "driver");
+            toast.success(`Invite sent to ${driver.full_name}`);
+        } catch (err) {
+            const msg = err?.message || "";
+            if (msg.toLowerCase().includes("already") || msg.toLowerCase().includes("exist")) {
+                toast.info(`${driver.full_name} already has an account`);
+            } else {
+                toast.error(`Failed to invite ${driver.full_name}: ${msg}`);
+            }
+        }
+    };
+
     const handleSyncDriverRoles = async () => {
         if (!confirm("This will scan all existing users and automatically set their role to 'driver' if their email matches a driver record. Continue?")) return;
         setSyncingRoles(true);
@@ -411,13 +429,14 @@ export default function DriversPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
                                 {filteredActive.map(driver => (
                                     <DriverCard
-                                        key={driver.id}
-                                        driver={driver}
-                                        onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
-                                        onEdit={() => handleEdit(driver)}
-                                        outstandingFines={getDriverOutstandingFines(driver.id)}
-                                        isOnline={onlineDriverIds.has(driver.id)}
-                                        isUnassigned={!assignedDriverIds.has(driver.id)}
+                                       key={driver.id}
+                                       driver={driver}
+                                       onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
+                                       onEdit={() => handleEdit(driver)}
+                                       onInvite={handleInviteDriver}
+                                       outstandingFines={getDriverOutstandingFines(driver.id)}
+                                       isOnline={onlineDriverIds.has(driver.id)}
+                                       isUnassigned={!assignedDriverIds.has(driver.id)}
                                     />
                                 ))}
                             </div>

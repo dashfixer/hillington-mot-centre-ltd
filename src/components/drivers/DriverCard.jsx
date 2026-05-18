@@ -1,11 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, AlertCircle } from "lucide-react";
+import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, UserPlus } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export default function DriverCard({ driver, onView, onEdit, showActions = true, outstandingFines = 0, isOnline, isUnassigned }) {
+export default function DriverCard({ driver, onView, onEdit, onInvite, showActions = true, outstandingFines = 0, isOnline, isUnassigned }) {
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"
@@ -117,6 +117,17 @@ export default function DriverCard({ driver, onView, onEdit, showActions = true,
                         <Pencil className="w-4 h-4 mr-2" />
                         Edit
                     </Button>
+                    {onInvite && driver.email && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                            onClick={() => onInvite?.(driver)}
+                            title="Invite to app"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                        </Button>
+                    )}
                 </div>
             )}
         </Card>
