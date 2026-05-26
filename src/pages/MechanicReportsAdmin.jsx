@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import EditInspectionModal from "@/components/mechanic/EditInspectionModal";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
     ArrowLeft, Wrench, Search, Filter, CheckCircle, AlertTriangle,
-    Clock, Camera, ChevronDown, ChevronUp, Pencil
+    Clock, Camera, ChevronDown, ChevronUp, Pencil, Send, Video
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format, formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const statusConfig = {
     completed: { label: "Completed", color: "bg-green-100 text-green-700", icon: CheckCircle },
@@ -30,10 +31,61 @@ const conditionColors = {
 const tyreColor = { good: "text-green-600", wear: "text-amber-600", replace: "text-red-600" };
 
 function InspectionDetailModal({ inspection, vehicles, open, onClose, onEdit }) {
+    const [forwarded, setForwarded] = useState({});
+
+    const forwardMutation = useMutation({
+        mutationFn: async ({ url, mediaType }) => {
+            if (!inspection?.driver_id) throw new Error("No driver assigned to this vehicle");
+            await base44.entities.DriverNotification.create({
+                driver_id: inspection.driver_id,
+                driver_email: "",
+                notification_type: "general",
+                title: `Inspection Media — ${inspection.vehicle_registration}`,
+                message: `A mechanic (${inspection.mechanic_name}) has shared a ${mediaType} from a vehicle inspection on ${inspection.vehicle_registration}.\n\nView here: ${url}`,
+                priority: inspection.requires_action ? "high" : "normal",
+                sent_by: inspection.mechanic_name
+            });
+            return url;
+        },
+        onSuccess: (url) => {
+            setForwarded(prev => ({ ...prev, [url]: true }));
+            toast.success("Forwarded to driver");
+        },
+        onError: (err) => {
+            toast.error(err.message || "Failed to forward");
+        }
+    });
+
     if (!inspection) return null;
+
     const vehicle = vehicles.find(v => v.id === inspection.vehicle_id);
     const cfg = statusConfig[inspection.status] || statusConfig.completed;
     const Icon = cfg.icon;
+
+    const ForwardButton = ({ url, mediaType }) => {
+        const done = forwarded[url];
+        const isPending = forwardMutation.isPending && forwardMutation.variables?.url === url;
+        return (
+            <button
+                type="button"
+                disabled={done || isPending || !inspection.driver_id}
+                onClick={(e) => { e.stopPropagation(); forwardMutation.mutate({ url, mediaType }); }}
+                title={!inspection.driver_id ? "No driver assigned" : done ? "Forwarded" : `Forward to ${inspection.driver_name}`}
+                className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-all border ${
+                    done
+                        ? "bg-emerald-50 text-emerald-600 border-emerald-200 cursor-default"
+                        : isPending
+                            ? "bg-blue-50 text-blue-500 border-blue-200 cursor-wait"
+                            : !inspection.driver_id
+                                ? "bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed"
+                                : "bg-white text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300"
+                }`}
+            >
+                <Send className="w-3 h-3" />
+                {done ? "Sent" : isPending ? "Sending..." : "Forward"}
+            </button>
+        );
+    };
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
@@ -139,22 +191,44 @@ function InspectionDetailModal({ inspection, vehicles, open, onClose, onEdit }) 
 
                     {inspection.photos?.length > 0 && (
                         <div>
-                            <p className="text-sm font-semibold text-slate-700 mb-2">Photos ({inspection.photos.length})</p>
-                            <div className="grid grid-cols-3 gap-2">
+                            <p className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                                <Camera className="w-4 h-4" /> Photos ({inspection.photos.length})
+                            </p>
+                            <div className="space-y-2">
                                 {inspection.photos.map((url, i) => (
-                                    <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                                        <img src={url} alt="" className="w-full h-24 object-cover rounded-lg border hover:opacity-80 transition-opacity" />
-                                    </a>
+                                    <div key={i} className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border">
+                                        <a href={url} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                                            <img src={url} alt="" className="w-20 h-16 object-cover rounded-md border hover:opacity-80 transition-opacity" />
+                                        </a>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-xs text-slate-500 truncate">Photo {i + 1}</p>
+                                            {inspection.driver_name && (
+                                                <p className="text-xs text-slate-400">Driver: {inspection.driver_name}</p>
+                                            )}
+                                        </div>
+                                        <ForwardButton url={url} mediaType="photo" />
+                                    </div>
                                 ))}
                             </div>
                         </div>
                     )}
                     {inspection.videos?.length > 0 && (
                         <div>
-                            <p className="text-sm font-semibold text-slate-700 mb-2">Videos ({inspection.videos.length})</p>
-                            <div className="grid grid-cols-2 gap-2">
+                            <p className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                                <Video className="w-4 h-4" /> Videos ({inspection.videos.length})
+                            </p>
+                            <div className="space-y-2">
                                 {inspection.videos.map((url, i) => (
-                                    <video key={i} src={url} controls className="w-full rounded-lg border" />
+                                    <div key={i} className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border">
+                                        <video src={url} className="w-20 h-16 object-cover rounded-md border flex-shrink-0" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-xs text-slate-500 truncate">Video {i + 1}</p>
+                                            {inspection.driver_name && (
+                                                <p className="text-xs text-slate-400">Driver: {inspection.driver_name}</p>
+                                            )}
+                                        </div>
+                                        <ForwardButton url={url} mediaType="video" />
+                                    </div>
                                 ))}
                             </div>
                         </div>
