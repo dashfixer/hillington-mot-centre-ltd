@@ -65,6 +65,10 @@
       "default": false,
       "description": "Whether a camera is fitted in the vehicle"
     },
+    "current_mileage": {
+      "type": "number",
+      "description": "Current odometer reading"
+    },
     "tyre_front_left_date": {
       "type": "string",
       "format": "date",
@@ -73,6 +77,10 @@
     "tyre_front_left_mileage": {
       "type": "number",
       "description": "Mileage when front left tyre was changed"
+    },
+    "tyre_front_left_brand": {
+      "type": "string",
+      "description": "Brand/make of front left tyre"
     },
     "tyre_front_right_date": {
       "type": "string",
@@ -83,6 +91,10 @@
       "type": "number",
       "description": "Mileage when front right tyre was changed"
     },
+    "tyre_front_right_brand": {
+      "type": "string",
+      "description": "Brand/make of front right tyre"
+    },
     "tyre_rear_left_date": {
       "type": "string",
       "format": "date",
@@ -92,6 +104,10 @@
       "type": "number",
       "description": "Mileage when rear left tyre was changed"
     },
+    "tyre_rear_left_brand": {
+      "type": "string",
+      "description": "Brand/make of rear left tyre"
+    },
     "tyre_rear_right_date": {
       "type": "string",
       "format": "date",
@@ -100,6 +116,10 @@
     "tyre_rear_right_mileage": {
       "type": "number",
       "description": "Mileage when rear right tyre was changed"
+    },
+    "tyre_rear_right_brand": {
+      "type": "string",
+      "description": "Brand/make of rear right tyre"
     },
     "status": {
       "type": "string",
