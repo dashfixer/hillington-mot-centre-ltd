@@ -43,6 +43,13 @@
       },
       "description": "Photos of damage"
     },
+    "videos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Videos of damage"
+    },
     "repair_status": {
       "type": "string",
       "enum": [

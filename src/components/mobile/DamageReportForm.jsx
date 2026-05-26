@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
     AlertTriangle, Upload, Save, CheckCircle, 
-    Camera, Trash2, Car, Wrench
+    Camera, Video, Trash2, Car, Wrench, Loader2
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,6 +25,7 @@ const defaultForm = (driver, vehicle) => ({
     description: "",
     location_on_vehicle: "",
     photos: [],
+    videos: [],
     notes: ""
 });
 
@@ -107,26 +108,26 @@ export default function DamageReportForm({ driver, vehicle }) {
         }
     });
 
-    const handlePhotoUpload = async (e) => {
+    const handleMediaUpload = async (e, type) => {
         const files = Array.from(e.target.files);
         if (files.length === 0) return;
         setUploading(true);
         try {
-            const uploadedUrls = [];
+            const urls = [];
             for (const file of files) {
                 const { file_url } = await base44.integrations.Core.UploadFile({ file });
-                uploadedUrls.push(file_url);
+                urls.push(file_url);
             }
-            setForm(prev => ({ ...prev, photos: [...prev.photos, ...uploadedUrls] }));
+            setForm(prev => ({ ...prev, [type]: [...prev[type], ...urls] }));
         } catch {
-            toast.error("Photo upload failed");
+            toast.error("Upload failed");
         } finally {
             setUploading(false);
         }
     };
 
-    const removePhoto = (index) => {
-        setForm(prev => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }));
+    const removeMedia = (type, index) => {
+        setForm(prev => ({ ...prev, [type]: prev[type].filter((_, i) => i !== index) }));
     };
 
     const handleSubmit = (e) => {
@@ -288,7 +289,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                                         />
                                         <button
                                             type="button"
-                                            onClick={() => removePhoto(index)}
+                                            onClick={() => removeMedia("photos", index)}
                                             className="absolute -top-1 -right-1 p-1 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
                                         >
                                             <Trash2 className="w-3 h-3" />
@@ -301,7 +302,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                                 accept="image/*"
                                 multiple
                                 capture="environment"
-                                onChange={handlePhotoUpload}
+                                onChange={(e) => handleMediaUpload(e, "photos")}
                                 className="hidden"
                                 id="damage_photo_upload"
                                 disabled={uploading}
@@ -311,13 +312,67 @@ export default function DamageReportForm({ driver, vehicle }) {
                                 className="w-20 h-20 flex flex-col items-center justify-center gap-1 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors border-2 border-dashed border-slate-300"
                             >
                                 <Upload className="w-5 h-5 text-slate-500" />
-                                <span className="text-xs text-slate-500 text-center leading-tight">
-                                    {uploading ? "Uploading..." : "Add Photo"}
-                                </span>
+                                <span className="text-xs text-slate-500 text-center leading-tight">Add Photo</span>
                             </label>
                         </div>
-                        <p className="text-xs text-slate-400">Photos help admins assess damage quickly.</p>
                     </div>
+
+                    {/* Videos */}
+                    <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                            <Video className="w-4 h-4" />
+                            Videos
+                            {form.videos.length > 0 && (
+                                <span className="text-xs text-slate-500">({form.videos.length} added)</span>
+                            )}
+                        </Label>
+                        <div className="flex flex-wrap gap-2">
+                            <AnimatePresence>
+                                {form.videos.map((url, index) => (
+                                    <motion.div
+                                        key={url}
+                                        initial={{ scale: 0, opacity: 0 }}
+                                        animate={{ scale: 1, opacity: 1 }}
+                                        exit={{ scale: 0, opacity: 0 }}
+                                        className="relative group"
+                                    >
+                                        <video src={url} className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
+                                        <button
+                                            type="button"
+                                            onClick={() => removeMedia("videos", index)}
+                                            className="absolute -top-1 -right-1 p-1 bg-red-500 text-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                            <Trash2 className="w-3 h-3" />
+                                        </button>
+                                    </motion.div>
+                                ))}
+                            </AnimatePresence>
+                            <Input
+                                type="file"
+                                accept="video/*"
+                                multiple
+                                capture="environment"
+                                onChange={(e) => handleMediaUpload(e, "videos")}
+                                className="hidden"
+                                id="damage_video_upload"
+                                disabled={uploading}
+                            />
+                            <label
+                                htmlFor="damage_video_upload"
+                                className="w-20 h-20 flex flex-col items-center justify-center gap-1 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors border-2 border-dashed border-slate-300"
+                            >
+                                <Video className="w-5 h-5 text-slate-500" />
+                                <span className="text-xs text-slate-500 text-center leading-tight">Add Video</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    {uploading && (
+                        <div className="flex items-center gap-2 text-blue-600 text-sm">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Uploading media...
+                        </div>
+                    )}
 
                     {/* Notes */}
                     <div className="space-y-2">
@@ -339,9 +394,9 @@ export default function DamageReportForm({ driver, vehicle }) {
 
                     {/* Submit */}
                     <Button
-                        type="submit"
-                        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 h-12 text-base font-semibold"
-                        disabled={submitMutation.isPending || uploading}
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 h-12 text-base font-semibold"
+                    disabled={submitMutation.isPending || uploading}
                     >
                         <Save className="w-5 h-5 mr-2" />
                         {submitMutation.isPending ? "Submitting..." : "Submit Report"}
