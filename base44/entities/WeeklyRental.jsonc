@@ -1,0 +1,75 @@
+{
+  "name": "WeeklyRental",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Vehicle assigned for this week"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "week_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Monday start of the rental week"
+    },
+    "amount_due": {
+      "type": "number",
+      "description": "Amount owed for this week"
+    },
+    "amount_paid": {
+      "type": "number",
+      "description": "Amount actually paid"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "paid",
+        "late"
+      ],
+      "default": "pending",
+      "description": "Payment status"
+    },
+    "paid_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date payment was received"
+    },
+    "price_change_reason": {
+      "type": "string",
+      "description": "Reason if amount_due differs from driver's usual rate"
+    },
+    "previous_amount": {
+      "type": "number",
+      "description": "Previous usual rate before change"
+    },
+    "late_notification_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "admin_alerted_overdue": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "driver_id",
+    "week_start_date",
+    "amount_due",
+    "status"
+  ]
+}

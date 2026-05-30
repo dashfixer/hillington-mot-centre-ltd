@@ -6,6 +6,7 @@ import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import MechanicPortal from './pages/MechanicPortal';
+import RentalPayments from './pages/RentalPayments';
 import DamageReportsAdmin from './pages/DamageReportsAdmin';
 import MechanicReportsAdmin from './pages/MechanicReportsAdmin';
 import StaffCalendar from './pages/StaffCalendar';
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
       <Route path="/DamageReportsAdmin" element={<LayoutWrapper currentPageName="DamageReportsAdmin"><DamageReportsAdmin /></LayoutWrapper>} />
       <Route path="/MechanicReportsAdmin" element={<LayoutWrapper currentPageName="MechanicReportsAdmin"><MechanicReportsAdmin /></LayoutWrapper>} />
       <Route path="/StaffCalendar" element={<LayoutWrapper currentPageName="StaffCalendar"><StaffCalendar /></LayoutWrapper>} />
+      <Route path="/RentalPayments" element={<LayoutWrapper currentPageName="RentalPayments"><RentalPayments /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

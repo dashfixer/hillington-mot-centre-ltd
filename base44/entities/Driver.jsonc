@@ -52,6 +52,10 @@
       "type": "string",
       "description": "Info line used for bank payments to identify this driver"
     },
+    "weekly_rent_amount": {
+      "type": "number",
+      "description": "Usual weekly rental payment amount (\u00a3)"
+    },
     "status": {
       "type": "string",
       "enum": [
