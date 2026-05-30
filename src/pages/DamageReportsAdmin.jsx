@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, Search, Wrench, Camera, CheckCircle, Clock, Filter } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Search, Wrench, Camera, CheckCircle, Clock, Filter, Send, Video } from "lucide-react";
+import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format } from "date-fns";
@@ -41,6 +42,58 @@ export default function DamageReportsAdmin() {
         queryKey: ["vehicles"],
         queryFn: () => base44.entities.Vehicle.list()
     });
+
+    const { data: assignments = [] } = useQuery({
+        queryKey: ["driver-assignments"],
+        queryFn: () => base44.entities.DriverAssignment.filter({ is_current: true })
+    });
+
+    const [forwarded, setForwarded] = useState({});
+
+    const forwardMutation = useMutation({
+        mutationFn: async ({ url, mediaType, report }) => {
+            const assignment = assignments.find(a => a.vehicle_id === report.vehicle_id);
+            if (!assignment?.driver_id) throw new Error("No driver currently assigned to this vehicle");
+            await base44.entities.DriverNotification.create({
+                driver_id: assignment.driver_id,
+                driver_email: "",
+                notification_type: "general",
+                title: `Damage Report Media — ${report.vehicle_registration}`,
+                message: `A ${mediaType} from a damage report on ${report.vehicle_registration} has been shared with you.\n\nView here: ${url}`,
+                priority: "normal",
+                sent_by: "Fleet Management"
+            });
+            return url;
+        },
+        onSuccess: (url) => {
+            setForwarded(prev => ({ ...prev, [url]: true }));
+            toast.success("Forwarded to driver");
+        },
+        onError: (err) => toast.error(err.message || "Failed to forward")
+    });
+
+    const ForwardButton = ({ url, mediaType, report }) => {
+        const done = forwarded[url];
+        const isPending = forwardMutation.isPending && forwardMutation.variables?.url === url;
+        const hasDriver = assignments.some(a => a.vehicle_id === report.vehicle_id);
+        return (
+            <button
+                type="button"
+                disabled={done || isPending || !hasDriver}
+                onClick={() => forwardMutation.mutate({ url, mediaType, report })}
+                title={!hasDriver ? "No driver assigned" : done ? "Forwarded" : "Forward to driver"}
+                className={`flex items-center gap-1 text-xs px-2 py-1 rounded-md transition-all border ${
+                    done ? "bg-emerald-50 text-emerald-600 border-emerald-200 cursor-default"
+                    : isPending ? "bg-blue-50 text-blue-500 border-blue-200 cursor-wait"
+                    : !hasDriver ? "bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300"
+                }`}
+            >
+                <Send className="w-3 h-3" />
+                {done ? "Sent" : isPending ? "Sending..." : "Forward"}
+            </button>
+        );
+    };
 
     const filtered = reports.filter(r => {
         const matchSearch = !search ||
@@ -208,12 +261,30 @@ export default function DamageReportsAdmin() {
                                                 )}
                                                 {report.photos?.length > 0 && (
                                                     <div>
-                                                        <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Photos</p>
-                                                        <div className="flex flex-wrap gap-2">
+                                                        <p className="text-xs font-semibold text-slate-500 uppercase mb-2 flex items-center gap-1"><Camera className="w-3 h-3" /> Photos ({report.photos.length})</p>
+                                                        <div className="space-y-2">
                                                             {report.photos.map((url, i) => (
-                                                                <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                                                                    <img src={url} alt="" className="w-20 h-20 object-cover rounded-lg border hover:opacity-80 transition-opacity" />
-                                                                </a>
+                                                                <div key={i} className="flex items-center gap-2 p-2 bg-white rounded-lg border">
+                                                                    <a href={url} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                                                                        <img src={url} alt="" className="w-16 h-14 object-cover rounded-md border hover:opacity-80 transition-opacity" />
+                                                                    </a>
+                                                                    <p className="flex-1 text-xs text-slate-500">Photo {i + 1}</p>
+                                                                    <ForwardButton url={url} mediaType="photo" report={report} />
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                {report.videos?.length > 0 && (
+                                                    <div>
+                                                        <p className="text-xs font-semibold text-slate-500 uppercase mb-2 flex items-center gap-1"><Video className="w-3 h-3" /> Videos ({report.videos.length})</p>
+                                                        <div className="space-y-2">
+                                                            {report.videos.map((url, i) => (
+                                                                <div key={i} className="flex items-center gap-2 p-2 bg-white rounded-lg border">
+                                                                    <video src={url} className="w-16 h-14 object-cover rounded-md border flex-shrink-0" />
+                                                                    <p className="flex-1 text-xs text-slate-500">Video {i + 1}</p>
+                                                                    <ForwardButton url={url} mediaType="video" report={report} />
+                                                                </div>
                                                             ))}
                                                         </div>
                                                     </div>

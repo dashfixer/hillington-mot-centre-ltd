@@ -73,6 +73,7 @@ export default function DamageReportForm({ driver, vehicle }) {
                             data.notes ? `\nAdditional Notes:\n${data.notes}` : "",
                             ``,
                             `Photos attached: ${data.photos?.length || 0}`,
+                                            `Videos attached: ${data.videos?.length || 0}`,
                             ``,
                             `Please review this report and arrange repairs.`
                         ].join("\n");
