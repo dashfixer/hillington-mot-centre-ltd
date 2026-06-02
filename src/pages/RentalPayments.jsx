@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3 } from "lucide-react";
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download } from "lucide-react";
 import WeeklySummaryTab from "@/components/rental/WeeklySummaryTab";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -421,6 +421,36 @@ export default function RentalPayments() {
         return alerts;
     }, [assignedDrivers, rentals, weekStarts, assignments]);
 
+    const exportCSV = () => {
+        const headers = ["Driver", "Bank Ref", "Vehicle", "Weekly Rate", ...weekStarts.map(ws => format(parseISO(ws), "dd MMM yyyy"))];
+        const rows = assignedDrivers.map(driver => {
+            const assignment = assignments.find(a => a.driver_id === driver.id);
+            const driverRentals = rentals.filter(r => r.driver_id === driver.id);
+            const rentalByWeek = {};
+            driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
+            const weekCells = weekStarts.map(ws => {
+                const r = rentalByWeek[ws];
+                if (!r) return "Pending";
+                return `${r.status === "paid" ? "Paid" : r.status === "late" ? "Late" : "Pending"} £${r.amount_due}`;
+            });
+            return [
+                driver.full_name,
+                driver.bank_payment_reference || "",
+                assignment?.vehicle_registration || "",
+                driver.weekly_rent_amount ? `£${driver.weekly_rent_amount}` : "",
+                ...weekCells
+            ];
+        });
+        const csv = [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `rental-payments-${format(new Date(), "yyyy-MM-dd")}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -429,10 +459,13 @@ export default function RentalPayments() {
                     <Link to={createPageUrl("AdminDashboard")}>
                         <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
                     </Link>
-                    <div>
+                    <div className="flex-1">
                         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Weekly Rental Payments</h1>
                         <p className="text-slate-500 mt-1">{assignedDrivers.length} drivers currently assigned to vehicles</p>
                     </div>
+                    <Button variant="outline" onClick={exportCSV} className="gap-2 shrink-0">
+                        <Download className="w-4 h-4" /> Export CSV
+                    </Button>
                 </div>
 
                 {/* Tabs */}
