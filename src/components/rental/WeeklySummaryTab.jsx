@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Save } from "lucide-react";
+import { AlertTriangle, CheckCircle, ChevronDown, ChevronUp, Save, Filter } from "lucide-react";
 import { format, parseISO, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -98,6 +99,7 @@ function BankEntry({ weekStart, summary, onSaved }) {
 export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals }) {
     const weekStarts = useMemo(() => getWeekStarts(8), []);
     const [expandedWeek, setExpandedWeek] = useState(null);
+    const [showOutstandingOnly, setShowOutstandingOnly] = useState(false);
 
     const { data: summaries = [] } = useQuery({
         queryKey: ["rental-weekly-summaries"],
@@ -127,16 +129,58 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
         const missed = rows.filter(r => r.isPastDue);
         const bankSummary = summaryByWeek[ws];
         const bankDiff = bankSummary?.bank_received != null ? bankSummary.bank_received - paidTotal : null;
+        const isPast = differenceInDays(new Date(), parseISO(ws)) > 7;
+        const weekStatus = outstanding === 0 ? "paid" : isPast ? "overdue" : "pending";
 
-        return { ws, rows, expectedTotal, paidTotal, outstanding, missed, bankSummary, bankDiff };
+        return { ws, rows, expectedTotal, paidTotal, outstanding, missed, bankSummary, bankDiff, weekStatus };
     }), [weekStarts, assignedDrivers, assignments, rentals, summaryByWeek]);
 
+    const filteredWeekData = useMemo(() =>
+        showOutstandingOnly ? weekData.filter(w => w.outstanding > 0) : weekData
+    , [weekData, showOutstandingOnly]);
+
+    const outstandingCount = weekData.filter(w => w.outstanding > 0).length;
+
+    const weekStatusConfig = {
+        paid:    { label: "Paid",    className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
+        pending: { label: "Pending", className: "bg-amber-100 text-amber-700 border-amber-200" },
+        overdue: { label: "Overdue", className: "bg-red-100 text-red-700 border-red-200" }
+    };
+
     return (
+        <div>
+            {/* Filter bar */}
+            <div className="flex items-center gap-3 mb-3">
+                <button
+                    onClick={() => setShowOutstandingOnly(!showOutstandingOnly)}
+                    className={cn(
+                        "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
+                        showOutstandingOnly
+                            ? "bg-amber-500 text-white border-amber-500"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-amber-400"
+                    )}
+                >
+                    <Filter className="w-3.5 h-3.5" />
+                    Outstanding Only
+                    {outstandingCount > 0 && (
+                        <span className={cn("text-xs px-1.5 py-0.5 rounded-full font-semibold",
+                            showOutstandingOnly ? "bg-white text-amber-600" : "bg-amber-100 text-amber-700"
+                        )}>{outstandingCount}</span>
+                    )}
+                </button>
+                {showOutstandingOnly && (
+                    <span className="text-xs text-slate-500">
+                        Showing {filteredWeekData.length} of {weekData.length} weeks
+                    </span>
+                )}
+            </div>
+
         <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
             <table className="w-full min-w-max text-sm">
                 <thead>
                     <tr className="bg-slate-900 text-white text-xs">
                         <th className="text-left px-4 py-3 font-semibold min-w-[130px]">Week</th>
+                        <th className="text-center px-4 py-3 font-semibold">Status</th>
                         <th className="text-right px-4 py-3 font-semibold">Expected</th>
                         <th className="text-right px-4 py-3 font-semibold">Marked Paid</th>
                         <th className="text-right px-4 py-3 font-semibold">Outstanding</th>
@@ -147,7 +191,14 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
                     </tr>
                 </thead>
                 <tbody>
-                    {weekData.map(({ ws, rows, expectedTotal, paidTotal, outstanding, missed, bankSummary, bankDiff }) => {
+                    {filteredWeekData.length === 0 ? (
+                        <tr>
+                            <td colSpan={9} className="text-center py-12 text-slate-400">
+                                No outstanding payments — all clear!
+                            </td>
+                        </tr>
+                    ) : null}
+                    {filteredWeekData.map(({ ws, rows, expectedTotal, paidTotal, outstanding, missed, bankSummary, bankDiff, weekStatus }) => {
                         const isExpanded = expandedWeek === ws;
                         const hasIssues = missed.length > 0 || (bankDiff != null && Math.abs(bankDiff) > 0.01);
                         const isThisWeek = ws === weekStarts[0];
@@ -165,6 +216,11 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
                                     <td className="px-4 py-3">
                                         <p className="font-semibold text-slate-900">{format(parseISO(ws), "dd MMM yyyy")}</p>
                                         {isThisWeek && <span className="text-xs text-emerald-600 font-medium">Current week</span>}
+                                    </td>
+                                    <td className="px-4 py-3 text-center">
+                                        <span className={cn("text-xs px-2.5 py-1 rounded-full border font-semibold", weekStatusConfig[weekStatus].className)}>
+                                            {weekStatusConfig[weekStatus].label}
+                                        </span>
                                     </td>
                                     <td className="px-4 py-3 text-right font-mono font-semibold text-slate-700">£{expectedTotal.toLocaleString()}</td>
                                     <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-700">£{paidTotal.toLocaleString()}</td>
@@ -250,6 +306,7 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
                     })}
                 </tbody>
             </table>
+        </div>
         </div>
     );
 }
