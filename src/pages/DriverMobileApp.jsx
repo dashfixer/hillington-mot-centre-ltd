@@ -21,6 +21,7 @@ import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
 import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
 import DamageReportForm from "@/components/mobile/DamageReportForm";
 import DriverPaymentHistory from "@/components/mobile/DriverPaymentHistory";
+import DriverPerformanceBadge from "@/components/mobile/DriverPerformanceBadge";
 import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
 import MobileMapView from "@/components/mobile/MobileMapView";
 
@@ -252,6 +253,7 @@ export default function DriverMobileApp() {
             <div className={cn("max-w-2xl mx-auto", (activeTab === "ai" || activeTab === "map") ? "h-[calc(100vh-8rem)]" : "px-4 py-6 space-y-4")}>
                 {activeTab === "home" && (
                     <>
+                        <DriverPerformanceBadge driver={driver} />
                         <MobileVehicleInfo driver={driver} />
                         {vehicle && <EnhancedStatusUpdateWidget driver={driver} vehicle={vehicle} />}
                         {vehicle && (
