@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, Check, X, PoundSterling, Bell } from "lucide-react";
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3 } from "lucide-react";
+import WeeklySummaryTab from "@/components/rental/WeeklySummaryTab";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format, addDays, parseISO, differenceInDays } from "date-fns";
@@ -368,6 +369,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 }
 
 export default function RentalPayments() {
+    const [activeTab, setActiveTab] = useState("drivers");
     const weekStarts = useMemo(() => getWeekStarts(5), []);
 
     const { data: drivers = [] } = useQuery({
@@ -433,7 +435,27 @@ export default function RentalPayments() {
                     </div>
                 </div>
 
-                {/* Overdue admin alert */}
+                {/* Tabs */}
+                <div className="flex gap-1 mb-6 bg-slate-100 p-1 rounded-xl w-fit">
+                    <button
+                        onClick={() => setActiveTab("drivers")}
+                        className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            activeTab === "drivers" ? "bg-white text-slate-900 shadow" : "text-slate-500 hover:text-slate-700"
+                        )}
+                    >
+                        <LayoutList className="w-4 h-4" /> Driver View
+                    </button>
+                    <button
+                        onClick={() => setActiveTab("summary")}
+                        className={cn("flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            activeTab === "summary" ? "bg-white text-slate-900 shadow" : "text-slate-500 hover:text-slate-700"
+                        )}
+                    >
+                        <BarChart3 className="w-4 h-4" /> Weekly Summary
+                    </button>
+                </div>
+
+                {/* Overdue admin alert — always visible */}
                 {overdueAlerts.length > 0 && (
                     <div className="mb-6 p-4 bg-red-50 border-2 border-red-300 rounded-xl">
                         <div className="flex items-start gap-3">
@@ -455,75 +477,85 @@ export default function RentalPayments() {
                     </div>
                 )}
 
-                {/* Legend */}
-                <div className="flex flex-wrap gap-3 mb-4">
-                    {Object.entries(statusLabels).map(([k, v]) => (
-                        <span key={k} className={cn("text-xs px-3 py-1 rounded-full border font-medium", statusStyles[k])}>{v}</span>
-                    ))}
-                    <span className="text-xs text-slate-500 self-center">· Click any week cell to update payment status</span>
-                </div>
-
-                {/* Main table */}
-                <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
-                    <table className="w-full min-w-max">
-                        <thead>
-                            <tr className="bg-slate-900 text-white text-xs">
-                                <th className="text-left px-4 py-3 font-semibold">Driver</th>
-                                <th className="text-left px-4 py-3 font-semibold">Vehicle</th>
-                                <th className="text-left px-4 py-3 font-semibold">Weekly Rate</th>
-                                {weekStarts.map((ws, i) => (
-                                    <th key={ws} className="text-center px-2 py-3 font-semibold min-w-[90px]">
-                                        <span className={i === 0 ? "text-emerald-300" : ""}>{i === 0 ? "This Week" : ""}</span>
-                                        <span className="block font-normal opacity-80">{format(parseISO(ws), "dd MMM")}</span>
-                                    </th>
-                                ))}
-                                <th className="px-4 py-3 w-8" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {assignedDrivers.length === 0 ? (
-                                <tr>
-                                    <td colSpan={weekStarts.length + 4} className="text-center py-16 text-slate-400">
-                                        No active drivers with vehicle assignments found
-                                    </td>
-                                </tr>
-                            ) : (
-                                assignedDrivers.map(driver => {
-                                    const assignment = assignments.find(a => a.driver_id === driver.id);
-                                    return (
-                                        <DriverRow
-                                            key={driver.id}
-                                            driver={driver}
-                                            assignment={assignment}
-                                            rentals={rentals}
-                                            weekStarts={weekStarts}
-                                        />
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Vehicle Revenue Panel */}
-                {vehicles.filter(v => vehicleRevenue[v.id]).length > 0 && (
-                    <div className="mt-8">
-                        <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
-                            <PoundSterling className="w-5 h-5 text-emerald-600" />
-                            Vehicle Lifetime Revenue
-                        </h2>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                            {vehicles.filter(v => vehicleRevenue[v.id]).sort((a, b) => (vehicleRevenue[b.id] || 0) - (vehicleRevenue[a.id] || 0)).map(v => (
-                                <Card key={v.id} className="border-0 shadow-sm">
-                                    <CardContent className="p-3 text-center">
-                                        <p className="font-mono font-bold text-slate-800 text-sm">{v.registration_number}</p>
-                                        <p className="text-xs text-slate-500">{v.make} {v.model}</p>
-                                        <p className="text-lg font-bold text-emerald-600 mt-1">£{(vehicleRevenue[v.id] || 0).toLocaleString()}</p>
-                                    </CardContent>
-                                </Card>
+                {activeTab === "summary" ? (
+                    <WeeklySummaryTab
+                        assignedDrivers={assignedDrivers}
+                        assignments={assignments}
+                        rentals={rentals}
+                    />
+                ) : (
+                    <>
+                        {/* Legend */}
+                        <div className="flex flex-wrap gap-3 mb-4">
+                            {Object.entries(statusLabels).map(([k, v]) => (
+                                <span key={k} className={cn("text-xs px-3 py-1 rounded-full border font-medium", statusStyles[k])}>{v}</span>
                             ))}
+                            <span className="text-xs text-slate-500 self-center">· Click any week cell to update payment status</span>
                         </div>
-                    </div>
+
+                        {/* Main table */}
+                        <div className="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
+                            <table className="w-full min-w-max">
+                                <thead>
+                                    <tr className="bg-slate-900 text-white text-xs">
+                                        <th className="text-left px-4 py-3 font-semibold">Driver</th>
+                                        <th className="text-left px-4 py-3 font-semibold">Vehicle</th>
+                                        <th className="text-left px-4 py-3 font-semibold">Weekly Rate</th>
+                                        {weekStarts.map((ws, i) => (
+                                            <th key={ws} className="text-center px-2 py-3 font-semibold min-w-[90px]">
+                                                <span className={i === 0 ? "text-emerald-300" : ""}>{i === 0 ? "This Week" : ""}</span>
+                                                <span className="block font-normal opacity-80">{format(parseISO(ws), "dd MMM")}</span>
+                                            </th>
+                                        ))}
+                                        <th className="px-4 py-3 w-8" />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {assignedDrivers.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={weekStarts.length + 4} className="text-center py-16 text-slate-400">
+                                                No active drivers with vehicle assignments found
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        assignedDrivers.map(driver => {
+                                            const assignment = assignments.find(a => a.driver_id === driver.id);
+                                            return (
+                                                <DriverRow
+                                                    key={driver.id}
+                                                    driver={driver}
+                                                    assignment={assignment}
+                                                    rentals={rentals}
+                                                    weekStarts={weekStarts}
+                                                />
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Vehicle Revenue Panel */}
+                        {vehicles.filter(v => vehicleRevenue[v.id]).length > 0 && (
+                            <div className="mt-8">
+                                <h2 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+                                    <PoundSterling className="w-5 h-5 text-emerald-600" />
+                                    Vehicle Lifetime Revenue
+                                </h2>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                                    {vehicles.filter(v => vehicleRevenue[v.id]).sort((a, b) => (vehicleRevenue[b.id] || 0) - (vehicleRevenue[a.id] || 0)).map(v => (
+                                        <Card key={v.id} className="border-0 shadow-sm">
+                                            <CardContent className="p-3 text-center">
+                                                <p className="font-mono font-bold text-slate-800 text-sm">{v.registration_number}</p>
+                                                <p className="text-xs text-slate-500">{v.make} {v.model}</p>
+                                                <p className="text-lg font-bold text-emerald-600 mt-1">£{(vehicleRevenue[v.id] || 0).toLocaleString()}</p>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>

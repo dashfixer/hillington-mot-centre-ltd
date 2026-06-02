@@ -1,0 +1,22 @@
+{
+  "name": "RentalWeeklySummary",
+  "type": "object",
+  "properties": {
+    "week_start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Monday of the week"
+    },
+    "bank_received": {
+      "type": "number",
+      "description": "Total amount actually received in the bank this week"
+    },
+    "bank_notes": {
+      "type": "string",
+      "description": "Admin notes for this week's bank reconciliation"
+    }
+  },
+  "required": [
+    "week_start_date"
+  ]
+}
