@@ -418,6 +418,7 @@ export default function RentalPayments() {
     const overdueAlerts = useMemo(() => {
         const alerts = [];
         assignedDrivers.forEach(driver => {
+            if (!driver.weekly_rent_amount || driver.weekly_rent_amount <= 0) return;
             weekStarts.forEach(ws => {
                 const r = rentals.find(x => x.driver_id === driver.id && x.week_start_date === ws);
                 if ((!r || r.status !== "paid") && differenceInDays(new Date(), parseISO(ws)) > 7) {
