@@ -17,19 +17,26 @@ import { format, addDays, parseISO, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-// Get last N Monday dates
+// Get last N Monday dates (local timezone safe)
+function toLocalDateStr(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+}
+
 function getWeekStarts(n = 5) {
     const weeks = [];
     const today = new Date();
-    const day = today.getDay();
-    const diff = day === 0 ? -6 : 1 - day;
+    const dow = today.getDay();
+    const diff = dow === 0 ? -6 : 1 - dow;
     const thisMonday = new Date(today);
     thisMonday.setDate(today.getDate() + diff);
-    thisMonday.setHours(0, 0, 0, 0);
+    thisMonday.setHours(12, 0, 0, 0);
     for (let i = 0; i < n; i++) {
         const d = new Date(thisMonday);
         d.setDate(thisMonday.getDate() - i * 7);
-        weeks.push(d.toISOString().split("T")[0]);
+        weeks.push(toLocalDateStr(d));
     }
     return weeks;
 }
@@ -371,6 +378,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 export default function RentalPayments() {
     const [activeTab, setActiveTab] = useState("drivers");
     const weekStarts = useMemo(() => getWeekStarts(10).filter(ws => ws >= "2026-06-01"), []);
+    // "2026-06-01" is the rental tracking start date — no weeks before this are shown
 
     const { data: drivers = [] } = useQuery({
         queryKey: ["drivers"],
