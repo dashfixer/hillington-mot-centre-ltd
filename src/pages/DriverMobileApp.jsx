@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Home, Car, FileText, Map,
-    MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle
+    MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle, PoundSterling
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MobileVehicleInfo from "@/components/mobile/MobileVehicleInfo";
@@ -20,6 +20,7 @@ import TripInspectionForm from "@/components/mobile/TripInspectionForm";
 import JobAssignmentWidget from "@/components/mobile/JobAssignmentWidget";
 import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatusUpdateWidget";
 import DamageReportForm from "@/components/mobile/DamageReportForm";
+import DriverPaymentHistory from "@/components/mobile/DriverPaymentHistory";
 import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
 import MobileMapView from "@/components/mobile/MobileMapView";
 
@@ -28,7 +29,7 @@ const Driver = base44.entities.Driver;
 const navItems = [
     { id: "home", label: "Home", icon: Home },
     { id: "jobs", label: "Jobs", icon: Bell },
-    { id: "map", label: "Map", icon: Map },
+    { id: "payments", label: "Payments", icon: PoundSterling },
     { id: "report", label: "Report", icon: AlertTriangle },
     { id: "ai", label: "AI", icon: MessageSquare },
     { id: "documents", label: "Docs", icon: FileText }
@@ -283,6 +284,7 @@ export default function DriverMobileApp() {
                 {activeTab === "map" && <MobileMapView driver={driver} vehicle={vehicle} />}
                 {activeTab === "report" && <DamageReportForm driver={driver} vehicle={vehicle} />}
                 {activeTab === "ai" && <MobileChatbot driver={driver} vehicle={vehicle} />}
+                {activeTab === "payments" && <DriverPaymentHistory driver={driver} />}
                 {activeTab === "documents" && <MobileDocuments driver={driver} />}
                 {activeTab === "notifications" && <MobileNotifications driver={driver} />}
             </div>
