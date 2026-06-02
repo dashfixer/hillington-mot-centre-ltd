@@ -97,7 +97,7 @@ function BankEntry({ weekStart, summary, onSaved }) {
 }
 
 export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals }) {
-    const weekStarts = useMemo(() => getWeekStarts(8), []);
+    const weekStarts = useMemo(() => getWeekStarts(20).filter(ws => ws >= "2026-06-01"), []);
     const [expandedWeek, setExpandedWeek] = useState(null);
     const [showOutstandingOnly, setShowOutstandingOnly] = useState(false);
 

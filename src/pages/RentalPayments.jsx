@@ -370,7 +370,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 
 export default function RentalPayments() {
     const [activeTab, setActiveTab] = useState("drivers");
-    const weekStarts = useMemo(() => getWeekStarts(5), []);
+    const weekStarts = useMemo(() => getWeekStarts(10).filter(ws => ws >= "2026-06-01"), []);
 
     const { data: drivers = [] } = useQuery({
         queryKey: ["drivers"],
