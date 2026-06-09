@@ -96,6 +96,15 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
         onError: (e) => toast.error(e.message)
     });
 
+    const handleSave = () => {
+        const payload = {
+            ...form,
+            amount_due: form.amount_due === "" ? 0 : Number(form.amount_due),
+            amount_paid: form.amount_paid === "" ? 0 : Number(form.amount_paid)
+        };
+        saveMutation.mutate(payload);
+    };
+
     const openForm = () => {
         setForm({
             status: payment?.status || "pending",
@@ -159,7 +168,7 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                                         type="number"
                                         className="mt-1"
                                         value={form.amount_due}
-                                        onChange={e => setForm(f => ({ ...f, amount_due: parseFloat(e.target.value) || "" }))}
+                                        onChange={e => setForm(f => ({ ...f, amount_due: e.target.value === "" ? "" : parseFloat(e.target.value) }))}
                                     />
                                 </div>
                                 {form.status === "paid" && (
@@ -169,7 +178,7 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                                             type="number"
                                             className="mt-1"
                                             value={form.amount_paid}
-                                            onChange={e => setForm(f => ({ ...f, amount_paid: parseFloat(e.target.value) || "" }))}
+                                            onChange={e => setForm(f => ({ ...f, amount_paid: e.target.value === "" ? "" : parseFloat(e.target.value) }))}
                                         />
                                     </div>
                                 )}
@@ -188,7 +197,7 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                     )}
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                        <Button onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending}>
+                        <Button onClick={handleSave} disabled={saveMutation.isPending}>
                             {saveMutation.isPending ? "Saving..." : "Save"}
                         </Button>
                     </DialogFooter>
