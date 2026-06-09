@@ -97,21 +97,32 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
     });
 
     const handleSave = () => {
+        const amountDue = form.amount_due === "" ? 0 : Number(form.amount_due);
         const payload = {
-            ...form,
-            amount_due: form.amount_due === "" ? 0 : Number(form.amount_due),
-            amount_paid: form.amount_paid === "" ? 0 : Number(form.amount_paid)
+            status: form.status,
+            amount_due: amountDue,
+            notes: form.notes || "",
+            ...(form.status === "paid" ? {
+                amount_paid: form.amount_paid === "" ? amountDue : Number(form.amount_paid),
+                paid_date: form.paid_date
+            } : {}),
+            ...(form.status === "late" ? { late_notification_sent: form.late_notification_sent } : {})
         };
         saveMutation.mutate(payload);
     };
 
     const openForm = () => {
+        const initialStatus = payment?.status || "pending";
+        const initialAmountDue = payment != null
+            ? (payment.amount_due ?? 0)
+            : (initialStatus === "cancelled" ? 0 : (driverRate ?? 0));
         setForm({
-            status: payment?.status || "pending",
-            amount_due: payment?.amount_due ?? driverRate ?? "",
+            status: initialStatus,
+            amount_due: initialAmountDue,
             amount_paid: payment?.amount_paid ?? "",
             paid_date: payment?.paid_date || new Date().toISOString().split("T")[0],
-            notes: payment?.notes || ""
+            notes: payment?.notes || "",
+            late_notification_sent: payment?.late_notification_sent || false
         });
         setOpen(true);
     };
