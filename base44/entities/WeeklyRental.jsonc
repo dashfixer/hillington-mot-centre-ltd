@@ -36,7 +36,8 @@
       "enum": [
         "pending",
         "paid",
-        "late"
+        "late",
+        "cancelled"
       ],
       "default": "pending",
       "description": "Payment status"

@@ -44,17 +44,18 @@ function getWeekStarts(n = 5) {
 const statusStyles = {
     paid: "bg-emerald-100 text-emerald-700 border-emerald-200",
     late: "bg-red-100 text-red-700 border-red-200",
-    pending: "bg-amber-100 text-amber-700 border-amber-200"
+    pending: "bg-amber-100 text-amber-700 border-amber-200",
+    cancelled: "bg-slate-100 text-slate-500 border-slate-200"
 };
 
-const statusLabels = { paid: "Paid", late: "Late", pending: "Due" };
+const statusLabels = { paid: "Paid", late: "Late", pending: "Due", cancelled: "Off Road" };
 
 function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicleId, vehicleReg, onSaved }) {
     const [open, setOpen] = useState(false);
     const [form, setForm] = useState(null);
     const queryClient = useQueryClient();
 
-    const isOverdue = !payment || (payment.status !== "paid" && differenceInDays(new Date(), parseISO(weekStart)) > 7);
+    const isOverdue = !payment || (payment.status !== "paid" && payment.status !== "cancelled" && differenceInDays(new Date(), parseISO(weekStart)) > 7);
     const status = payment?.status || "pending";
 
     const saveMutation = useMutation({
@@ -106,6 +107,15 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
         setOpen(true);
     };
 
+    const handleStatusChange = (v) => {
+        setForm(f => ({
+            ...f,
+            status: v,
+            // Auto-zero amount_due when cancelled or zero-rate
+            amount_due: v === "cancelled" ? 0 : f.amount_due
+        }));
+    };
+
     return (
         <>
             <button
@@ -130,7 +140,7 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                         <div className="space-y-3">
                             <div>
                                 <Label>Status</Label>
-                                <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
+                                <Select value={form.status} onValueChange={handleStatusChange}>
                                     <SelectTrigger className="mt-1">
                                         <SelectValue />
                                     </SelectTrigger>
@@ -138,6 +148,7 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                                         <SelectItem value="pending">Due / Pending</SelectItem>
                                         <SelectItem value="paid">Paid</SelectItem>
                                         <SelectItem value="late">Late</SelectItem>
+                                        <SelectItem value="cancelled">Off Road / Cancelled (£0)</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -257,7 +268,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 
     const overdueCount = weekStarts.filter(ws => {
         const r = rentalByWeek[ws];
-        return (!r || r.status !== "paid") && differenceInDays(new Date(), parseISO(ws)) > 7;
+        return (!r || (r.status !== "paid" && r.status !== "cancelled")) && differenceInDays(new Date(), parseISO(ws)) > 7;
     }).length;
 
     // Driver lifetime earnings
@@ -421,7 +432,7 @@ export default function RentalPayments() {
             if (!driver.weekly_rent_amount || driver.weekly_rent_amount <= 0) return;
             weekStarts.forEach(ws => {
                 const r = rentals.find(x => x.driver_id === driver.id && x.week_start_date === ws);
-                if ((!r || r.status !== "paid") && differenceInDays(new Date(), parseISO(ws)) > 7) {
+                if ((!r || (r.status !== "paid" && r.status !== "cancelled")) && differenceInDays(new Date(), parseISO(ws)) > 7) {
                     const assignment = assignments.find(a => a.driver_id === driver.id);
                     alerts.push({ driver, weekStart: ws, assignment });
                 }
