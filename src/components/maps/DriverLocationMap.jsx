@@ -122,10 +122,16 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         queryKey: ['driver-locations'],
         queryFn: async () => {
             const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
-            // Get the latest record per driver (for status) and the latest record with GPS (for map coords)
+            // Only consider updates from the last 24 hours
+            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+            const recentUpdates = updates.filter(u => {
+                const ts = u.timestamp || u.created_date;
+                return ts && new Date(ts) >= cutoff;
+            });
+            // Get the latest record per driver (for status) and the latest with GPS coords
             const latestByDriver = {};
             const latestGpsByDriver = {};
-            updates.forEach(u => {
+            recentUpdates.forEach(u => {
                 if (!latestByDriver[u.driver_id]) {
                     latestByDriver[u.driver_id] = u;
                 }
@@ -133,8 +139,6 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                     latestGpsByDriver[u.driver_id] = u;
                 }
             });
-            // Return all drivers that have ANY status update (not just GPS ones)
-            // Merge latest status with latest GPS location
             return Object.keys(latestByDriver).map(driverId => ({
                 ...latestByDriver[driverId],
                 location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
