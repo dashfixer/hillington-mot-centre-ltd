@@ -122,26 +122,28 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         queryKey: ['driver-locations'],
         queryFn: async () => {
             const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
-            // Only consider updates from the last 24 hours
             const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-            const recentUpdates = updates.filter(u => {
-                const ts = u.timestamp || u.created_date;
-                return ts && new Date(ts) >= cutoff;
-            });
-            // Get the latest record per driver (for status) and the latest with GPS coords
+
+            // Get the latest status per driver (all time — for sidebar)
             const latestByDriver = {};
+            // Get latest GPS coords only if recent (within 24h — for map)
             const latestGpsByDriver = {};
-            recentUpdates.forEach(u => {
+
+            updates.forEach(u => {
                 if (!latestByDriver[u.driver_id]) {
                     latestByDriver[u.driver_id] = u;
                 }
-                if (!latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
+                const ts = u.timestamp || u.created_date;
+                const isRecent = ts && new Date(ts) >= cutoff;
+                if (isRecent && !latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
                     latestGpsByDriver[u.driver_id] = u;
                 }
             });
+
             return Object.keys(latestByDriver).map(driverId => ({
                 ...latestByDriver[driverId],
-                location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
+                // Only include location if it's a recent GPS fix; otherwise null so they appear in sidebar but not on map
+                location: latestGpsByDriver[driverId]?.location || null,
             }));
         },
         refetchInterval: liveUpdate ? 10000 : false
