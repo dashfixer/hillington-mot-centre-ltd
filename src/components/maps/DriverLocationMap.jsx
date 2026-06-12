@@ -140,7 +140,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
             }));
         },
-        refetchInterval: liveUpdate ? 15000 : false
+        refetchInterval: liveUpdate ? 10000 : false
     });
 
     useEffect(() => {
@@ -195,7 +195,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
                     Last updated: {formatDistanceToNow(lastRefresh, { addSuffix: true })}
-                    {liveUpdate && " · Auto-refreshes every 30s"}
+                    {liveUpdate && " · Auto-refreshes every 10s"}
                 </p>
             </CardHeader>
             <CardContent>
