@@ -31,6 +31,35 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
         }
     }, []);
 
+    // Silently ping location every 2 minutes while driver is active (not offline)
+    useEffect(() => {
+        if (!driver?.id || status === "offline") return;
+        const ping = () => {
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const coords = `${position.coords.latitude},${position.coords.longitude}`;
+                    setCoordinates(coords);
+                    setLocation(coords);
+                    await base44.entities.DriverStatusUpdate.create({
+                        driver_id: driver.id,
+                        driver_name: driver.full_name,
+                        vehicle_id: vehicle?.id,
+                        vehicle_registration: vehicle?.registration_number,
+                        status,
+                        location: coords,
+                        timestamp: new Date().toISOString(),
+                        notes: ""
+                    });
+                    queryClient.invalidateQueries(['driver-locations']);
+                },
+                () => {} // silent fail
+            );
+        };
+        const interval = setInterval(ping, 2 * 60 * 1000); // every 2 minutes
+        return () => clearInterval(interval);
+    }, [driver?.id, status]);
+
     useEffect(() => {
         if (autoLocation && navigator.geolocation) {
             const watchId = navigator.geolocation.watchPosition(
