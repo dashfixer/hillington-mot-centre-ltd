@@ -25,6 +25,7 @@ import AutomatedComplianceMonitor from "@/components/compliance/AutomatedComplia
 import DriverLocationMap from "@/components/maps/DriverLocationMap";
 import AutomatedExpiryAlerts from "@/components/notifications/AutomatedExpiryAlerts";
 import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
+import VehicleReliabilityChart from "@/components/dashboard/VehicleReliabilityChart";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -300,6 +301,11 @@ export default function AdminDashboard() {
                             </div>
                         )}
                     </Card>
+                </div>
+
+                {/* Vehicle Reliability Chart */}
+                <div className="mb-8">
+                    <VehicleReliabilityChart vehicles={vehicles} />
                 </div>
 
                 {/* Main Content */}
