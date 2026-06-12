@@ -121,22 +121,19 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     const { data: statusUpdates = [], refetch, dataUpdatedAt, isFetching } = useQuery({
         queryKey: ['driver-locations'],
         queryFn: async () => {
-            const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
-            // Get the latest record per driver for status, and the latest record with parseable GPS coords
+            // Pull from the dedicated real-time location log
+            const pings = await base44.entities.DriverLocation.list('-pinged_at', 500);
+            // Get the latest ping per driver
             const latestByDriver = {};
-            const latestGpsByDriver = {};
-            updates.forEach(u => {
-                if (!latestByDriver[u.driver_id]) {
-                    latestByDriver[u.driver_id] = u;
-                }
-                if (!latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
-                    latestGpsByDriver[u.driver_id] = u;
+            pings.forEach(p => {
+                if (!latestByDriver[p.driver_id]) {
+                    latestByDriver[p.driver_id] = p;
                 }
             });
-            return Object.keys(latestByDriver).map(driverId => ({
-                ...latestByDriver[driverId],
-                location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
-                gpsTimestamp: latestGpsByDriver[driverId]?.timestamp || latestGpsByDriver[driverId]?.created_date || null,
+            return Object.values(latestByDriver).map(p => ({
+                ...p,
+                location: `${p.latitude},${p.longitude}`,
+                gpsTimestamp: p.pinged_at,
             }));
         },
         refetchInterval: liveUpdate ? 10000 : false
@@ -160,15 +157,18 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         return { label: `${Math.floor(hrs/24)}d ago`, color: "text-red-500" };
     };
 
-    // All drivers with a status update (for sidebar)
+    // All drivers with a location ping (for sidebar + map)
     const driverStatuses = statusUpdates
         .map(update => {
             const driver = drivers.find(d => d.id === update.driver_id);
             const vehicle = vehicles.find(v => v.id === update.vehicle_id);
             if (!driver) return null;
-            const coords = parseCoords(update.location);
+            // Use raw lat/lng directly if available, otherwise fall back to parseCoords
+            const coords = (update.latitude && update.longitude)
+                ? [update.latitude, update.longitude]
+                : parseCoords(update.location);
             const staleness = getstaleness(update.gpsTimestamp);
-            return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.timestamp, staleness };
+            return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.pinged_at, staleness };
         })
         .filter(Boolean);
 

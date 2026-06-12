@@ -31,32 +31,37 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
         }
     }, []);
 
-    // Silently ping location every 2 minutes while driver is active (not offline)
+    // Silently ping GPS location every 2 minutes while driver is active
     useEffect(() => {
         if (!driver?.id || status === "offline") return;
         const ping = () => {
             if (!navigator.geolocation) return;
             navigator.geolocation.getCurrentPosition(
                 async (position) => {
-                    const coords = `${position.coords.latitude},${position.coords.longitude}`;
+                    const { latitude, longitude, accuracy } = position.coords;
+                    const coords = `${latitude},${longitude}`;
                     setCoordinates(coords);
                     setLocation(coords);
-                    await base44.entities.DriverStatusUpdate.create({
+                    const now = new Date().toISOString();
+                    // Write to dedicated DriverLocation log for real-time map
+                    await base44.entities.DriverLocation.create({
                         driver_id: driver.id,
                         driver_name: driver.full_name,
-                        vehicle_id: vehicle?.id,
-                        vehicle_registration: vehicle?.registration_number,
+                        vehicle_id: vehicle?.id || null,
+                        vehicle_registration: vehicle?.registration_number || null,
+                        latitude,
+                        longitude,
+                        accuracy,
                         status,
-                        location: coords,
-                        timestamp: new Date().toISOString(),
-                        notes: ""
+                        pinged_at: now
                     });
                     queryClient.invalidateQueries(['driver-locations']);
                 },
                 () => {} // silent fail
             );
         };
-        const interval = setInterval(ping, 2 * 60 * 1000); // every 2 minutes
+        ping(); // ping immediately on mount/status change
+        const interval = setInterval(ping, 2 * 60 * 1000);
         return () => clearInterval(interval);
     }, [driver?.id, status]);
 
