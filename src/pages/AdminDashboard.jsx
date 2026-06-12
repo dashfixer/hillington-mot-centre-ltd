@@ -26,6 +26,7 @@ import DriverLocationMap from "@/components/maps/DriverLocationMap";
 import AutomatedExpiryAlerts from "@/components/notifications/AutomatedExpiryAlerts";
 import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 import VehicleReliabilityChart from "@/components/dashboard/VehicleReliabilityChart";
+import FleetExpiryNotificationBell from "@/components/dashboard/FleetExpiryNotificationBell";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -158,7 +159,8 @@ export default function AdminDashboard() {
                             Manage your taxi fleet, drivers, and compliance
                         </p>
                     </div>
-                    <div className="flex gap-3 flex-wrap">
+                    <div className="flex gap-3 flex-wrap items-center">
+                        <FleetExpiryNotificationBell />
                         <FleetDvlaSync vehicles={vehicles} />
                         <Link to={createPageUrl("Vehicles")}>
                             <Button className="bg-slate-900 hover:bg-slate-800">
