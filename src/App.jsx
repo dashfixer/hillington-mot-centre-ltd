@@ -8,6 +8,7 @@ import PageNotFound from './lib/PageNotFound';
 import MechanicPortal from './pages/MechanicPortal';
 import RentalPayments from './pages/RentalPayments';
 import DriverPerformance from './pages/DriverPerformance';
+import GarageBookings from './pages/GarageBookings';
 import DamageReportsAdmin from './pages/DamageReportsAdmin';
 import MechanicReportsAdmin from './pages/MechanicReportsAdmin';
 import StaffCalendar from './pages/StaffCalendar';
@@ -76,6 +77,7 @@ const AuthenticatedApp = () => {
       <Route path="/StaffCalendar" element={<LayoutWrapper currentPageName="StaffCalendar"><StaffCalendar /></LayoutWrapper>} />
       <Route path="/RentalPayments" element={<LayoutWrapper currentPageName="RentalPayments"><RentalPayments /></LayoutWrapper>} />
       <Route path="/DriverPerformance" element={<LayoutWrapper currentPageName="DriverPerformance"><DriverPerformance /></LayoutWrapper>} />
+      <Route path="/GarageBookings" element={<LayoutWrapper currentPageName="GarageBookings"><GarageBookings /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
