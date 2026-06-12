@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Star, Trophy, TrendingUp, Car } from "lucide-react";
+import { Star, Trophy, TrendingUp, Car, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const conditionScore = { good: 5, fair: 3, poor: 1, critical: 0 };
@@ -57,6 +57,23 @@ export default function DriverPerformance() {
         queryFn: () => base44.entities.VehicleWalkAround.list(),
     });
 
+    const { data: damageReports = [] } = useQuery({
+        queryKey: ["damage-reports-perf"],
+        queryFn: () => base44.entities.DamageReport.list(),
+    });
+
+    const { data: assignments = [] } = useQuery({
+        queryKey: ["assignments-perf"],
+        queryFn: () => base44.entities.DriverAssignment.list(),
+    });
+
+    // Build a set of vehicle IDs ever assigned to each driver
+    const driverVehicleIds = {};
+    assignments.forEach(a => {
+        if (!driverVehicleIds[a.driver_id]) driverVehicleIds[a.driver_id] = new Set();
+        driverVehicleIds[a.driver_id].add(a.vehicle_id);
+    });
+
     const ranked = drivers.map(driver => {
         const driverRatings = ratings.filter(r => r.driver_id === driver.id);
         const avgRating = driverRatings.length
@@ -76,6 +93,10 @@ export default function DriverPerformance() {
             condScore = scores.reduce((a, b) => a + b, 0) / scores.length;
         }
 
+        // Count damage reports on vehicles ever assigned to this driver
+        const assignedVehicles = driverVehicleIds[driver.id] || new Set();
+        const damageCount = damageReports.filter(d => assignedVehicles.has(d.vehicle_id)).length;
+
         let combined = null;
         if (avgRating !== null && condScore !== null) {
             combined = avgRating * 0.6 + condScore * 0.4;
@@ -85,12 +106,16 @@ export default function DriverPerformance() {
             combined = condScore;
         }
 
-        return { ...driver, avgRating, condScore, combined, ratingCount: driverRatings.length, inspectionCount: driverWalkarounds.length };
+        return { ...driver, avgRating, condScore, combined, damageCount, ratingCount: driverRatings.length, inspectionCount: driverWalkarounds.length };
     })
-    .filter(d => d.combined !== null)
-    .sort((a, b) => b.combined - a.combined);
+    .filter(d => d.combined !== null || d.damageCount > 0)
+    .sort((a, b) => {
+        // Primary: combined score desc; secondary: damage count asc
+        if (b.combined !== a.combined) return (b.combined ?? 0) - (a.combined ?? 0);
+        return a.damageCount - b.damageCount;
+    });
 
-    const noData = drivers.filter(d => !ranked.find(r => r.id === d.id));
+    const noData = drivers.filter(d => !ranked.find(r => r.id === d.id) && d.status === "active");
 
     return (
         <div className="p-4 md:p-6 max-w-3xl mx-auto space-y-6">
@@ -100,7 +125,7 @@ export default function DriverPerformance() {
                 </div>
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Driver Performance</h1>
-                    <p className="text-sm text-slate-500">Ranked by ratings and vehicle condition scores</p>
+                    <p className="text-sm text-slate-500">Ranked by average rating and damage reports on assigned vehicles</p>
                 </div>
             </div>
 
@@ -143,9 +168,18 @@ export default function DriverPerformance() {
                                             {driver.avgRating !== null && <ScorePill label="Driver rating" score={driver.avgRating} icon={Star} />}
                                             {driver.condScore !== null && <ScorePill label="Vehicle care" score={driver.condScore} icon={Car} />}
                                         </div>
-                                        <div className="flex gap-3 mt-3 text-xs text-slate-400">
-                                            {driver.ratingCount > 0 && <span>{driver.ratingCount} rating{driver.ratingCount !== 1 ? "s" : ""}</span>}
-                                            {driver.inspectionCount > 0 && <span>{driver.inspectionCount} inspection{driver.inspectionCount !== 1 ? "s" : ""}</span>}
+                                        <div className="flex items-center gap-3 mt-3 flex-wrap">
+                                            {driver.ratingCount > 0 && <span className="text-xs text-slate-400">{driver.ratingCount} rating{driver.ratingCount !== 1 ? "s" : ""}</span>}
+                                            {driver.inspectionCount > 0 && <span className="text-xs text-slate-400">{driver.inspectionCount} inspection{driver.inspectionCount !== 1 ? "s" : ""}</span>}
+                                            <span className={cn(
+                                                "flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full",
+                                                driver.damageCount === 0 ? "bg-emerald-50 text-emerald-600"
+                                                : driver.damageCount <= 2 ? "bg-amber-50 text-amber-600"
+                                                : "bg-red-50 text-red-600"
+                                            )}>
+                                                <AlertTriangle className="w-3 h-3" />
+                                                {driver.damageCount} damage report{driver.damageCount !== 1 ? "s" : ""}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
