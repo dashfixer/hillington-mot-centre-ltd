@@ -122,28 +122,21 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         queryKey: ['driver-locations'],
         queryFn: async () => {
             const updates = await base44.entities.DriverStatusUpdate.list('-created_date', 500);
-            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-            // Get the latest status per driver (all time — for sidebar)
+            // Get the latest record per driver for status, and the latest record with parseable GPS coords
             const latestByDriver = {};
-            // Get latest GPS coords only if recent (within 24h — for map)
             const latestGpsByDriver = {};
-
             updates.forEach(u => {
                 if (!latestByDriver[u.driver_id]) {
                     latestByDriver[u.driver_id] = u;
                 }
-                const ts = u.timestamp || u.created_date;
-                const isRecent = ts && new Date(ts) >= cutoff;
-                if (isRecent && !latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
+                if (!latestGpsByDriver[u.driver_id] && u.location && parseCoords(u.location)) {
                     latestGpsByDriver[u.driver_id] = u;
                 }
             });
-
             return Object.keys(latestByDriver).map(driverId => ({
                 ...latestByDriver[driverId],
-                // Only include location if it's a recent GPS fix; otherwise null so they appear in sidebar but not on map
-                location: latestGpsByDriver[driverId]?.location || null,
+                location: latestGpsByDriver[driverId]?.location || latestByDriver[driverId].location,
+                gpsTimestamp: latestGpsByDriver[driverId]?.timestamp || latestGpsByDriver[driverId]?.created_date || null,
             }));
         },
         refetchInterval: liveUpdate ? 10000 : false
@@ -155,14 +148,27 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         }
     }, [dataUpdatedAt]);
 
-    // All drivers with a recent status update (for sidebar)
+    const now = new Date();
+    const getstaleness = (ts) => {
+        if (!ts) return null;
+        const mins = Math.floor((now - new Date(ts)) / 60000);
+        if (mins < 2) return { label: "Just now", color: "text-green-600" };
+        if (mins < 10) return { label: `${mins}m ago`, color: "text-green-600" };
+        if (mins < 60) return { label: `${mins}m ago`, color: "text-amber-500" };
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return { label: `${hrs}h ago`, color: "text-orange-500" };
+        return { label: `${Math.floor(hrs/24)}d ago`, color: "text-red-500" };
+    };
+
+    // All drivers with a status update (for sidebar)
     const driverStatuses = statusUpdates
         .map(update => {
             const driver = drivers.find(d => d.id === update.driver_id);
             const vehicle = vehicles.find(v => v.id === update.vehicle_id);
             if (!driver) return null;
             const coords = parseCoords(update.location);
-            return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.timestamp };
+            const staleness = getstaleness(update.gpsTimestamp);
+            return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.timestamp, staleness };
         })
         .filter(Boolean);
 
@@ -252,9 +258,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                             <Badge className={STATUS_BADGE[loc.status] || "bg-slate-100 text-slate-700"}>
                                                 {STATUS_LABELS[loc.status] || loc.status}
                                             </Badge>
-                                            {loc.timestamp && (
-                                                <p className="text-xs text-slate-400">
-                                                    {formatDistanceToNow(new Date(loc.timestamp), { addSuffix: true })}
+                                            {loc.staleness && (
+                                                <p className={`text-xs font-medium ${loc.staleness.color}`}>
+                                                    📍 {loc.staleness.label}
                                                 </p>
                                             )}
                                         </div>
@@ -293,12 +299,11 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                             <Badge className={`mt-1 text-xs ${STATUS_BADGE[loc.status]}`}>
                                                 {STATUS_LABELS[loc.status]}
                                             </Badge>
-                                            {loc.timestamp && (
-                                                <p className="text-xs text-slate-400 mt-1">
-                                                    {formatDistanceToNow(new Date(loc.timestamp), { addSuffix: true })}
+                                            {loc.staleness ? (
+                                                <p className={`text-xs mt-1 font-medium ${loc.staleness.color}`}>
+                                                    📍 {loc.staleness.label}
                                                 </p>
-                                            )}
-                                            {!loc.coords && (
+                                            ) : (
                                                 <p className="text-xs text-slate-400 italic mt-0.5">No GPS location</p>
                                             )}
                                         </div>
