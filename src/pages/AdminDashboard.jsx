@@ -27,6 +27,7 @@ import AutomatedExpiryAlerts from "@/components/notifications/AutomatedExpiryAle
 import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 import VehicleReliabilityChart from "@/components/dashboard/VehicleReliabilityChart";
 import FleetExpiryNotificationBell from "@/components/dashboard/FleetExpiryNotificationBell";
+import DriverHeatmapWidget from "@/components/dashboard/DriverHeatmapWidget";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -248,6 +249,11 @@ export default function AdminDashboard() {
                         drivers={drivers}
                         vehicles={vehicles}
                     />
+                </div>
+
+                {/* Driver Heatmap */}
+                <div className="mb-8">
+                    <DriverHeatmapWidget />
                 </div>
 
                 {/* Mechanic Reports */}
