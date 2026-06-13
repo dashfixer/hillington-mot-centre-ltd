@@ -3,7 +3,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
-    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock, Calendar, PoundSterling, TrendingUp, CalendarCheck
+    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock, Calendar, PoundSterling, TrendingUp, CalendarCheck, MapPin
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
@@ -62,6 +62,7 @@ export default function Layout({ children, currentPageName }) {
         { name: "Rental Payments", page: "RentalPayments", icon: PoundSterling },
         { name: "Driver Performance", page: "DriverPerformance", icon: TrendingUp },
         { name: "Garage Bookings", page: "GarageBookings", icon: CalendarCheck },
+        { name: "Movement Heatmap", page: "DriverHeatmapReport", icon: MapPin },
     ];
 
     const reportsNav = [
