@@ -23,6 +23,7 @@ import DriverRatingsList from "@/components/drivers/DriverRatingsList";
 import DriverRatingForm from "@/components/drivers/DriverRatingForm";
 import RentalPaymentTracker from "@/components/rental/RentalPaymentTracker";
 import DriverMessaging from "@/components/communication/DriverMessaging";
+import DriverMovementLog from "@/components/drivers/DriverMovementLog";
 
 const Driver = base44.entities.Driver;
 const Vehicle = base44.entities.Vehicle;
@@ -579,6 +580,11 @@ export default function DriverDetailsPage() {
                         documents={documents}
                     />
                     <DriverRatingsList ratings={ratings} />
+                </div>
+
+                {/* Movement Log */}
+                <div className="mt-6">
+                    <DriverMovementLog driverId={driverId} />
                 </div>
 
                 {/* Fines & Charges Section */}
