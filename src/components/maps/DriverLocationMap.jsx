@@ -128,16 +128,23 @@ export default function DriverLocationMap({ drivers, vehicles }) {
             ]);
 
             // Build a map of the latest GPS ping per driver (preferred source)
+            // Only include pings from the last 24 hours
             const latestPingByDriver = {};
             pings.forEach(p => {
+                const ts = new Date(p.pinged_at || p.created_date);
+                if (ts < cutoff) return;
                 if (!latestPingByDriver[p.driver_id]) {
                     latestPingByDriver[p.driver_id] = p;
                 }
             });
 
             // Build a map of the latest status update per driver (fallback source)
+            // Only include updates from the last 24 hours to avoid stale data
+            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
             const latestStatusByDriver = {};
             legacyUpdates.forEach(u => {
+                const ts = new Date(u.timestamp || u.created_date);
+                if (ts < cutoff) return;
                 if (!latestStatusByDriver[u.driver_id]) {
                     latestStatusByDriver[u.driver_id] = u;
                 }
