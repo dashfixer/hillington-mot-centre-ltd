@@ -121,20 +121,53 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     const { data: statusUpdates = [], refetch, dataUpdatedAt, isFetching } = useQuery({
         queryKey: ['driver-locations'],
         queryFn: async () => {
-            // Pull from the dedicated real-time location log
-            const pings = await base44.entities.DriverLocation.list('-pinged_at', 500);
-            // Get the latest ping per driver
-            const latestByDriver = {};
+            // Fetch both sources in parallel
+            const [pings, legacyUpdates] = await Promise.all([
+                base44.entities.DriverLocation.list('-pinged_at', 500),
+                base44.entities.DriverStatusUpdate.list('-created_date', 500)
+            ]);
+
+            // Build a map of the latest GPS ping per driver (preferred source)
+            const latestPingByDriver = {};
             pings.forEach(p => {
-                if (!latestByDriver[p.driver_id]) {
-                    latestByDriver[p.driver_id] = p;
+                if (!latestPingByDriver[p.driver_id]) {
+                    latestPingByDriver[p.driver_id] = p;
                 }
             });
-            return Object.values(latestByDriver).map(p => ({
-                ...p,
-                location: `${p.latitude},${p.longitude}`,
-                gpsTimestamp: p.pinged_at,
-            }));
+
+            // Build a map of the latest status update per driver (fallback source)
+            const latestStatusByDriver = {};
+            legacyUpdates.forEach(u => {
+                if (!latestStatusByDriver[u.driver_id]) {
+                    latestStatusByDriver[u.driver_id] = u;
+                }
+            });
+
+            // Collect all driver IDs from both sources
+            const allDriverIds = new Set([
+                ...Object.keys(latestPingByDriver),
+                ...Object.keys(latestStatusByDriver)
+            ]);
+
+            return Array.from(allDriverIds).map(driverId => {
+                const ping = latestPingByDriver[driverId];
+                const legacy = latestStatusByDriver[driverId];
+
+                if (ping) {
+                    // Prefer the new GPS ping
+                    return {
+                        ...ping,
+                        location: `${ping.latitude},${ping.longitude}`,
+                        gpsTimestamp: ping.pinged_at,
+                    };
+                } else {
+                    // Fall back to legacy DriverStatusUpdate
+                    return {
+                        ...legacy,
+                        gpsTimestamp: legacy.timestamp || legacy.created_date,
+                    };
+                }
+            });
         },
         refetchInterval: liveUpdate ? 10000 : false
     });
