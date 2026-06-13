@@ -43,7 +43,7 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                     setCoordinates(coords);
                     setLocation(coords);
                     const now = new Date().toISOString();
-                    // Write to dedicated DriverLocation log for real-time map
+                    // Write to real-time location log (map source)
                     await base44.entities.DriverLocation.create({
                         driver_id: driver.id,
                         driver_name: driver.full_name,
@@ -54,6 +54,19 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                         accuracy,
                         status,
                         pinged_at: now
+                    });
+                    // Write to history log for movement pattern tracking
+                    await base44.entities.DriverStatusHistory.create({
+                        driver_id: driver.id,
+                        driver_name: driver.full_name,
+                        vehicle_id: vehicle?.id || null,
+                        vehicle_registration: vehicle?.registration_number || null,
+                        status,
+                        latitude,
+                        longitude,
+                        accuracy,
+                        source: "auto_ping",
+                        recorded_at: now
                     });
                     queryClient.invalidateQueries(['driver-locations']);
                 },
@@ -85,13 +98,31 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
 
     const updateStatusMutation = useMutation({
         mutationFn: async (statusData) => {
-            return await base44.entities.DriverStatusUpdate.create({
+            const now = new Date().toISOString();
+            const [lat, lng] = statusData.location
+                ? statusData.location.split(",").map(Number)
+                : [null, null];
+            // Write to DriverStatusUpdate (existing system)
+            await base44.entities.DriverStatusUpdate.create({
                 driver_id: driver.id,
                 driver_name: driver.full_name,
                 vehicle_id: vehicle?.id,
                 vehicle_registration: vehicle?.registration_number,
-                timestamp: new Date().toISOString(),
+                timestamp: now,
                 ...statusData
+            });
+            // Write to history log
+            await base44.entities.DriverStatusHistory.create({
+                driver_id: driver.id,
+                driver_name: driver.full_name,
+                vehicle_id: vehicle?.id || null,
+                vehicle_registration: vehicle?.registration_number || null,
+                status: statusData.status,
+                latitude: !isNaN(lat) ? lat : null,
+                longitude: !isNaN(lng) ? lng : null,
+                location_label: statusData.location || null,
+                source: "manual",
+                recorded_at: now
             });
         },
         onSuccess: () => {

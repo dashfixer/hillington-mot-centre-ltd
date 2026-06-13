@@ -1,0 +1,105 @@
+{
+  "name": "DriverStatusHistory",
+  "type": "object",
+  "properties": {
+    "driver_id": {
+      "type": "string",
+      "description": "Reference to the driver"
+    },
+    "driver_name": {
+      "type": "string",
+      "description": "Driver name for quick reference"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "description": "Vehicle the driver is in"
+    },
+    "vehicle_registration": {
+      "type": "string",
+      "description": "Vehicle registration"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "en_route",
+        "arrived",
+        "on_job",
+        "break",
+        "completed",
+        "offline"
+      ],
+      "description": "Driver status at this point in time"
+    },
+    "latitude": {
+      "type": "number",
+      "description": "GPS latitude at time of update"
+    },
+    "longitude": {
+      "type": "number",
+      "description": "GPS longitude at time of update"
+    },
+    "accuracy": {
+      "type": "number",
+      "description": "GPS accuracy in metres"
+    },
+    "location_label": {
+      "type": "string",
+      "description": "Human-readable location or address if provided"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "auto_ping"
+      ],
+      "description": "Whether this was a manual status update or an automatic GPS ping"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Exact timestamp of this status entry"
+    }
+  },
+  "required": [
+    "driver_id",
+    "status",
+    "recorded_at"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.driver_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.driver_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
