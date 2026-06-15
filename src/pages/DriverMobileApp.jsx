@@ -22,7 +22,6 @@ import EnhancedStatusUpdateWidget from "@/components/communication/EnhancedStatu
 import DamageReportForm from "@/components/mobile/DamageReportForm";
 import DriverPaymentHistory from "@/components/mobile/DriverPaymentHistory";
 import DriverPerformanceBadge from "@/components/mobile/DriverPerformanceBadge";
-import DriverOnboardingWizard from "@/components/mobile/DriverOnboardingWizard";
 import MobileMapView from "@/components/mobile/MobileMapView";
 
 const Driver = base44.entities.Driver;
@@ -76,15 +75,6 @@ export default function DriverMobileApp() {
         }),
         enabled: !!driver,
         refetchInterval: 30000
-    });
-
-    const { data: onboardingRecord } = useQuery({
-        queryKey: ['driver-onboarding-status', driver?.id],
-        queryFn: async () => {
-            const records = await base44.entities.OnboardingChecklist.filter({ driver_id: driver.id });
-            return records[0] || null;
-        },
-        enabled: !!driver
     });
 
     const { data: currentAssignment } = useQuery({
@@ -147,16 +137,6 @@ export default function DriverMobileApp() {
                     <Button onClick={() => base44.auth.logout()}>Sign Out</Button>
                 </Card>
             </div>
-        );
-    }
-
-    const needsOnboarding = !onboardingRecord || onboardingRecord.onboarding_status !== 'completed';
-    if (needsOnboarding) {
-        return (
-            <DriverOnboardingWizard 
-                driver={driver} 
-                onComplete={() => window.location.reload()}
-            />
         );
     }
 
