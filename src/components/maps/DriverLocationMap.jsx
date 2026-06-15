@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge, LogIn } from "lucide-react";
+import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -146,7 +146,6 @@ function staleness(ts) {
 export default function DriverLocationMap({ drivers, vehicles }) {
     const [liveUpdate, setLiveUpdate] = useState(true);
     const [showTrails, setShowTrails] = useState(true);
-    const [selectedDriver, setSelectedDriver] = useState(null);
 
     const CUTOFF_24H = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const CUTOFF_6H  = new Date(Date.now() - 6 * 60 * 60 * 1000);
@@ -197,9 +196,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     });
 
     const allLatestCoords = driverSummaries.map(d => d.coords);
-    const displayed = selectedDriver
-        ? driverSummaries.filter(d => d.driverId === selectedDriver)
-        : driverSummaries;
+    const displayed = driverSummaries;
 
     // Build today's sign-in list: first ping of the day per driver where status = 'available'
     const todayStart = new Date();
@@ -368,89 +365,68 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                         )}
                     </div>
 
-                    {/* Driver Sidebar + Sign-ins stacked */}
-                    <div className="flex flex-col gap-4 lg:w-56 w-full">
-
-                    {/* Live Drivers */}
-                    {driverSummaries.length > 0 && (
-                        <div className="space-y-2 max-h-[230px] overflow-y-auto">
-                            <div className="flex items-center justify-between mb-2">
-                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Live Drivers</p>
-                                {selectedDriver && (
-                                    <button onClick={() => setSelectedDriver(null)} className="text-xs text-blue-600 hover:underline">Show all</button>
-                                )}
+                    {/* Active Drivers Panel */}
+                    <div className="lg:w-64 w-full flex flex-col h-[500px]">
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-1.5">
+                                <User className="w-4 h-4 text-slate-500" />
+                                <p className="text-sm font-semibold text-slate-700">Active Drivers</p>
                             </div>
-                            {driverSummaries.map((d) => (
-                                <div
-                                    key={d.driverId}
-                                    onClick={() => setSelectedDriver(d.driverId === selectedDriver ? null : d.driverId)}
-                                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${d.driverId === selectedDriver ? 'border-blue-400 bg-blue-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
-                                >
-                                    <div className="flex items-start gap-2">
-                                        <div className="w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0" style={{ backgroundColor: d.trailColor }} />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-medium text-sm text-slate-800 truncate">{d.driver.full_name}</p>
-                                            {d.vehicle && (
-                                                <p className="text-xs text-slate-500">{d.vehicle.registration_number}</p>
-                                            )}
-                                            <Badge className={`mt-1 text-xs ${STATUS_BADGE[d.latestPing.status] || 'bg-slate-100 text-slate-700'}`}>
-                                                {STATUS_LABELS[d.latestPing.status] || d.latestPing.status}
-                                            </Badge>
-                                            <div className="flex items-center gap-2 mt-1">
-                                                {d.avgSpeed !== null && (
-                                                    <span className="text-xs text-slate-600 flex items-center gap-0.5">
-                                                        <Gauge className="w-3 h-3" /> {d.avgSpeed} mph
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {d.age && (
-                                                <p className={`text-xs font-medium mt-0.5 ${d.age.color}`}>
-                                                    📍 {d.age.label}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
+                            <Badge className="bg-slate-100 text-slate-600 font-normal text-xs">
+                                {signInList.length} today
+                            </Badge>
                         </div>
-                    )}
 
-                    {/* Today's Sign-in Feed */}
-                    <div className="flex flex-col max-h-[260px]">
-                        <div className="flex items-center gap-1.5 mb-2">
-                            <LogIn className="w-3.5 h-3.5 text-green-600" />
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Sign-ins</p>
-                        </div>
                         {signInList.length === 0 ? (
-                            <div className="flex-1 flex items-center justify-center">
-                                <p className="text-xs text-slate-400 text-center py-4">No drivers have signed in as available today yet.</p>
+                            <div className="flex-1 flex items-center justify-center border border-dashed border-slate-200 rounded-lg">
+                                <div className="text-center px-4">
+                                    <User className="w-8 h-8 text-slate-200 mx-auto mb-2" />
+                                    <p className="text-xs text-slate-400">No drivers signed in today yet.</p>
+                                </div>
                             </div>
                         ) : (
-                            <div className="space-y-2 overflow-y-auto flex-1">
-                                {signInList.map((s, idx) => (
-                                    <div key={s.driverId} className="p-3 rounded-lg border border-slate-200 bg-white">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                                                <LogIn className="w-3 h-3 text-green-600" />
-                                            </div>
+                            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
+                                {signInList.map((s) => {
+                                    const statusColor = STATUS_COLORS[s.currentStatus] || "#9ca3af";
+                                    return (
+                                        <div key={s.driverId} className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-slate-100 hover:border-slate-200 transition-colors">
+                                            {/* Status dot */}
+                                            <div
+                                                className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-white shadow-sm"
+                                                style={{ backgroundColor: statusColor }}
+                                            />
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-slate-800 truncate">{s.name}</p>
-                                                <p className="text-xs font-semibold text-green-700">
-                                                    {s.signInTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                                                <p className="text-sm font-medium text-slate-800 truncate leading-tight">{s.name}</p>
+                                                <p className="text-xs text-slate-400 mt-0.5">
+                                                    In: {s.signInTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                                                 </p>
                                             </div>
                                             <Badge className={`text-xs flex-shrink-0 ${STATUS_BADGE[s.currentStatus] || 'bg-slate-100 text-slate-600'}`}>
                                                 {STATUS_LABELS[s.currentStatus] || s.currentStatus}
                                             </Badge>
                                         </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {/* Status breakdown counts */}
+                        {signInList.length > 0 && (
+                            <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-x-3 gap-y-1">
+                                {Object.entries(
+                                    signInList.reduce((acc, s) => {
+                                        acc[s.currentStatus] = (acc[s.currentStatus] || 0) + 1;
+                                        return acc;
+                                    }, {})
+                                ).map(([status, count]) => (
+                                    <div key={status} className="flex items-center gap-1">
+                                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: STATUS_COLORS[status] || "#9ca3af" }} />
+                                        <span className="text-xs text-slate-500">{STATUS_LABELS[status] || status}: <strong>{count}</strong></span>
                                     </div>
                                 ))}
-                                <p className="text-xs text-slate-400 text-center pt-1">{signInList.length} driver{signInList.length !== 1 ? 's' : ''} signed in today</p>
                             </div>
                         )}
                     </div>
-
-                    </div> {/* end right column */}
                 </div>
 
                 {/* Status legend */}
