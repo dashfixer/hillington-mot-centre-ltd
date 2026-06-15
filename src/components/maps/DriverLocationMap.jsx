@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { useState, useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff } from "lucide-react";
+import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -47,6 +47,11 @@ const STATUS_BADGE = {
     offline: "bg-gray-100 text-gray-500"
 };
 
+const TRAIL_COLORS = [
+    "#2563eb", "#16a34a", "#d97706", "#dc2626", "#7c3aed",
+    "#0d9488", "#db2777", "#ea580c", "#65a30d", "#0284c7"
+];
+
 function createDriverIcon(status) {
     const color = STATUS_COLORS[status] || "#64748b";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
@@ -79,146 +84,122 @@ const baseIcon = new L.Icon({
     popupAnchor: [0, -44]
 });
 
-// Component to recenter map when data changes
-function MapBounds({ locations, baseCoords }) {
-    const map = useMap();
-    useEffect(() => {
-        if (locations.length > 0) {
-            const points = [baseCoords, ...locations.map(l => l.coords)];
-            const bounds = L.latLngBounds(points);
-            map.fitBounds(bounds, { padding: [40, 40] });
-        }
-    }, [locations.length]);
-    return null;
-}
-
 const BASE_LOCATION = {
     coords: [55.8671, -4.3481],
     name: "Hillington MOT Centre Ltd",
     address: "5 Queensberry Avenue, Hillington, G52 4NL"
 };
 
-function parseCoords(location) {
-    if (!location) return null;
-    const match = location.match(/(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/);
-    if (match) return [parseFloat(match[1]), parseFloat(match[2])];
-    const cities = {
-        "glasgow": [55.8642, -4.2518],
-        "london": [51.5074, -0.1278],
-        "manchester": [53.4808, -2.2426],
-        "birmingham": [52.4862, -1.8904],
-        "edinburgh": [55.9533, -3.1883],
-        "liverpool": [53.4084, -2.9916]
-    };
-    const city = Object.keys(cities).find(c => location.toLowerCase().includes(c));
-    return city ? cities[city] : null;
+function MapBounds({ points }) {
+    const map = useMap();
+    useEffect(() => {
+        if (points.length > 0) {
+            const bounds = L.latLngBounds([BASE_LOCATION.coords, ...points]);
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+    }, [points.length]);
+    return null;
+}
+
+// Haversine distance in km
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Calculate avg speed in mph from a sorted array of pings
+function calcAvgSpeedMph(pings) {
+    if (pings.length < 2) return null;
+    let totalDist = 0;
+    let totalTimeSec = 0;
+    for (let i = 1; i < pings.length; i++) {
+        const p1 = pings[i - 1];
+        const p2 = pings[i];
+        const dist = haversineKm(p1.latitude, p1.longitude, p2.latitude, p2.longitude);
+        const timeSec = (new Date(p2.pinged_at) - new Date(p1.pinged_at)) / 1000;
+        if (timeSec > 0 && timeSec < 3600) { // ignore gaps > 1hr
+            totalDist += dist;
+            totalTimeSec += timeSec;
+        }
+    }
+    if (totalTimeSec === 0) return null;
+    const kmph = (totalDist / totalTimeSec) * 3600;
+    return Math.round(kmph * 0.621371); // to mph
+}
+
+function staleness(ts) {
+    if (!ts) return null;
+    const mins = Math.floor((Date.now() - new Date(ts)) / 60000);
+    if (mins < 2) return { label: "Just now", color: "text-green-600" };
+    if (mins < 10) return { label: `${mins}m ago`, color: "text-green-600" };
+    if (mins < 60) return { label: `${mins}m ago`, color: "text-amber-500" };
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return { label: `${hrs}h ago`, color: "text-orange-500" };
+    return { label: `${Math.floor(hrs / 24)}d ago`, color: "text-red-500" };
 }
 
 export default function DriverLocationMap({ drivers, vehicles }) {
-    const [lastRefresh, setLastRefresh] = useState(new Date());
     const [liveUpdate, setLiveUpdate] = useState(true);
+    const [showTrails, setShowTrails] = useState(true);
+    const [selectedDriver, setSelectedDriver] = useState(null);
 
-    const { data: statusUpdates = [], refetch, dataUpdatedAt, isFetching } = useQuery({
-        queryKey: ['driver-locations'],
-        queryFn: async () => {
-            // Fetch both sources in parallel
-            const [pings, legacyUpdates] = await Promise.all([
-                base44.entities.DriverLocation.list('-pinged_at', 500),
-                base44.entities.DriverStatusUpdate.list('-created_date', 500)
-            ]);
+    const CUTOFF_24H = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const CUTOFF_6H  = new Date(Date.now() - 6 * 60 * 60 * 1000);
 
-            // Build a map of the latest GPS ping per driver (preferred source)
-            // Only include pings from the last 24 hours
-            const latestPingByDriver = {};
-            pings.forEach(p => {
-                const ts = new Date(p.pinged_at || p.created_date);
-                if (ts < cutoff) return;
-                if (!latestPingByDriver[p.driver_id]) {
-                    latestPingByDriver[p.driver_id] = p;
-                }
-            });
-
-            // Build a map of the latest status update per driver (fallback source)
-            // Only include updates from the last 24 hours to avoid stale data
-            const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
-            const latestStatusByDriver = {};
-            legacyUpdates.forEach(u => {
-                const ts = new Date(u.timestamp || u.created_date);
-                if (ts < cutoff) return;
-                if (!latestStatusByDriver[u.driver_id]) {
-                    latestStatusByDriver[u.driver_id] = u;
-                }
-            });
-
-            // Collect all driver IDs from both sources
-            const allDriverIds = new Set([
-                ...Object.keys(latestPingByDriver),
-                ...Object.keys(latestStatusByDriver)
-            ]);
-
-            return Array.from(allDriverIds).map(driverId => {
-                const ping = latestPingByDriver[driverId];
-                const legacy = latestStatusByDriver[driverId];
-
-                if (ping) {
-                    // Prefer the new GPS ping
-                    return {
-                        ...ping,
-                        location: `${ping.latitude},${ping.longitude}`,
-                        gpsTimestamp: ping.pinged_at,
-                    };
-                } else {
-                    // Fall back to legacy DriverStatusUpdate
-                    return {
-                        ...legacy,
-                        gpsTimestamp: legacy.timestamp || legacy.created_date,
-                    };
-                }
-            });
-        },
-        refetchInterval: liveUpdate ? 10000 : false
+    // Fetch last 24h of GPS pings (for trails + latest position)
+    const { data: allPings = [], refetch, dataUpdatedAt, isFetching } = useQuery({
+        queryKey: ['driver-location-pings'],
+        queryFn: () => base44.entities.DriverLocation.list('-pinged_at', 2000),
+        refetchInterval: liveUpdate ? 10000 : false,
+        staleTime: 5000
     });
 
-    useEffect(() => {
-        if (liveUpdate && dataUpdatedAt) {
-            setLastRefresh(new Date(dataUpdatedAt));
-        }
-    }, [dataUpdatedAt]);
+    // Filter to last 24h only, must have valid coords
+    const recentPings = allPings.filter(p => {
+        const ts = new Date(p.pinged_at || p.created_date);
+        return ts >= CUTOFF_24H && p.latitude && p.longitude;
+    });
 
-    const now = new Date();
-    const getstaleness = (ts) => {
-        if (!ts) return null;
-        const mins = Math.floor((now - new Date(ts)) / 60000);
-        if (mins < 2) return { label: "Just now", color: "text-green-600" };
-        if (mins < 10) return { label: `${mins}m ago`, color: "text-green-600" };
-        if (mins < 60) return { label: `${mins}m ago`, color: "text-amber-500" };
-        const hrs = Math.floor(mins / 60);
-        if (hrs < 24) return { label: `${hrs}h ago`, color: "text-orange-500" };
-        return { label: `${Math.floor(hrs/24)}d ago`, color: "text-red-500" };
-    };
+    // Group pings by driver_id, sorted oldest→newest
+    const pingsByDriver = {};
+    recentPings.forEach(p => {
+        if (!pingsByDriver[p.driver_id]) pingsByDriver[p.driver_id] = [];
+        pingsByDriver[p.driver_id].push(p);
+    });
+    Object.values(pingsByDriver).forEach(arr => arr.sort((a, b) => new Date(a.pinged_at) - new Date(b.pinged_at)));
 
-    // All drivers with a location ping (for sidebar + map)
-    const driverStatuses = statusUpdates
-        .map(update => {
-            const driver = drivers.find(d => d.id === update.driver_id);
-            const vehicle = vehicles.find(v => v.id === update.vehicle_id);
-            if (!driver) return null;
-            // Use raw lat/lng directly if available, otherwise fall back to parseCoords
-            const coords = (update.latitude && update.longitude)
-                ? [update.latitude, update.longitude]
-                : parseCoords(update.location);
-            const staleness = getstaleness(update.gpsTimestamp);
-            return { driver, vehicle, status: update.status, location: update.location, coords, timestamp: update.pinged_at, staleness };
-        })
-        .filter(Boolean);
+    // Build per-driver summary (latest ping + trail + speed)
+    const driverSummaries = Object.entries(pingsByDriver).map(([driverId, pings], idx) => {
+        const latestPing = pings[pings.length - 1];
+        const driver = drivers.find(d => d.id === driverId);
+        const vehicle = vehicles.find(v => v.id === latestPing.vehicle_id);
+        // Trail: last 6h of pings to keep it clean
+        const trailPings = pings.filter(p => new Date(p.pinged_at) >= CUTOFF_6H);
+        const trail = trailPings.map(p => [p.latitude, p.longitude]);
+        const avgSpeed = calcAvgSpeedMph(trailPings.length > 1 ? trailPings : pings);
+        const age = staleness(latestPing.pinged_at || latestPing.created_date);
+        return {
+            driverId,
+            driver: driver || { full_name: latestPing.driver_name || "Unknown Driver", id: driverId },
+            vehicle,
+            latestPing,
+            trail,
+            avgSpeed,
+            age,
+            trailColor: TRAIL_COLORS[idx % TRAIL_COLORS.length],
+            coords: [latestPing.latitude, latestPing.longitude]
+        };
+    });
 
-    // Only those with parseable GPS coords go on the map
-    const driverLocations = driverStatuses.filter(d => d.coords !== null);
-
-    const handleRefresh = async () => {
-        await refetch();
-        setLastRefresh(new Date());
-    };
+    const allLatestCoords = driverSummaries.map(d => d.coords);
+    const displayed = selectedDriver
+        ? driverSummaries.filter(d => d.driverId === selectedDriver)
+        : driverSummaries;
 
     return (
         <Card className="border-0 shadow-sm">
@@ -226,12 +207,18 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                     <CardTitle className="flex items-center gap-2">
                         <MapPin className="w-5 h-5 text-blue-600" />
-                        Live Driver Locations
+                        Live Driver Tracking
                         <Badge className="bg-blue-100 text-blue-700 font-normal">
-                            {driverStatuses.length} active
+                            {driverSummaries.length} active
                         </Badge>
                     </CardTitle>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                            onClick={() => setShowTrails(v => !v)}
+                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-colors ${showTrails ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
+                        >
+                            {showTrails ? "Trails: On" : "Trails: Off"}
+                        </button>
                         <button
                             onClick={() => setLiveUpdate(v => !v)}
                             className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-colors ${liveUpdate ? 'bg-green-50 border-green-200 text-green-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
@@ -239,21 +226,22 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             {liveUpdate ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
                             {liveUpdate ? "Live" : "Paused"}
                         </button>
-                        <Button size="sm" variant="outline" onClick={handleRefresh} disabled={isFetching}>
+                        <Button size="sm" variant="outline" onClick={refetch} disabled={isFetching}>
                             <RefreshCw className={`w-4 h-4 mr-1 ${isFetching ? 'animate-spin' : ''}`} />
                             {isFetching ? 'Refreshing...' : 'Refresh'}
                         </Button>
                     </div>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
-                    Last updated: {formatDistanceToNow(lastRefresh, { addSuffix: true })}
+                    Showing last 24h of pings · Trails show last 6h · Speed calculated from GPS intervals
+                    {dataUpdatedAt && ` · Updated ${formatDistanceToNow(new Date(dataUpdatedAt), { addSuffix: true })}`}
                     {liveUpdate && " · Auto-refreshes every 10s"}
                 </p>
             </CardHeader>
             <CardContent>
                 <div className="flex gap-4 flex-col lg:flex-row">
                     {/* Map */}
-                    <div className="flex-1 h-[480px] rounded-lg overflow-hidden border border-slate-200 relative">
+                    <div className="flex-1 h-[500px] rounded-lg overflow-hidden border border-slate-200 relative">
                         <MapContainer
                             center={BASE_LOCATION.coords}
                             zoom={12}
@@ -261,10 +249,10 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             style={{ height: "100%", width: "100%", zIndex: 0 }}
                         >
                             <TileLayer
-                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                             />
-                            <MapBounds locations={driverLocations} baseCoords={BASE_LOCATION.coords} />
+                            <MapBounds points={allLatestCoords} />
 
                             {/* Base marker */}
                             <Marker position={BASE_LOCATION.coords} icon={baseIcon}>
@@ -279,72 +267,105 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                 </Popup>
                             </Marker>
 
-                            {/* Driver markers */}
-                            {driverLocations.map((loc, idx) => (
-                                <Marker key={idx} position={loc.coords} icon={createDriverIcon(loc.status)}>
-                                    <Popup>
-                                        <div className="p-1 space-y-2 min-w-[160px]">
-                                            <div className="flex items-center gap-2 font-semibold">
-                                                <User className="w-4 h-4" />
-                                                {loc.driver.full_name}
-                                            </div>
-                                            {loc.vehicle && (
-                                                <div className="flex items-center gap-1 text-sm text-slate-600">
-                                                    <Car className="w-3 h-3" />
-                                                    {loc.vehicle.registration_number}
-                                                    {loc.vehicle.make && ` · ${loc.vehicle.make}`}
+                            {/* Per-driver: trail polyline + current position marker */}
+                            {displayed.map((d) => (
+                                <span key={d.driverId}>
+                                    {showTrails && d.trail.length > 1 && (
+                                        <Polyline
+                                            positions={d.trail}
+                                            pathOptions={{
+                                                color: d.trailColor,
+                                                weight: 3,
+                                                opacity: 0.7,
+                                                dashArray: "6 4"
+                                            }}
+                                        />
+                                    )}
+                                    <Marker position={d.coords} icon={createDriverIcon(d.latestPing.status)}>
+                                        <Popup>
+                                            <div className="p-1 space-y-2 min-w-[170px]">
+                                                <div className="flex items-center gap-2 font-semibold">
+                                                    <User className="w-4 h-4" />
+                                                    {d.driver.full_name}
                                                 </div>
-                                            )}
-                                            <Badge className={STATUS_BADGE[loc.status] || "bg-slate-100 text-slate-700"}>
-                                                {STATUS_LABELS[loc.status] || loc.status}
-                                            </Badge>
-                                            {loc.staleness && (
-                                                <p className={`text-xs font-medium ${loc.staleness.color}`}>
-                                                    📍 {loc.staleness.label}
+                                                {d.vehicle && (
+                                                    <div className="flex items-center gap-1 text-sm text-slate-600">
+                                                        <Car className="w-3 h-3" />
+                                                        {d.vehicle.registration_number}
+                                                        {d.vehicle.make && ` · ${d.vehicle.make}`}
+                                                    </div>
+                                                )}
+                                                <Badge className={STATUS_BADGE[d.latestPing.status] || "bg-slate-100 text-slate-700"}>
+                                                    {STATUS_LABELS[d.latestPing.status] || d.latestPing.status}
+                                                </Badge>
+                                                {d.avgSpeed !== null && (
+                                                    <div className="flex items-center gap-1 text-sm text-slate-700">
+                                                        <Gauge className="w-3 h-3" />
+                                                        Avg speed: <strong>{d.avgSpeed} mph</strong>
+                                                    </div>
+                                                )}
+                                                {d.age && (
+                                                    <p className={`text-xs font-medium ${d.age.color}`}>
+                                                        📍 {d.age.label}
+                                                    </p>
+                                                )}
+                                                <p className="text-xs text-slate-400">
+                                                    {d.trail.length} pings in last 6h
                                                 </p>
-                                            )}
-                                        </div>
-                                    </Popup>
-                                </Marker>
+                                            </div>
+                                        </Popup>
+                                    </Marker>
+                                </span>
                             ))}
                         </MapContainer>
 
-                        {driverLocations.length === 0 && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
+                        {driverSummaries.length === 0 && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10 pointer-events-none">
                                 <div className="text-center">
                                     <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                                    <p className="text-slate-500 font-medium">No driver locations yet</p>
-                                    <p className="text-xs text-slate-400 mt-1">Locations appear automatically when drivers are logged in</p>
+                                    <p className="text-slate-500 font-medium">No driver locations in the last 24 hours</p>
+                                    <p className="text-xs text-slate-400 mt-1">Drivers share location automatically when logged into the app</p>
                                 </div>
                             </div>
                         )}
                     </div>
 
-                    {/* Driver List Sidebar */}
-                    {driverStatuses.length > 0 && (
-                        <div className="w-full lg:w-64 space-y-2 max-h-[480px] overflow-y-auto">
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Active Drivers</p>
-                            {driverStatuses.map((loc, idx) => (
-                                <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors">
+                    {/* Driver Sidebar */}
+                    {driverSummaries.length > 0 && (
+                        <div className="w-full lg:w-64 space-y-2 max-h-[500px] overflow-y-auto">
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Drivers</p>
+                                {selectedDriver && (
+                                    <button onClick={() => setSelectedDriver(null)} className="text-xs text-blue-600 hover:underline">Show all</button>
+                                )}
+                            </div>
+                            {driverSummaries.map((d) => (
+                                <div
+                                    key={d.driverId}
+                                    onClick={() => setSelectedDriver(d.driverId === selectedDriver ? null : d.driverId)}
+                                    className={`p-3 rounded-lg border cursor-pointer transition-colors ${d.driverId === selectedDriver ? 'border-blue-400 bg-blue-50' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+                                >
                                     <div className="flex items-start gap-2">
-                                        <div
-                                            className="w-3 h-3 rounded-full mt-1 flex-shrink-0"
-                                            style={{ backgroundColor: STATUS_COLORS[loc.status] || "#64748b" }}
-                                        />
+                                        <div className="w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0" style={{ backgroundColor: d.trailColor }} />
                                         <div className="flex-1 min-w-0">
-                                            <p className="font-medium text-sm text-slate-800 truncate">{loc.driver.full_name}</p>
-                                            {loc.vehicle && (
-                                                <p className="text-xs text-slate-500">{loc.vehicle.registration_number}</p>
+                                            <p className="font-medium text-sm text-slate-800 truncate">{d.driver.full_name}</p>
+                                            {d.vehicle && (
+                                                <p className="text-xs text-slate-500">{d.vehicle.registration_number}</p>
                                             )}
-                                            <Badge className={`mt-1 text-xs ${STATUS_BADGE[loc.status]}`}>
-                                                {STATUS_LABELS[loc.status]}
+                                            <Badge className={`mt-1 text-xs ${STATUS_BADGE[d.latestPing.status] || 'bg-slate-100 text-slate-700'}`}>
+                                                {STATUS_LABELS[d.latestPing.status] || d.latestPing.status}
                                             </Badge>
-                                            {loc.staleness ? (
-                                                <p className={`text-xs mt-1 font-medium ${loc.staleness.color}`}>
-                                                    📍 {loc.staleness.label}
+                                            <div className="flex items-center gap-2 mt-1">
+                                                {d.avgSpeed !== null && (
+                                                    <span className="text-xs text-slate-600 flex items-center gap-0.5">
+                                                        <Gauge className="w-3 h-3" /> {d.avgSpeed} mph
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {d.age && (
+                                                <p className={`text-xs font-medium mt-0.5 ${d.age.color}`}>
+                                                    📍 {d.age.label}
                                                 </p>
-                                            ) : (
-                                                <p className="text-xs text-slate-400 italic mt-0.5">No GPS location</p>
                                             )}
                                         </div>
                                     </div>

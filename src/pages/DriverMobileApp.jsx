@@ -36,47 +36,7 @@ const navItems = [
     { id: "documents", label: "Docs", icon: FileText }
 ];
 
-// Silently post GPS location to DriverStatusUpdate every 2 minutes
-function useAutoLocationTracking(driver, vehicle) {
-    useEffect(() => {
-        if (!driver?.id || !navigator.geolocation) return;
 
-        let watchId = null;
-        let lastPosted = null;
-        const INTERVAL_MS = 2 * 60 * 1000; // 2 minutes
-
-        const postLocation = (coords) => {
-            const now = Date.now();
-            if (lastPosted && now - lastPosted < INTERVAL_MS) return;
-            lastPosted = now;
-            base44.entities.DriverStatusUpdate.create({
-                driver_id: driver.id,
-                driver_name: driver.full_name,
-                vehicle_id: vehicle?.id || "",
-                vehicle_registration: vehicle?.registration_number || "",
-                location: `${coords.latitude},${coords.longitude}`,
-                status: "available",
-                timestamp: new Date().toISOString()
-            }).catch(() => {}); // silent fail
-        };
-
-        watchId = navigator.geolocation.watchPosition(
-            (pos) => postLocation(pos.coords),
-            (err) => console.warn("GPS error:", err),
-            { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 }
-        );
-
-        // Also post immediately on login
-        navigator.geolocation.getCurrentPosition(
-            (pos) => postLocation(pos.coords),
-            () => {}
-        );
-
-        return () => {
-            if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        };
-    }, [driver?.id, vehicle?.id]);
-}
 
 export default function DriverMobileApp() {
     const [activeTab, setActiveTab] = useState("home");
@@ -145,22 +105,9 @@ export default function DriverMobileApp() {
         enabled: !!currentAssignment
     });
 
-    // Post an "available" status on login so the driver shows up immediately in the admin sidebar
-    useEffect(() => {
-        if (!driver) return;
-        base44.entities.DriverStatusUpdate.create({
-            driver_id: driver.id,
-            driver_name: driver.full_name,
-            vehicle_id: currentAssignment?.vehicle_id || "",
-            vehicle_registration: vehicle?.registration_number || "",
-            status: "available",
-            location: null,
-            timestamp: new Date().toISOString()
-        }).catch(() => {});
-    }, [driver?.id]);
 
-    // Auto-track GPS location silently from login
-    useAutoLocationTracking(driver, vehicle);
+
+
 
     if (loading) {
         return (
