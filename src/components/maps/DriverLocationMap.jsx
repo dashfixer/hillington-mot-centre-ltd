@@ -277,9 +277,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 </p>
             </CardHeader>
             <CardContent>
-                <div className="flex gap-4 flex-col xl:flex-row">
+                <div className="flex gap-4 flex-col lg:flex-row">
                     {/* Map */}
-                    <div className="flex-1 h-[500px] rounded-lg overflow-hidden border border-slate-200 relative">
+                    <div className="flex-1 min-w-0 h-[500px] rounded-lg overflow-hidden border border-slate-200 relative">
                         <MapContainer
                             center={BASE_LOCATION.coords}
                             zoom={12}
@@ -368,9 +368,12 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                         )}
                     </div>
 
-                    {/* Driver Sidebar */}
+                    {/* Driver Sidebar + Sign-ins stacked */}
+                    <div className="flex flex-col gap-4 lg:w-56 w-full">
+
+                    {/* Live Drivers */}
                     {driverSummaries.length > 0 && (
-                        <div className="w-full xl:w-56 space-y-2 max-h-[500px] overflow-y-auto">
+                        <div className="space-y-2 max-h-[230px] overflow-y-auto">
                             <div className="flex items-center justify-between mb-2">
                                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Live Drivers</p>
                                 {selectedDriver && (
@@ -413,7 +416,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                     )}
 
                     {/* Today's Sign-in Feed */}
-                    <div className="w-full xl:w-56 max-h-[500px] flex flex-col">
+                    <div className="flex flex-col max-h-[260px]">
                         <div className="flex items-center gap-1.5 mb-2">
                             <LogIn className="w-3.5 h-3.5 text-green-600" />
                             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Sign-ins</p>
@@ -446,6 +449,8 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             </div>
                         )}
                     </div>
+
+                    </div> {/* end right column */}
                 </div>
 
                 {/* Status legend */}
