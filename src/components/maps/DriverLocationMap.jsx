@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge } from "lucide-react";
+import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge, LogIn } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -201,6 +201,44 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         ? driverSummaries.filter(d => d.driverId === selectedDriver)
         : driverSummaries;
 
+    // Build today's sign-in list: first ping of the day per driver where status = 'available'
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayPings = allPings.filter(p => new Date(p.pinged_at || p.created_date) >= todayStart);
+
+    // For each driver, find earliest "available" ping today = sign-in time
+    const signIns = {};
+    todayPings.forEach(p => {
+        if (p.status === 'available') {
+            const ts = new Date(p.pinged_at || p.created_date);
+            if (!signIns[p.driver_id] || ts < signIns[p.driver_id].ts) {
+                signIns[p.driver_id] = {
+                    ts,
+                    name: p.driver_name || drivers.find(d => d.id === p.driver_id)?.full_name || "Unknown",
+                    status: p.status
+                };
+            }
+        }
+    });
+
+    // Also capture latest status for each driver today (may have changed since sign-in)
+    const latestTodayStatus = {};
+    todayPings.forEach(p => {
+        const ts = new Date(p.pinged_at || p.created_date);
+        if (!latestTodayStatus[p.driver_id] || ts > latestTodayStatus[p.driver_id].ts) {
+            latestTodayStatus[p.driver_id] = { ts, status: p.status };
+        }
+    });
+
+    const signInList = Object.entries(signIns)
+        .map(([driverId, info]) => ({
+            driverId,
+            name: info.name,
+            signInTime: info.ts,
+            currentStatus: latestTodayStatus[driverId]?.status || 'available'
+        }))
+        .sort((a, b) => a.signInTime - b.signInTime);
+
     return (
         <Card className="border-0 shadow-sm">
             <CardHeader>
@@ -239,7 +277,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 </p>
             </CardHeader>
             <CardContent>
-                <div className="flex gap-4 flex-col lg:flex-row">
+                <div className="flex gap-4 flex-col xl:flex-row">
                     {/* Map */}
                     <div className="flex-1 h-[500px] rounded-lg overflow-hidden border border-slate-200 relative">
                         <MapContainer
@@ -332,9 +370,9 @@ export default function DriverLocationMap({ drivers, vehicles }) {
 
                     {/* Driver Sidebar */}
                     {driverSummaries.length > 0 && (
-                        <div className="w-full lg:w-64 space-y-2 max-h-[500px] overflow-y-auto">
+                        <div className="w-full xl:w-56 space-y-2 max-h-[500px] overflow-y-auto">
                             <div className="flex items-center justify-between mb-2">
-                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Drivers</p>
+                                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Live Drivers</p>
                                 {selectedDriver && (
                                     <button onClick={() => setSelectedDriver(null)} className="text-xs text-blue-600 hover:underline">Show all</button>
                                 )}
@@ -373,6 +411,41 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             ))}
                         </div>
                     )}
+
+                    {/* Today's Sign-in Feed */}
+                    <div className="w-full xl:w-56 max-h-[500px] flex flex-col">
+                        <div className="flex items-center gap-1.5 mb-2">
+                            <LogIn className="w-3.5 h-3.5 text-green-600" />
+                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Today's Sign-ins</p>
+                        </div>
+                        {signInList.length === 0 ? (
+                            <div className="flex-1 flex items-center justify-center">
+                                <p className="text-xs text-slate-400 text-center py-4">No drivers have signed in as available today yet.</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-2 overflow-y-auto flex-1">
+                                {signInList.map((s, idx) => (
+                                    <div key={s.driverId} className="p-3 rounded-lg border border-slate-200 bg-white">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                                                <LogIn className="w-3 h-3 text-green-600" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-medium text-slate-800 truncate">{s.name}</p>
+                                                <p className="text-xs font-semibold text-green-700">
+                                                    {s.signInTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                                                </p>
+                                            </div>
+                                            <Badge className={`text-xs flex-shrink-0 ${STATUS_BADGE[s.currentStatus] || 'bg-slate-100 text-slate-600'}`}>
+                                                {STATUS_LABELS[s.currentStatus] || s.currentStatus}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                ))}
+                                <p className="text-xs text-slate-400 text-center pt-1">{signInList.length} driver{signInList.length !== 1 ? 's' : ''} signed in today</p>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Status legend */}
