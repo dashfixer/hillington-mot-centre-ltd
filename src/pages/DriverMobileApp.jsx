@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
     Home, Car, FileText, Map,
-    MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle, PoundSterling
+    MessageSquare, Bell, User, LogOut, AlertCircle, AlertTriangle, PoundSterling, Upload
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MobileVehicleInfo from "@/components/mobile/MobileVehicleInfo";
@@ -44,6 +44,8 @@ export default function DriverMobileApp() {
     const [currentAssignment, setCurrentAssignment] = useState(null);
     const [vehicle, setVehicle] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [uploadingPhoto, setUploadingPhoto] = useState(false);
+    const photoInputRef = useRef(null);
 
     useEffect(() => {
         const init = async () => {
@@ -73,6 +75,16 @@ export default function DriverMobileApp() {
         };
         init();
     }, []);
+
+    const handlePhotoUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        setUploadingPhoto(true);
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        await base44.entities.Driver.update(driver.id, { profile_photo: file_url });
+        setDriver(prev => ({ ...prev, profile_photo: file_url }));
+        setUploadingPhoto(false);
+    };
 
     const { data: unreadNotifications = [] } = useQuery({
         queryKey: ['unread-notifications', driver?.id],
@@ -136,8 +148,20 @@ export default function DriverMobileApp() {
                 <div className="px-4 py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-blue-600 rounded-xl">
-                                <Car className="w-5 h-5 text-white" />
+                            <div className="relative">
+                                <button onClick={() => photoInputRef.current?.click()} className="block">
+                                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-blue-600 flex items-center justify-center">
+                                        {driver.profile_photo
+                                            ? <img src={driver.profile_photo} alt={driver.full_name} className="w-full h-full object-cover" />
+                                            : <User className="w-5 h-5 text-white" />}
+                                    </div>
+                                    <span className="absolute -bottom-1 -right-1 bg-white border border-slate-200 rounded-full p-0.5">
+                                        {uploadingPhoto
+                                            ? <div className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                                            : <Upload className="w-2.5 h-2.5 text-slate-500" />}
+                                    </span>
+                                </button>
+                                <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
                             </div>
                             <div>
                                 <h1 className="font-bold text-slate-900">Driver App</h1>
