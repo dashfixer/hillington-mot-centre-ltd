@@ -96,6 +96,21 @@ export default function DriverMobileApp() {
         refetchInterval: 30000
     });
 
+    // Auto-refresh all data every 30 seconds
+    useEffect(() => {
+        const interval = setInterval(() => {
+            base44.functions.invoke('getDriverAssignment', {}).then(res => {
+                const data = res.data;
+                if (data?.driver) {
+                    setDriver(data.driver);
+                    setCurrentAssignment(data.assignment);
+                    setVehicle(data.vehicle);
+                }
+            }).catch(() => {});
+        }, 30000);
+        return () => clearInterval(interval);
+    }, []);
+
 
 
 

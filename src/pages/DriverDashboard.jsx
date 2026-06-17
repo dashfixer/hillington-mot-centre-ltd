@@ -58,14 +58,9 @@ export default function DriverDashboard() {
                         }
                     }
                 } else {
-                    // Driver: use backend function to bypass RLS mismatch (driver entity id ≠ auth user id)
-                    const res = await base44.functions.invoke('getDriverAssignment', {});
-                    const data = res.data;
-                    if (data?.driver) {
-                        setDriver(data.driver);
-                        setCurrentAssignment(data.assignment);
-                        setVehicle(data.vehicle);
-                    }
+                    // Non-admin drivers: redirect straight to mobile app
+                    window.location.href = '/DriverMobileApp';
+                    return;
                 }
             } catch (error) {
                 console.error("Auth error:", error);
