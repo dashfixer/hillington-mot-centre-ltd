@@ -64,7 +64,7 @@ export default function DriverDashboard() {
         init();
     }, []);
 
-    const { data: assignments = [] } = useQuery({
+    const { data: assignments = [], isLoading: assignmentsLoading } = useQuery({
         queryKey: ['driver-assignments', driver?.id],
         queryFn: () => DriverAssignment.filter({ driver_id: driver.id }),
         enabled: !!driver
@@ -212,7 +212,11 @@ export default function DriverDashboard() {
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {!currentAssignment ? (
+                {(loading || assignmentsLoading) ? (
+                    <div className="flex items-center justify-center py-20">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
+                ) : !currentAssignment ? (
                     <Card className="p-12 text-center">
                         <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                         <h3 className="text-lg font-semibold text-slate-900 mb-2">No Vehicle Assigned</h3>
