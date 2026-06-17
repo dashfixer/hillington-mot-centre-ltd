@@ -1,11 +1,23 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, UserPlus, Car } from "lucide-react";
+import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, UserPlus, Car, ChevronDown } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { toast } from "sonner";
 
-export default function DriverCard({ driver, onView, onEdit, onInvite, showActions = true, outstandingFines = 0, isOnline, isUnassigned, assignedVehicle }) {
+const OPERATIONAL_STATUSES = [
+    { value: "available", label: "Available", color: "text-green-700" },
+    { value: "on_job", label: "On Job", color: "text-amber-700" },
+    { value: "break", label: "Break", color: "text-slate-600" },
+    { value: "offline", label: "Offline", color: "text-red-600" },
+];
+
+export default function DriverCard({ driver, onView, onEdit, onInvite, showActions = true, outstandingFines = 0, isOnline, currentOperationalStatus, assignedVehicle, onStatusChanged, isUnassigned }) {
+    const [settingStatus, setSettingStatus] = useState(false);
+    const [showStatusMenu, setShowStatusMenu] = useState(false);
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"
@@ -21,6 +33,28 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
 
     const licenceStatus = getExpiryStatus(driver.drivers_licence_expiry);
     const badgeStatus = getExpiryStatus(driver.taxi_badge_expiry);
+
+    const handleSetStatus = async (statusValue) => {
+        setShowStatusMenu(false);
+        setSettingStatus(true);
+        try {
+            await base44.entities.DriverStatusUpdate.create({
+                driver_id: driver.id,
+                driver_name: driver.full_name,
+                status: statusValue,
+                timestamp: new Date().toISOString(),
+                notes: "Set by admin"
+            });
+            toast.success(`${driver.full_name} set to ${statusValue}`);
+            onStatusChanged?.();
+        } catch {
+            toast.error("Failed to update status");
+        }
+        setSettingStatus(false);
+    };
+
+    const opStatus = currentOperationalStatus;
+    const opStatusConfig = OPERATIONAL_STATUSES.find(s => s.value === opStatus);
 
     return (
         <Card className={cn("p-5 bg-white border-0 shadow-sm hover:shadow-md transition-all duration-300", isUnassigned && "opacity-50 grayscale")}>
@@ -41,18 +75,35 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         )}
                     </div>
                 </div>
-                <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
-                    {isOnline !== undefined && (
-                        <span
-                            className={cn(
-                                "flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                                isOnline ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
-                            )}
-                            title={isOnline ? "Currently signed in" : "Not signed in"}
-                        >
-                            <span className={cn("w-1.5 h-1.5 rounded-full", isOnline ? "bg-green-500" : "bg-red-400")} />
-                            {isOnline ? "Online" : "Offline"}
-                        </span>
+                <div className="flex flex-col items-end gap-1 shrink-0 ml-2 relative">
+                    {/* Clickable operational status — admin can change it */}
+                    <button
+                        onClick={() => setShowStatusMenu(v => !v)}
+                        disabled={settingStatus}
+                        className={cn(
+                            "flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border transition-colors",
+                            opStatus && opStatus !== 'offline'
+                                ? "bg-green-100 text-green-700 border-green-200"
+                                : "bg-red-50 text-red-600 border-red-200"
+                        )}
+                        title="Click to change driver status"
+                    >
+                        <span className={cn("w-1.5 h-1.5 rounded-full", opStatus && opStatus !== 'offline' ? "bg-green-500" : "bg-red-400")} />
+                        {settingStatus ? "..." : (opStatusConfig?.label || "Offline")}
+                        <ChevronDown className="w-2.5 h-2.5 ml-0.5" />
+                    </button>
+                    {showStatusMenu && (
+                        <div className="absolute top-6 right-0 z-50 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[120px]">
+                            {OPERATIONAL_STATUSES.map(s => (
+                                <button
+                                    key={s.value}
+                                    onClick={() => handleSetStatus(s.value)}
+                                    className={cn("w-full text-left px-3 py-1.5 text-xs hover:bg-slate-50 transition-colors", s.color)}
+                                >
+                                    {s.label}
+                                </button>
+                            ))}
+                        </div>
                     )}
                     <Badge className={cn("text-[10px] px-1.5 py-0 font-medium", statusColors[driver.status || "active"])}>
                         {driver.status || "Active"}

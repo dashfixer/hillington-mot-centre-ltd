@@ -79,22 +79,25 @@ export default function DriversPage() {
         refetchInterval: 15000
     });
 
-    // A driver is "online" if their latest status update was within 2 hours and status != offline
-    const onlineDriverIds = new Set(
-        (() => {
-            const latestByDriver = {};
-            recentStatusUpdates.forEach(u => {
-                const ts = u.timestamp || u.created_date;
-                if (!latestByDriver[u.driver_id] || new Date(ts) > new Date(latestByDriver[u.driver_id].ts)) {
-                    latestByDriver[u.driver_id] = { ...u, ts };
-                }
-            });
-            const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000;
-            return Object.entries(latestByDriver)
-                .filter(([, u]) => u.ts && new Date(u.ts).getTime() > twoHoursAgo && u.status !== 'offline')
-                .map(([id]) => id);
-        })()
-    );
+    // Build latest operational status per driver (within 24h)
+    const latestOpStatusByDriver = (() => {
+        const latestByDriver = {};
+        recentStatusUpdates.forEach(u => {
+            const ts = u.timestamp || u.created_date;
+            if (!latestByDriver[u.driver_id] || new Date(ts) > new Date(latestByDriver[u.driver_id].ts)) {
+                latestByDriver[u.driver_id] = { ...u, ts };
+            }
+        });
+        const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+        const result = {};
+        Object.entries(latestByDriver).forEach(([id, u]) => {
+            if (u.ts && new Date(u.ts).getTime() > cutoff) {
+                result[id] = u.status;
+            }
+        });
+        return result;
+    })();
+    const onlineDriverIds = new Set(Object.entries(latestOpStatusByDriver).filter(([, s]) => s !== 'offline').map(([id]) => id));
 
     const createMutation = useMutation({
         mutationFn: async (data) => {
@@ -449,6 +452,8 @@ export default function DriversPage() {
                                          onInvite={handleInviteDriver}
                                          outstandingFines={getDriverOutstandingFines(driver.id)}
                                          isOnline={onlineDriverIds.has(driver.id)}
+                                         currentOperationalStatus={latestOpStatusByDriver[driver.id] || 'offline'}
+                                         onStatusChanged={() => queryClient.invalidateQueries({ queryKey: ['driver-online-status'] })}
                                          isUnassigned={!assignedDriverIds.has(driver.id)}
                                          assignedVehicle={getAssignedVehicle(driver.id)}
                                     />
