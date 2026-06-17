@@ -1,11 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, UserPlus } from "lucide-react";
+import { User, Phone, Mail, CreditCard, BadgeCheck, Eye, Pencil, Calendar, UserPlus, Car } from "lucide-react";
 import { format, isPast, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
-export default function DriverCard({ driver, onView, onEdit, onInvite, showActions = true, outstandingFines = 0, isOnline, isUnassigned }) {
+export default function DriverCard({ driver, onView, onEdit, onInvite, showActions = true, outstandingFines = 0, isOnline, isUnassigned, assignedVehicle }) {
     const statusColors = {
         active: "bg-emerald-100 text-emerald-700",
         inactive: "bg-slate-100 text-slate-600"
@@ -71,6 +71,19 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         {driver.email}
                     </div>
                 )}
+            </div>
+
+            {/* Assigned Vehicle */}
+            <div className={cn(
+                "flex items-center gap-2 text-sm px-3 py-2 rounded-lg mb-3",
+                assignedVehicle ? "bg-blue-50 text-blue-700" : "bg-slate-50 text-slate-400"
+            )}>
+                <Car className="w-4 h-4 flex-shrink-0" />
+                <span className="font-medium truncate">
+                    {assignedVehicle
+                        ? `${assignedVehicle.registration_number}${assignedVehicle.make ? ` · ${assignedVehicle.make}` : ""}`
+                        : "No vehicle assigned"}
+                </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 mb-4">

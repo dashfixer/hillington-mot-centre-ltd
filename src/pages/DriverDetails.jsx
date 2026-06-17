@@ -415,24 +415,36 @@ export default function DriverDetailsPage() {
                         <Card className="border-0 shadow-sm">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
-                                    <Car className="w-5 h-5 text-slate-600" />
+                                    <Car className="w-5 h-5 text-blue-600" />
                                     Current Vehicle
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                {currentAssignment ? (
-                                    <div className="p-4 bg-blue-50 rounded-xl">
-                                        <p className="font-bold text-lg text-slate-900">
-                                            {getVehicle(currentAssignment.vehicle_id)?.registration_number || "Unknown"}
-                                        </p>
-                                        <p className="text-sm text-slate-500 mt-1">
-                                            {getVehicle(currentAssignment.vehicle_id)?.make} {getVehicle(currentAssignment.vehicle_id)?.model}
-                                        </p>
-                                        <p className="text-xs text-slate-500 mt-2">
-                                            Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}
-                                        </p>
-                                    </div>
-                                ) : (
+                                {currentAssignment ? (() => {
+                                    const v = getVehicle(currentAssignment.vehicle_id);
+                                    return (
+                                        <div className="space-y-4">
+                                            <div className="p-4 bg-blue-50 rounded-xl">
+                                                <p className="font-bold text-xl text-slate-900 tracking-wide">{v?.registration_number || "Unknown"}</p>
+                                                {v && (
+                                                    <p className="text-sm text-slate-600 mt-1">
+                                                        {v.make} {v.model}{v.year ? ` (${v.year})` : ""}{v.color ? ` · ${v.color}` : ""}
+                                                    </p>
+                                                )}
+                                                <p className="text-xs text-slate-500 mt-2">
+                                                    Since {format(new Date(currentAssignment.start_date), "dd MMM yyyy")}
+                                                </p>
+                                            </div>
+                                            {v && (
+                                                <Link to={createPageUrl(`VehicleDetails?id=${v.id}`)}>
+                                                    <Button variant="outline" className="w-full">
+                                                        <Car className="w-4 h-4 mr-2" />View Vehicle Details
+                                                    </Button>
+                                                </Link>
+                                            )}
+                                        </div>
+                                    );
+                                })() : (
                                     <p className="text-slate-500 text-center py-4">No vehicle assigned</p>
                                 )}
                             </CardContent>

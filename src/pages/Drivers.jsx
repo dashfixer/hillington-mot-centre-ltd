@@ -59,9 +59,19 @@ export default function DriversPage() {
         queryFn: () => base44.entities.DriverAssignment.list()
     });
 
-    const assignedDriverIds = new Set(
-        allAssignments.filter(a => a.is_current).map(a => a.driver_id)
-    );
+    const { data: allVehicles = [] } = useQuery({
+        queryKey: ['vehicles'],
+        queryFn: () => base44.entities.Vehicle.list()
+    });
+
+    const currentAssignments = allAssignments.filter(a => a.is_current);
+    const assignedDriverIds = new Set(currentAssignments.map(a => a.driver_id));
+
+    const getAssignedVehicle = (driverId) => {
+        const assignment = currentAssignments.find(a => a.driver_id === driverId);
+        if (!assignment) return null;
+        return allVehicles.find(v => v.id === assignment.vehicle_id) || null;
+    };
 
     const { data: recentStatusUpdates = [] } = useQuery({
         queryKey: ['driver-online-status'],
@@ -432,11 +442,12 @@ export default function DriversPage() {
                                        key={driver.id}
                                        driver={driver}
                                        onView={() => window.location.href = createPageUrl(`DriverDetails?id=${driver.id}`)}
-                                       onEdit={() => handleEdit(driver)}
-                                       onInvite={handleInviteDriver}
-                                       outstandingFines={getDriverOutstandingFines(driver.id)}
-                                       isOnline={onlineDriverIds.has(driver.id)}
-                                       isUnassigned={!assignedDriverIds.has(driver.id)}
+                                         onEdit={() => handleEdit(driver)}
+                                         onInvite={handleInviteDriver}
+                                         outstandingFines={getDriverOutstandingFines(driver.id)}
+                                         isOnline={onlineDriverIds.has(driver.id)}
+                                         isUnassigned={!assignedDriverIds.has(driver.id)}
+                                         assignedVehicle={getAssignedVehicle(driver.id)}
                                     />
                                 ))}
                             </div>
