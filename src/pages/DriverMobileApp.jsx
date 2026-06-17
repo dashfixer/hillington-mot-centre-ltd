@@ -193,6 +193,30 @@ export default function DriverMobileApp() {
             <div className={cn("max-w-2xl mx-auto", (activeTab === "ai" || activeTab === "map") ? "h-[calc(100vh-8rem)]" : "px-4 py-6 space-y-4")}>
                 {activeTab === "home" && (
                     <>
+                        {/* Profile Photo Section */}
+                        <Card>
+                            <CardContent className="pt-4 pb-4">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-16 h-16 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center flex-shrink-0">
+                                        {driver.profile_photo
+                                            ? <img src={driver.profile_photo} alt={driver.full_name} className="w-full h-full object-cover" />
+                                            : <User className="w-8 h-8 text-white" />}
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="font-semibold text-slate-900">{driver.full_name}</p>
+                                        <p className="text-sm text-slate-500 mb-2">{driver.email}</p>
+                                        <button
+                                            onClick={() => photoInputRef.current?.click()}
+                                            disabled={uploadingPhoto}
+                                            className="flex items-center gap-1.5 text-sm text-blue-600 font-medium hover:text-blue-700 disabled:opacity-50"
+                                        >
+                                            <Upload className="w-4 h-4" />
+                                            {uploadingPhoto ? "Uploading..." : "Upload Profile Photo"}
+                                        </button>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
                         <DriverPerformanceBadge driver={driver} />
                         <MobileVehicleInfo driver={driver} vehicle={vehicle} currentAssignment={currentAssignment} />
                         {vehicle && <EnhancedStatusUpdateWidget driver={driver} vehicle={vehicle} />}
