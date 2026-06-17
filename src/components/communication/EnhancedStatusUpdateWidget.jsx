@@ -153,12 +153,18 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
         }
     });
 
-    const handleStatusUpdate = () => {
+    const handleStatusUpdate = (overrideStatus) => {
         updateStatusMutation.mutate({
-            status,
+            status: overrideStatus ?? status,
             location: coordinates || location || null,
             notes: ""
         });
+    };
+
+    // Auto-submit immediately when driver taps a status button
+    const handleStatusSelect = (newStatus) => {
+        setStatus(newStatus);
+        handleStatusUpdate(newStatus);
     };
 
     const getCurrentLocation = () => {
@@ -205,7 +211,8 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                             <button
                                 key={s.value}
                                 type="button"
-                                onClick={() => setStatus(s.value)}
+                                onClick={() => handleStatusSelect(s.value)}
+                                disabled={updateStatusMutation.isPending}
                                 className={`p-3 rounded-lg border-2 transition-all ${
                                     status === s.value 
                                         ? `${s.color} border-current` 
@@ -213,6 +220,9 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                                 }`}
                             >
                                 <span className="text-sm font-medium">{s.label}</span>
+                                {status === s.value && updateStatusMutation.isPending && (
+                                    <span className="block text-xs opacity-60 mt-0.5">Saving...</span>
+                                )}
                             </button>
                         ))}
                     </div>

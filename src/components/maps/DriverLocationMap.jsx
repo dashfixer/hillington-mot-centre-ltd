@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, Car, User, RefreshCw, Building2, Wifi, WifiOff, Gauge } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
@@ -155,17 +155,27 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     const { data: allPings = [], refetch, dataUpdatedAt, isFetching } = useQuery({
         queryKey: ['driver-location-pings'],
         queryFn: () => base44.entities.DriverLocation.list('-pinged_at', 2000),
-        refetchInterval: liveUpdate ? 10000 : false,
-        staleTime: 5000
+        refetchInterval: liveUpdate ? 5000 : false,
+        staleTime: 2000
     });
 
     // Also fetch recent manual status updates (to show drivers without GPS pings)
+    const queryClient = useQueryClient();
     const { data: recentStatusUpdates = [] } = useQuery({
         queryKey: ['driver-status-updates-map'],
         queryFn: () => base44.entities.DriverStatusUpdate.list('-created_date', 200),
-        refetchInterval: liveUpdate ? 15000 : false,
-        staleTime: 5000
+        refetchInterval: liveUpdate ? 5000 : false,
+        staleTime: 2000
     });
+
+    // Real-time subscription — invalidate immediately when any driver updates their status
+    useEffect(() => {
+        const unsub = base44.entities.DriverStatusUpdate.subscribe(() => {
+            queryClient.invalidateQueries({ queryKey: ['driver-status-updates-map'] });
+            queryClient.invalidateQueries({ queryKey: ['driver-online-status'] });
+        });
+        return unsub;
+    }, [queryClient]);
 
     // Filter to last 24h only, must have valid coords
     const recentPings = allPings.filter(p => {
