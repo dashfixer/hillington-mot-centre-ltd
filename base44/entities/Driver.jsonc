@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Driver's full name"
     },
+    "profile_photo": {
+      "type": "string",
+      "description": "Profile photo URL"
+    },
     "phone": {
       "type": "string",
       "description": "Contact phone number"

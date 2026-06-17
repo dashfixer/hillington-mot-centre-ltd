@@ -11,6 +11,7 @@ import { base44 } from "@/api/base44Client";
 export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoading }) {
     const [formData, setFormData] = useState({
         full_name: "",
+        profile_photo: "",
         phone: "",
         email: "",
         address: "",
@@ -31,6 +32,7 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
         if (driver) {
             setFormData({
                 full_name: driver.full_name || "",
+                profile_photo: driver.profile_photo || "",
                 phone: driver.phone || "",
                 email: driver.email || "",
                 address: driver.address || "",
@@ -73,6 +75,32 @@ export default function DriverForm({ driver, onSave, onCancel, onDelete, isLoadi
             </CardHeader>
             <CardContent className="p-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
+                    {/* Profile Photo */}
+                    <div className="flex items-center gap-4">
+                        <div className="w-20 h-20 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center shrink-0 border-2 border-slate-200">
+                            {formData.profile_photo
+                                ? <img src={formData.profile_photo} alt="Profile" className="w-full h-full object-cover" />
+                                : <User className="w-8 h-8 text-blue-400" />}
+                        </div>
+                        <div>
+                            <Label className="block mb-1">Profile Photo</Label>
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => handleFileUpload(e, "profile_photo")}
+                                className="hidden"
+                                id="profile_photo_upload"
+                            />
+                            <label htmlFor="profile_photo_upload" className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors text-sm">
+                                <Upload className="w-4 h-4" />
+                                {uploading.profile_photo ? "Uploading..." : "Upload Photo"}
+                            </label>
+                            {formData.profile_photo && (
+                                <button type="button" onClick={() => setFormData(p => ({...p, profile_photo: ""}))} className="mt-1 text-xs text-red-500 hover:underline">Remove</button>
+                            )}
+                        </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <Label htmlFor="full_name">Full Name *</Label>

@@ -26,8 +26,10 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
         <Card className={cn("p-5 bg-white border-0 shadow-sm hover:shadow-md transition-all duration-300", isUnassigned && "opacity-50 grayscale")}>
             <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                    <div className="p-3 bg-blue-600 rounded-xl">
-                        <User className="w-5 h-5 text-white" />
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-blue-600 flex items-center justify-center shrink-0">
+                        {driver.profile_photo
+                            ? <img src={driver.profile_photo} alt={driver.full_name} className="w-full h-full object-cover" />
+                            : <User className="w-5 h-5 text-white" />}
                     </div>
                     <div>
                         <h3 className="font-bold text-base text-slate-900 leading-tight">{driver.full_name}</h3>
