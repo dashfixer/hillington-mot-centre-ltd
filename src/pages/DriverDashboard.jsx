@@ -72,10 +72,10 @@ export default function DriverDashboard() {
 
     const currentAssignment = assignments.find(a => a.is_current);
 
-    const { data: vehicle } = useQuery({
+    const { data: vehicle, isLoading: vehicleLoading } = useQuery({
         queryKey: ['driver-vehicle', currentAssignment?.vehicle_id],
-        queryFn: () => Vehicle.list().then(list => list.find(v => v.id === currentAssignment.vehicle_id)),
-        enabled: !!currentAssignment
+        queryFn: () => Vehicle.filter({ id: currentAssignment.vehicle_id }).then(list => list[0]),
+        enabled: !!currentAssignment?.vehicle_id
     });
 
     const { data: damageReports = [] } = useQuery({
@@ -212,7 +212,7 @@ export default function DriverDashboard() {
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {!currentAssignment || !vehicle ? (
+                {!currentAssignment ? (
                     <Card className="p-12 text-center">
                         <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                         <h3 className="text-lg font-semibold text-slate-900 mb-2">No Vehicle Assigned</h3>
@@ -220,6 +220,10 @@ export default function DriverDashboard() {
                             You don't have a vehicle assigned yet. Please contact your fleet administrator.
                         </p>
                     </Card>
+                ) : vehicleLoading ? (
+                    <div className="flex items-center justify-center py-20">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Main Content */}
