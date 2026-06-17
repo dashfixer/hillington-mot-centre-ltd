@@ -79,16 +79,19 @@ export default function DriversPage() {
         refetchInterval: 15000
     });
 
-    // A driver is "online" if their latest status update was within 10 minutes
+    // A driver is "online" if their latest status update was within 2 hours and status != offline
     const onlineDriverIds = new Set(
         (() => {
             const latestByDriver = {};
             recentStatusUpdates.forEach(u => {
-                if (!latestByDriver[u.driver_id]) latestByDriver[u.driver_id] = u;
+                const ts = u.timestamp || u.created_date;
+                if (!latestByDriver[u.driver_id] || new Date(ts) > new Date(latestByDriver[u.driver_id].ts)) {
+                    latestByDriver[u.driver_id] = { ...u, ts };
+                }
             });
-            const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
+            const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000;
             return Object.entries(latestByDriver)
-                .filter(([, u]) => u.created_date && new Date(u.created_date).getTime() > tenMinutesAgo)
+                .filter(([, u]) => u.ts && new Date(u.ts).getTime() > twoHoursAgo && u.status !== 'offline')
                 .map(([id]) => id);
         })()
     );

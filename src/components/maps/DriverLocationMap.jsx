@@ -158,6 +158,14 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         staleTime: 5000
     });
 
+    // Also fetch recent manual status updates (to show drivers without GPS pings)
+    const { data: recentStatusUpdates = [] } = useQuery({
+        queryKey: ['driver-status-updates-map'],
+        queryFn: () => base44.entities.DriverStatusUpdate.list('-created_date', 200),
+        refetchInterval: liveUpdate ? 15000 : false,
+        staleTime: 5000
+    });
+
     // Filter to last 24h only, must have valid coords
     const recentPings = allPings.filter(p => {
         const ts = new Date(p.pinged_at || p.created_date);
@@ -173,11 +181,10 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     Object.values(pingsByDriver).forEach(arr => arr.sort((a, b) => new Date(a.pinged_at) - new Date(b.pinged_at)));
 
     // Build per-driver summary (latest ping + trail + speed)
-    const driverSummaries = Object.entries(pingsByDriver).map(([driverId, pings], idx) => {
+    const driverSummariesFromPings = Object.entries(pingsByDriver).map(([driverId, pings], idx) => {
         const latestPing = pings[pings.length - 1];
         const driver = drivers.find(d => d.id === driverId);
         const vehicle = vehicles.find(v => v.id === latestPing.vehicle_id);
-        // Trail: last 6h of pings to keep it clean
         const trailPings = pings.filter(p => new Date(p.pinged_at) >= CUTOFF_6H);
         const trail = trailPings.map(p => [p.latitude, p.longitude]);
         const avgSpeed = calcAvgSpeedMph(trailPings.length > 1 ? trailPings : pings);
@@ -191,20 +198,59 @@ export default function DriverLocationMap({ drivers, vehicles }) {
             avgSpeed,
             age,
             trailColor: TRAIL_COLORS[idx % TRAIL_COLORS.length],
-            coords: [latestPing.latitude, latestPing.longitude]
+            coords: [latestPing.latitude, latestPing.longitude],
+            hasGps: true
         };
     });
+
+    // Find drivers with recent status updates (last 2h, not offline) but no GPS pings
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    const latestStatusByDriver = {};
+    recentStatusUpdates.forEach(u => {
+        const ts = u.timestamp || u.created_date;
+        if (!latestStatusByDriver[u.driver_id] || new Date(ts) > new Date(latestStatusByDriver[u.driver_id].ts)) {
+            latestStatusByDriver[u.driver_id] = { ...u, ts };
+        }
+    });
+
+    const pingDriverIds = new Set(Object.keys(pingsByDriver));
+    const statusOnlyDrivers = Object.entries(latestStatusByDriver)
+        .filter(([driverId, u]) => 
+            !pingDriverIds.has(driverId) && 
+            u.status !== 'offline' && 
+            new Date(u.ts) > twoHoursAgo
+        )
+        .map(([driverId, u], idx) => {
+            const driver = drivers.find(d => d.id === driverId);
+            const vehicle = vehicles.find(v => v.id === u.vehicle_id);
+            const age = staleness(u.ts);
+            return {
+                driverId,
+                driver: driver || { full_name: u.driver_name || "Unknown Driver", id: driverId },
+                vehicle,
+                latestPing: { status: u.status, pinged_at: u.ts },
+                trail: [],
+                avgSpeed: null,
+                age,
+                trailColor: TRAIL_COLORS[(driverSummariesFromPings.length + idx) % TRAIL_COLORS.length],
+                coords: BASE_LOCATION.coords, // show at base if no GPS
+                hasGps: false
+            };
+        });
+
+    const driverSummaries = [...driverSummariesFromPings, ...statusOnlyDrivers];
 
     const allLatestCoords = driverSummaries.map(d => d.coords);
     const displayed = driverSummaries;
 
-    // Build today's sign-in list: first ping of the day per driver where status = 'available'
+    // Build today's sign-in list from GPS pings + manual status updates
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const todayPings = allPings.filter(p => new Date(p.pinged_at || p.created_date) >= todayStart);
 
-    // For each driver, find earliest "available" ping today = sign-in time
     const signIns = {};
+
+    // From GPS pings: earliest available ping today
     todayPings.forEach(p => {
         if (p.status === 'available') {
             const ts = new Date(p.pinged_at || p.created_date);
@@ -212,18 +258,34 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                 signIns[p.driver_id] = {
                     ts,
                     name: p.driver_name || drivers.find(d => d.id === p.driver_id)?.full_name || "Unknown",
-                    status: p.status
                 };
             }
         }
     });
 
-    // Also capture latest status for each driver today (may have changed since sign-in)
+    // From manual status updates: include drivers not already captured from GPS pings
+    recentStatusUpdates.forEach(u => {
+        const ts = new Date(u.timestamp || u.created_date);
+        if (ts >= todayStart && u.status !== 'offline' && !signIns[u.driver_id]) {
+            signIns[u.driver_id] = {
+                ts,
+                name: u.driver_name || drivers.find(d => d.id === u.driver_id)?.full_name || "Unknown",
+            };
+        }
+    });
+
+    // Latest status per driver (GPS pings + manual updates combined)
     const latestTodayStatus = {};
     todayPings.forEach(p => {
         const ts = new Date(p.pinged_at || p.created_date);
         if (!latestTodayStatus[p.driver_id] || ts > latestTodayStatus[p.driver_id].ts) {
             latestTodayStatus[p.driver_id] = { ts, status: p.status };
+        }
+    });
+    recentStatusUpdates.forEach(u => {
+        const ts = new Date(u.timestamp || u.created_date);
+        if (!latestTodayStatus[u.driver_id] || ts > latestTodayStatus[u.driver_id].ts) {
+            latestTodayStatus[u.driver_id] = { ts, status: u.status };
         }
     });
 
@@ -234,6 +296,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
             signInTime: info.ts,
             currentStatus: latestTodayStatus[driverId]?.status || 'available'
         }))
+        .filter(s => s.currentStatus !== 'offline')
         .sort((a, b) => a.signInTime - b.signInTime);
 
     return (
@@ -340,13 +403,18 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                                     </div>
                                                 )}
                                                 {d.age && (
-                                                    <p className={`text-xs font-medium ${d.age.color}`}>
-                                                        📍 {d.age.label}
-                                                    </p>
+                                                   <p className={`text-xs font-medium ${d.age.color}`}>
+                                                       📍 {d.age.label}
+                                                   </p>
                                                 )}
-                                                <p className="text-xs text-slate-400">
-                                                    {d.trail.length} pings in last 6h
-                                                </p>
+                                                {!d.hasGps && (
+                                                   <p className="text-xs text-amber-500 font-medium">⚠️ No GPS — shown at base</p>
+                                                )}
+                                                {d.hasGps && (
+                                                   <p className="text-xs text-slate-400">
+                                                       {d.trail.length} pings in last 6h
+                                                   </p>
+                                                )}
                                             </div>
                                         </Popup>
                                     </Marker>
