@@ -181,25 +181,38 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     Object.values(pingsByDriver).forEach(arr => arr.sort((a, b) => new Date(a.pinged_at) - new Date(b.pinged_at)));
 
     // Build per-driver summary (latest ping + trail + speed)
+    // Operational status comes from whichever is more recent: manual DriverStatusUpdate or GPS ping
     const driverSummariesFromPings = Object.entries(pingsByDriver).map(([driverId, pings], idx) => {
         const latestPing = pings[pings.length - 1];
         const driver = drivers.find(d => d.id === driverId);
-        const vehicle = vehicles.find(v => v.id === latestPing.vehicle_id);
+
+        // Check if there's a more recent manual status update than the latest GPS ping
+        const manualUpdate = latestStatusByDriver[driverId];
+        const pingTs = new Date(latestPing.pinged_at || latestPing.created_date);
+        const manualTs = manualUpdate ? new Date(manualUpdate.ts) : null;
+        const useManualStatus = manualTs && manualTs > pingTs;
+
+        const operationalStatus = useManualStatus ? manualUpdate.status : latestPing.status;
+        const statusTs = useManualStatus ? manualUpdate.ts : (latestPing.pinged_at || latestPing.created_date);
+
+        const vehicleId = useManualStatus ? (manualUpdate.vehicle_id || latestPing.vehicle_id) : latestPing.vehicle_id;
+        const vehicle = vehicles.find(v => v.id === vehicleId);
         const trailPings = pings.filter(p => new Date(p.pinged_at) >= CUTOFF_6H);
         const trail = trailPings.map(p => [p.latitude, p.longitude]);
         const avgSpeed = calcAvgSpeedMph(trailPings.length > 1 ? trailPings : pings);
-        const age = staleness(latestPing.pinged_at || latestPing.created_date);
+        const age = staleness(statusTs);
         return {
             driverId,
             driver: driver || { full_name: latestPing.driver_name || "Unknown Driver", id: driverId },
             vehicle,
-            latestPing,
+            latestPing: { ...latestPing, status: operationalStatus },
             trail,
             avgSpeed,
             age,
             trailColor: TRAIL_COLORS[idx % TRAIL_COLORS.length],
             coords: [latestPing.latitude, latestPing.longitude],
-            hasGps: true
+            hasGps: true,
+            statusSource: useManualStatus ? "manual" : "gps"
         };
     });
 
@@ -412,7 +425,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                                                 )}
                                                 {d.hasGps && (
                                                    <p className="text-xs text-slate-400">
-                                                       {d.trail.length} pings in last 6h
+                                                       {d.statusSource === "manual" ? "✋ Manual status" : "📡 GPS status"} · {d.trail.length} pings in last 6h
                                                    </p>
                                                 )}
                                             </div>
