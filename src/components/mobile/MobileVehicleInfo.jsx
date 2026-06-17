@@ -12,7 +12,7 @@ const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 const DamageReport = base44.entities.DamageReport;
 
 export default function MobileVehicleInfo({ driver }) {
-    const { data: assignments = [] } = useQuery({
+    const { data: assignments = [], isLoading: assignmentsLoading } = useQuery({
         queryKey: ['driver-assignments', driver?.id],
         queryFn: () => base44.entities.DriverAssignment.filter({ driver_id: driver.id }),
         enabled: !!driver
@@ -20,10 +20,10 @@ export default function MobileVehicleInfo({ driver }) {
 
     const currentAssignment = assignments.find(a => a.is_current);
 
-    const { data: vehicle } = useQuery({
+    const { data: vehicle, isLoading: vehicleLoading } = useQuery({
         queryKey: ['driver-vehicle', currentAssignment?.vehicle_id],
-        queryFn: () => Vehicle.list().then(list => list.find(v => v.id === currentAssignment.vehicle_id)),
-        enabled: !!currentAssignment
+        queryFn: () => Vehicle.filter({ id: currentAssignment.vehicle_id }).then(list => list[0]),
+        enabled: !!currentAssignment?.vehicle_id
     });
 
     const { data: maintenance = [] } = useQuery({
@@ -46,7 +46,17 @@ export default function MobileVehicleInfo({ driver }) {
         return "ok";
     };
 
-    if (!vehicle) {
+    if (assignmentsLoading || vehicleLoading) {
+        return (
+            <Card className="border-0 shadow-sm">
+                <CardContent className="p-8 text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    if (!currentAssignment || !vehicle) {
         return (
             <Card className="border-0 shadow-sm">
                 <CardContent className="p-8 text-center">
