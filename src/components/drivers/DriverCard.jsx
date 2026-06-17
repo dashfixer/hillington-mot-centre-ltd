@@ -39,7 +39,7 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         )}
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col items-end gap-1">
                     {isOnline !== undefined && (
                         <span
                             className={cn(
@@ -52,7 +52,7 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                             {isOnline ? "Online" : "Offline"}
                         </span>
                     )}
-                    <Badge className={cn("font-medium", statusColors[driver.status || "active"])}>
+                    <Badge className={cn("text-xs font-medium", statusColors[driver.status || "active"])}>
                         {driver.status || "Active"}
                     </Badge>
                 </div>
