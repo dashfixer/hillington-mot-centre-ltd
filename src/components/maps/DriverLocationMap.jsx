@@ -146,6 +146,7 @@ function staleness(ts) {
 export default function DriverLocationMap({ drivers, vehicles }) {
     const [liveUpdate, setLiveUpdate] = useState(true);
     const [showTrails, setShowTrails] = useState(true);
+    const [onlineOnly, setOnlineOnly] = useState(false);
 
     const CUTOFF_24H = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const CUTOFF_6H  = new Date(Date.now() - 6 * 60 * 60 * 1000);
@@ -255,8 +256,13 @@ export default function DriverLocationMap({ drivers, vehicles }) {
 
     const driverSummaries = [...driverSummariesFromPings, ...statusOnlyDrivers];
 
-    const allLatestCoords = driverSummaries.map(d => d.coords);
-    const displayed = driverSummaries;
+    // "Online" = any non-offline operational status
+    const ONLINE_STATUSES = new Set(['available', 'en_route', 'arrived', 'on_job', 'break', 'completed']);
+    const displayed = onlineOnly
+        ? driverSummaries.filter(d => ONLINE_STATUSES.has(d.latestPing.status))
+        : driverSummaries;
+
+    const allLatestCoords = displayed.map(d => d.coords);
 
     // Build today's sign-in list from GPS pings + manual status updates
     const todayStart = new Date();
@@ -322,10 +328,16 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                         <MapPin className="w-5 h-5 text-blue-600" />
                         Live Driver Tracking
                         <Badge className="bg-blue-100 text-blue-700 font-normal">
-                            {driverSummaries.length} active
+                            {displayed.length}{onlineOnly ? " online" : " active"}
                         </Badge>
                     </CardTitle>
                     <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                            onClick={() => setOnlineOnly(v => !v)}
+                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-colors ${onlineOnly ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
+                        >
+                            {onlineOnly ? "Online Only" : "All Drivers"}
+                        </button>
                         <button
                             onClick={() => setShowTrails(v => !v)}
                             className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full border transition-colors ${showTrails ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}
@@ -437,7 +449,7 @@ export default function DriverLocationMap({ drivers, vehicles }) {
                             ))}
                         </MapContainer>
 
-                        {driverSummaries.length === 0 && (
+                        {displayed.length === 0 && (
                             <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10 pointer-events-none">
                                 <div className="text-center">
                                     <MapPin className="w-10 h-10 text-slate-300 mx-auto mb-2" />
