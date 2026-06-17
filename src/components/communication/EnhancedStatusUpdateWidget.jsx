@@ -185,6 +185,7 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                         {statuses.map(s => (
                             <button
                                 key={s.value}
+                                type="button"
                                 onClick={() => setStatus(s.value)}
                                 className={`p-3 rounded-lg border-2 transition-all ${
                                     status === s.value 

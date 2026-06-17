@@ -149,7 +149,7 @@ export default function DriverMobileApp() {
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <div className="relative">
-                                <button onClick={() => photoInputRef.current?.click()} className="block">
+                                <button type="button" onClick={() => photoInputRef.current?.click()} className="block">
                                     <div className="w-10 h-10 rounded-xl overflow-hidden bg-blue-600 flex items-center justify-center">
                                         {driver.profile_photo
                                             ? <img src={driver.profile_photo} alt={driver.full_name} className="w-full h-full object-cover" />
@@ -206,6 +206,7 @@ export default function DriverMobileApp() {
                                         <p className="font-semibold text-slate-900">{driver.full_name}</p>
                                         <p className="text-sm text-slate-500 mb-2">{driver.email}</p>
                                         <button
+                                            type="button"
                                             onClick={() => photoInputRef.current?.click()}
                                             disabled={uploadingPhoto}
                                             className="flex items-center gap-1.5 text-sm text-blue-600 font-medium hover:text-blue-700 disabled:opacity-50"
