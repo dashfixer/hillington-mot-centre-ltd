@@ -226,15 +226,13 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         };
     });
 
-    // Find drivers with recent status updates (last 2h, not offline) but no GPS pings
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-
+    // Find drivers with recent status updates (last 24h, not offline) but no GPS pings
     const pingDriverIds = new Set(Object.keys(pingsByDriver));
     const statusOnlyDrivers = Object.entries(latestStatusByDriver)
         .filter(([driverId, u]) => 
             !pingDriverIds.has(driverId) && 
             u.status !== 'offline' && 
-            new Date(u.ts) > twoHoursAgo
+            new Date(u.ts) > CUTOFF_24H
         )
         .map(([driverId, u], idx) => {
             const driver = drivers.find(d => d.id === driverId);
@@ -284,14 +282,17 @@ export default function DriverLocationMap({ drivers, vehicles }) {
         }
     });
 
-    // From manual status updates: include drivers not already captured from GPS pings
+    // From manual status updates: include any driver who had any non-offline update today
     recentStatusUpdates.forEach(u => {
         const ts = new Date(u.timestamp || u.created_date);
-        if (ts >= todayStart && u.status !== 'offline' && !signIns[u.driver_id]) {
-            signIns[u.driver_id] = {
-                ts,
-                name: u.driver_name || drivers.find(d => d.id === u.driver_id)?.full_name || "Unknown",
-            };
+        if (ts >= todayStart && u.status !== 'offline') {
+            // Use earliest today entry as the sign-in time
+            if (!signIns[u.driver_id] || ts < signIns[u.driver_id].ts) {
+                signIns[u.driver_id] = {
+                    ts,
+                    name: u.driver_name || drivers.find(d => d.id === u.driver_id)?.full_name || "Unknown",
+                };
+            }
         }
     });
 
