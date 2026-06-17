@@ -180,6 +180,15 @@ export default function DriverLocationMap({ drivers, vehicles }) {
     });
     Object.values(pingsByDriver).forEach(arr => arr.sort((a, b) => new Date(a.pinged_at) - new Date(b.pinged_at)));
 
+    // Build latest manual status per driver FIRST (used below in both ping + no-GPS paths)
+    const latestStatusByDriver = {};
+    recentStatusUpdates.forEach(u => {
+        const ts = u.timestamp || u.created_date;
+        if (!latestStatusByDriver[u.driver_id] || new Date(ts) > new Date(latestStatusByDriver[u.driver_id].ts)) {
+            latestStatusByDriver[u.driver_id] = { ...u, ts };
+        }
+    });
+
     // Build per-driver summary (latest ping + trail + speed)
     // Operational status comes from whichever is more recent: manual DriverStatusUpdate or GPS ping
     const driverSummariesFromPings = Object.entries(pingsByDriver).map(([driverId, pings], idx) => {
@@ -218,13 +227,6 @@ export default function DriverLocationMap({ drivers, vehicles }) {
 
     // Find drivers with recent status updates (last 2h, not offline) but no GPS pings
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-    const latestStatusByDriver = {};
-    recentStatusUpdates.forEach(u => {
-        const ts = u.timestamp || u.created_date;
-        if (!latestStatusByDriver[u.driver_id] || new Date(ts) > new Date(latestStatusByDriver[u.driver_id].ts)) {
-            latestStatusByDriver[u.driver_id] = { ...u, ts };
-        }
-    });
 
     const pingDriverIds = new Set(Object.keys(pingsByDriver));
     const statusOnlyDrivers = Object.entries(latestStatusByDriver)
