@@ -30,7 +30,7 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         <User className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                        <h3 className="font-bold text-lg text-slate-900">{driver.full_name}</h3>
+                        <h3 className="font-bold text-base text-slate-900 leading-tight">{driver.full_name}</h3>
                         {driver.bank_payment_reference && (
                             <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
                                 <CreditCard className="w-3 h-3" />
@@ -39,20 +39,20 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         )}
                     </div>
                 </div>
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-end gap-1 shrink-0 ml-2">
                     {isOnline !== undefined && (
                         <span
                             className={cn(
-                                "flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full",
+                                "flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full",
                                 isOnline ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
                             )}
                             title={isOnline ? "Currently signed in" : "Not signed in"}
                         >
-                            <span className={cn("w-2 h-2 rounded-full", isOnline ? "bg-green-500" : "bg-red-400")} />
+                            <span className={cn("w-1.5 h-1.5 rounded-full", isOnline ? "bg-green-500" : "bg-red-400")} />
                             {isOnline ? "Online" : "Offline"}
                         </span>
                     )}
-                    <Badge className={cn("text-xs font-medium", statusColors[driver.status || "active"])}>
+                    <Badge className={cn("text-[10px] px-1.5 py-0 font-medium", statusColors[driver.status || "active"])}>
                         {driver.status || "Active"}
                     </Badge>
                 </div>
