@@ -4,7 +4,7 @@
   "properties": {
     "driver_id": {
       "type": "string",
-      "description": "Reference to the driver"
+      "description": "Reference to the Driver entity record ID"
     },
     "driver_name": {
       "type": "string",
@@ -53,7 +53,7 @@
     "create": {
       "$or": [
         {
-          "data.driver_id": "{{user.id}}"
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
@@ -68,6 +68,9 @@
           "data.driver_id": "{{user.id}}"
         },
         {
+          "created_by_id": "{{user.id}}"
+        },
+        {
           "user_condition": {
             "role": "admin"
           }
@@ -77,7 +80,7 @@
     "update": {
       "$or": [
         {
-          "data.driver_id": "{{user.id}}"
+          "created_by_id": "{{user.id}}"
         },
         {
           "user_condition": {
