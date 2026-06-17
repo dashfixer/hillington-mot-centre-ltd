@@ -99,9 +99,11 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
     const updateStatusMutation = useMutation({
         mutationFn: async (statusData) => {
             const now = new Date().toISOString();
-            const [lat, lng] = statusData.location
-                ? statusData.location.split(",").map(Number)
-                : [null, null];
+            const coordStr = statusData.location || "";
+            const parts = coordStr.split(",").map(Number);
+            const lat = parts.length === 2 && !isNaN(parts[0]) ? parts[0] : null;
+            const lng = parts.length === 2 && !isNaN(parts[1]) ? parts[1] : null;
+
             // Write to DriverStatusUpdate (existing system)
             await base44.entities.DriverStatusUpdate.create({
                 driver_id: driver.id,
@@ -111,6 +113,21 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                 timestamp: now,
                 ...statusData
             });
+
+            // Also write a DriverLocation GPS ping so the map shows the driver immediately
+            if (lat !== null && lng !== null) {
+                await base44.entities.DriverLocation.create({
+                    driver_id: driver.id,
+                    driver_name: driver.full_name,
+                    vehicle_id: vehicle?.id || null,
+                    vehicle_registration: vehicle?.registration_number || null,
+                    latitude: lat,
+                    longitude: lng,
+                    status: statusData.status,
+                    pinged_at: now
+                });
+            }
+
             // Write to history log
             await base44.entities.DriverStatusHistory.create({
                 driver_id: driver.id,
@@ -118,15 +135,17 @@ export default function EnhancedStatusUpdateWidget({ driver, vehicle }) {
                 vehicle_id: vehicle?.id || null,
                 vehicle_registration: vehicle?.registration_number || null,
                 status: statusData.status,
-                latitude: !isNaN(lat) ? lat : null,
-                longitude: !isNaN(lng) ? lng : null,
-                location_label: statusData.location || null,
+                latitude: lat,
+                longitude: lng,
+                location_label: lat === null ? (statusData.location || null) : null,
                 source: "manual",
                 recorded_at: now
             });
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['driver-locations']);
+            queryClient.invalidateQueries(['driver-location-pings']);
+            queryClient.invalidateQueries(['driver-status-updates-map']);
             toast.success("Status updated");
         },
         onError: () => {
