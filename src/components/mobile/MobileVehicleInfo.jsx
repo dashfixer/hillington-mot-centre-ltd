@@ -11,20 +11,24 @@ const DriverAssignment = base44.entities.DriverAssignment;
 const MaintenanceSchedule = base44.entities.MaintenanceSchedule;
 const DamageReport = base44.entities.DamageReport;
 
-export default function MobileVehicleInfo({ driver }) {
+export default function MobileVehicleInfo({ driver, vehicle: vehicleProp, currentAssignment: assignmentProp }) {
+    // If vehicle/assignment passed from parent (uses service-role backend fn), use those directly
+    // Otherwise fall back to direct query (admin preview)
     const { data: assignments = [], isLoading: assignmentsLoading } = useQuery({
-        queryKey: ['driver-assignments', driver?.id],
+        queryKey: ['driver-assignments-mv', driver?.id],
         queryFn: () => base44.entities.DriverAssignment.filter({ driver_id: driver.id }),
-        enabled: !!driver
+        enabled: !!driver?.id && !vehicleProp
     });
 
-    const currentAssignment = assignments.find(a => a.is_current);
+    const currentAssignment = assignmentProp || assignments.find(a => a.is_current);
 
-    const { data: vehicle, isLoading: vehicleLoading } = useQuery({
-        queryKey: ['driver-vehicle', currentAssignment?.vehicle_id],
+    const { data: vehicleFetched, isLoading: vehicleLoading } = useQuery({
+        queryKey: ['driver-vehicle-mv', currentAssignment?.vehicle_id],
         queryFn: () => Vehicle.filter({ id: currentAssignment.vehicle_id }).then(list => list[0]),
-        enabled: !!currentAssignment?.vehicle_id
+        enabled: !!currentAssignment?.vehicle_id && !vehicleProp
     });
+
+    const vehicle = vehicleProp || vehicleFetched;
 
     const { data: maintenance = [] } = useQuery({
         queryKey: ['vehicle-maintenance', vehicle?.id],
@@ -46,7 +50,7 @@ export default function MobileVehicleInfo({ driver }) {
         return "ok";
     };
 
-    if (assignmentsLoading || vehicleLoading) {
+    if (!vehicleProp && (assignmentsLoading || vehicleLoading)) {
         return (
             <Card className="border-0 shadow-sm">
                 <CardContent className="p-8 text-center">

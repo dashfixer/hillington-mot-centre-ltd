@@ -41,6 +41,8 @@ export default function DriverMobileApp() {
     const [activeTab, setActiveTab] = useState("home");
     const [user, setUser] = useState(null);
     const [driver, setDriver] = useState(null);
+    const [currentAssignment, setCurrentAssignment] = useState(null);
+    const [vehicle, setVehicle] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -50,13 +52,18 @@ export default function DriverMobileApp() {
                 setUser(currentUser);
                 
                 if (currentUser.role === 'admin') {
-                    window.location.href = '/?page=AdminDashboard';
+                    window.location.href = '/';
                     return;
                 }
 
-                const drivers = await Driver.list();
-                const matchingDriver = drivers.find(d => d.email === currentUser.email);
-                setDriver(matchingDriver);
+                // Use backend function to bypass RLS mismatch (driver entity id ≠ auth user id)
+                const res = await base44.functions.invoke('getDriverAssignment', {});
+                const data = res.data;
+                if (data?.driver) {
+                    setDriver(data.driver);
+                    setCurrentAssignment(data.assignment);
+                    setVehicle(data.vehicle);
+                }
             } catch (error) {
                 console.error("Auth error:", error);
                 base44.auth.redirectToLogin();
@@ -73,26 +80,8 @@ export default function DriverMobileApp() {
             driver_id: driver.id, 
             is_read: false 
         }),
-        enabled: !!driver,
+        enabled: !!driver?.id,
         refetchInterval: 30000
-    });
-
-    const { data: currentAssignment } = useQuery({
-        queryKey: ['driver-assignment', driver?.id],
-        queryFn: async () => {
-            const assignments = await base44.entities.DriverAssignment.filter({ driver_id: driver.id, is_current: true });
-            return assignments[0] || null;
-        },
-        enabled: !!driver
-    });
-
-    const { data: vehicle } = useQuery({
-        queryKey: ['driver-vehicle-mobile', currentAssignment?.vehicle_id],
-        queryFn: async () => {
-            const vehicles = await base44.entities.Vehicle.list();
-            return vehicles.find(v => v.id === currentAssignment.vehicle_id);
-        },
-        enabled: !!currentAssignment
     });
 
 
@@ -181,7 +170,7 @@ export default function DriverMobileApp() {
                 {activeTab === "home" && (
                     <>
                         <DriverPerformanceBadge driver={driver} />
-                        <MobileVehicleInfo driver={driver} />
+                        <MobileVehicleInfo driver={driver} vehicle={vehicle} currentAssignment={currentAssignment} />
                         {vehicle && <EnhancedStatusUpdateWidget driver={driver} vehicle={vehicle} />}
                         {vehicle && (
                             <Tabs defaultValue="pre-trip" className="w-full">

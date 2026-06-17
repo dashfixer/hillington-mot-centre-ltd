@@ -34,6 +34,8 @@ const DriverFine = base44.entities.DriverFine;
 export default function DriverDashboard() {
     const [user, setUser] = useState(null);
     const [driver, setDriver] = useState(null);
+    const [currentAssignment, setCurrentAssignment] = useState(null);
+    const [vehicle, setVehicle] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -41,18 +43,29 @@ export default function DriverDashboard() {
             try {
                 const currentUser = await base44.auth.me();
                 setUser(currentUser);
-                
-                // Find driver by email
-                const drivers = await Driver.list();
-                const matchingDriver = drivers.find(d => d.email === currentUser.email);
-                
-                // If admin and no matching driver, use first driver for preview
-                if (currentUser.role === 'admin' && !matchingDriver) {
+
+                if (currentUser.role === 'admin') {
+                    // Admin preview: use first driver
+                    const drivers = await Driver.list();
                     if (drivers.length > 0) {
                         setDriver(drivers[0]);
+                        const assignments = await DriverAssignment.filter({ driver_id: drivers[0].id, is_current: true });
+                        const assignment = assignments[0] || null;
+                        setCurrentAssignment(assignment);
+                        if (assignment?.vehicle_id) {
+                            const vehicles = await Vehicle.filter({ id: assignment.vehicle_id });
+                            setVehicle(vehicles[0] || null);
+                        }
                     }
                 } else {
-                    setDriver(matchingDriver);
+                    // Driver: use backend function to bypass RLS mismatch (driver entity id ≠ auth user id)
+                    const res = await base44.functions.invoke('getDriverAssignment', {});
+                    const data = res.data;
+                    if (data?.driver) {
+                        setDriver(data.driver);
+                        setCurrentAssignment(data.assignment);
+                        setVehicle(data.vehicle);
+                    }
                 }
             } catch (error) {
                 console.error("Auth error:", error);
@@ -64,24 +77,10 @@ export default function DriverDashboard() {
         init();
     }, []);
 
-    const { data: assignments = [], isLoading: assignmentsLoading } = useQuery({
-        queryKey: ['driver-assignments', driver?.id],
-        queryFn: () => DriverAssignment.filter({ driver_id: driver.id }),
-        enabled: !!driver
-    });
-
-    const currentAssignment = assignments.find(a => a.is_current);
-
-    const { data: vehicle, isLoading: vehicleLoading } = useQuery({
-        queryKey: ['driver-vehicle', currentAssignment?.vehicle_id],
-        queryFn: () => Vehicle.filter({ id: currentAssignment.vehicle_id }).then(list => list[0]),
-        enabled: !!currentAssignment?.vehicle_id
-    });
-
     const { data: damageReports = [] } = useQuery({
         queryKey: ['vehicle-damage-reports', vehicle?.id],
         queryFn: () => DamageReport.filter({ vehicle_id: vehicle.id }),
-        enabled: !!vehicle
+        enabled: !!vehicle?.id
     });
 
     const { data: maintenance = [] } = useQuery({
@@ -212,11 +211,11 @@ export default function DriverDashboard() {
             </div>
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {(loading || assignmentsLoading) ? (
+                {loading ? (
                     <div className="flex items-center justify-center py-20">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                     </div>
-                ) : !currentAssignment ? (
+                ) : !currentAssignment || !vehicle ? (
                     <Card className="p-12 text-center">
                         <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
                         <h3 className="text-lg font-semibold text-slate-900 mb-2">No Vehicle Assigned</h3>
@@ -224,10 +223,6 @@ export default function DriverDashboard() {
                             You don't have a vehicle assigned yet. Please contact your fleet administrator.
                         </p>
                     </Card>
-                ) : vehicleLoading ? (
-                    <div className="flex items-center justify-center py-20">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                    </div>
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Main Content */}
