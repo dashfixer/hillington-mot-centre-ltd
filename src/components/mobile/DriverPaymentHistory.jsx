@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { format, parseISO } from "date-fns";
 import { PoundSterling, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronUp, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import StripePayButton from "@/components/mobile/StripePayButton";
 
 const PAYMENT_METHODS = ["Bank Transfer", "Cash", "Card", "BACS"];
 
@@ -226,6 +227,8 @@ export default function DriverPaymentHistory({ driver }) {
                     </CardContent>
                 </Card>
             </div>
+
+            <StripePayButton rentals={rentals} driver={driver} />
 
             {rentals.length === 0 ? (
                 <Card className="border-0 shadow-sm">
