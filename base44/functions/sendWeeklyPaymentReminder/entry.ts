@@ -19,17 +19,24 @@ Deno.serve(async (req) => {
 
     const notifications = drivers
       .filter(d => d.id)
-      .map(driver => ({
-        driver_id: driver.id,
-        driver_email: driver.email || '',
-        notification_type: 'company_update',
-        title: '💳 Weekly Rental Payment Due',
-        message: `Hi ${driver.full_name || ''}, this is your Monday reminder to log into the Fleet Manager app and submit your weekly rental payment via Stripe. Tap "Pay Now" on the Payments tab to complete your payment securely.`,
-        priority: 'high',
-        is_read: false,
-        sent_by: 'System - Automated Reminder',
-        action_url: '/DriverDashboard',
-      }));
+      .map(driver => {
+        const stripeEnabled = driver.stripe_payment_enabled === true;
+        return {
+          driver_id: driver.id,
+          driver_email: driver.email || '',
+          notification_type: 'company_update',
+          title: stripeEnabled
+            ? '💳 Weekly Rental Payment Due'
+            : '🏦 Weekly Rental Payment Due',
+          message: stripeEnabled
+            ? `Hi ${driver.full_name || ''}, this is your Monday reminder to log into the Fleet Manager app and submit your weekly rental payment via Stripe. Tap "Pay Now" on the Payments tab to complete your payment securely.`
+            : `Hi ${driver.full_name || ''}, this is your Monday reminder to submit your weekly rental payment by bank transfer${driver.bank_payment_reference ? ` using reference: ${driver.bank_payment_reference}` : ''}. Please contact fleet management if you need bank details.`,
+          priority: 'high',
+          is_read: false,
+          sent_by: 'System - Automated Reminder',
+          action_url: '/DriverDashboard',
+        };
+      });
 
     if (notifications.length > 0) {
       await base44.asServiceRole.entities.DriverNotification.bulkCreate(notifications);

@@ -60,6 +60,11 @@
       "type": "number",
       "description": "Usual weekly rental payment amount (\u00a3)"
     },
+    "stripe_payment_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this driver can pay weekly rental via Stripe"
+    },
     "status": {
       "type": "string",
       "enum": [

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { toast } from "sonner";
+import StripePayToggle from "@/components/drivers/StripePayToggle";
 
 const OPERATIONAL_STATUSES = [
     { value: "available", label: "Available", color: "text-green-700" },
@@ -109,6 +110,18 @@ export default function DriverCard({ driver, onView, onEdit, onInvite, showActio
                         {driver.status || "Active"}
                     </Badge>
                 </div>
+            </div>
+
+            {/* Stripe payment toggle */}
+            <div className="mb-3">
+                <StripePayToggle
+                    driver={driver}
+                    onToggle={() => {
+                        if (onEdit) {
+                            // Trigger a refetch of drivers by calling onEdit with no args
+                        }
+                    }}
+                />
             </div>
 
             <div className="space-y-2 mb-4">

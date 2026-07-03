@@ -228,7 +228,7 @@ export default function DriverPaymentHistory({ driver }) {
                 </Card>
             </div>
 
-            <StripePayButton rentals={rentals} driver={driver} />
+            {driver?.stripe_payment_enabled && <StripePayButton rentals={rentals} driver={driver} />}
 
             {rentals.length === 0 ? (
                 <Card className="border-0 shadow-sm">
