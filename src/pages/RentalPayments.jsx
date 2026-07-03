@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download } from "lucide-react";
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download, Landmark } from "lucide-react";
 import WeeklySummaryTab from "@/components/rental/WeeklySummaryTab";
+import ManualBankTransferForm from "@/components/rental/ManualBankTransferForm";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format, addDays, parseISO, differenceInDays } from "date-fns";
@@ -408,6 +409,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 
 export default function RentalPayments() {
     const [activeTab, setActiveTab] = useState("drivers");
+    const [showManualEntry, setShowManualEntry] = useState(false);
     const weekStarts = useMemo(() => getWeekStarts(10).filter(ws => ws >= "2026-06-01"), []);
     // "2026-06-01" is the rental tracking start date — no weeks before this are shown
 
@@ -505,6 +507,9 @@ export default function RentalPayments() {
                     </div>
                     <Button variant="outline" onClick={exportCSV} className="gap-2 shrink-0">
                         <Download className="w-4 h-4" /> Export CSV
+                    </Button>
+                    <Button onClick={() => setShowManualEntry(true)} className="gap-2 shrink-0 bg-slate-900 hover:bg-slate-800">
+                        <Landmark className="w-4 h-4" /> Record Bank Transfer
                     </Button>
                 </div>
 
@@ -630,6 +635,15 @@ export default function RentalPayments() {
                         )}
                     </>
                 )}
+
+                <ManualBankTransferForm
+                    open={showManualEntry}
+                    onClose={() => setShowManualEntry(false)}
+                    drivers={assignedDrivers}
+                    assignments={assignments}
+                    rentals={rentals}
+                    weekStarts={weekStarts}
+                />
             </div>
         </div>
     );
