@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format, parseISO } from "date-fns";
-import { PoundSterling, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronUp, Send } from "lucide-react";
+import { PoundSterling, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronUp, Send, Landmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StripePayButton from "@/components/mobile/StripePayButton";
+import DeclarePaymentForm from "@/components/mobile/DeclarePaymentForm";
 
 const PAYMENT_METHODS = ["Bank Transfer", "Cash", "Card", "BACS"];
 
@@ -23,7 +25,6 @@ function PaymentLogForm({ rental, driver, onClose }) {
     const [method, setMethod] = useState("Bank Transfer");
     const [amount, setAmount] = useState(rental.amount_due || "");
     const [note, setNote] = useState("");
-    const [sendToAdmin, setSendToAdmin] = useState(false);
     const [done, setDone] = useState(false);
 
     const updateRental = useMutation({
@@ -36,25 +37,24 @@ function PaymentLogForm({ rental, driver, onClose }) {
     });
 
     const handleSubmit = async () => {
+        const noteText = `Paid via ${method}${note ? ` — ${note}` : ""}`;
         await updateRental.mutateAsync({
             status: "paid",
             paid_date: payDate,
             amount_paid: parseFloat(amount) || rental.amount_due,
-            notes: note || rental.notes,
+            notes: noteText,
         });
 
-        if (sendToAdmin) {
-            const weekLabel = format(parseISO(rental.week_start_date), "dd MMM yyyy");
-            const msg = `Hi, I've made my weekly rental payment.\n\n• Week: ${weekLabel}\n• Amount: £${amount}\n• Method: ${method}\n• Date paid: ${format(parseISO(payDate), "dd MMM yyyy")}${note ? `\n• Note: ${note}` : ""}`;
-            await sendMessage.mutateAsync({
-                driver_id: driver.id,
-                driver_name: driver.full_name,
-                sender_type: "driver",
-                sender_name: driver.full_name,
-                message: msg,
-                thread_id: driver.id,
-            });
-        }
+        const weekLabel = format(parseISO(rental.week_start_date), "dd MMM yyyy");
+        const msg = `Hi, I've made my weekly rental payment.\n\n• Week: ${weekLabel}\n• Amount: £${amount}\n• Method: ${method}\n• Date paid: ${format(parseISO(payDate), "dd MMM yyyy")}${note ? `\n• Note: ${note}` : ""}`;
+        await sendMessage.mutateAsync({
+            driver_id: driver.id,
+            driver_name: driver.full_name,
+            sender_type: "driver",
+            sender_name: driver.full_name,
+            message: msg,
+            thread_id: driver.id,
+        });
 
         setDone(true);
     };
@@ -64,7 +64,7 @@ function PaymentLogForm({ rental, driver, onClose }) {
             <div className="text-center py-6">
                 <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
                 <p className="font-semibold text-slate-800">Payment logged!</p>
-                {sendToAdmin && <p className="text-sm text-slate-500 mt-1">Message sent to admin.</p>}
+                <p className="text-sm text-slate-500 mt-1">Office notified you paid via {method}.</p>
                 <Button variant="outline" size="sm" className="mt-4" onClick={onClose}>Done</Button>
             </div>
         );
@@ -115,21 +115,13 @@ function PaymentLogForm({ rental, driver, onClose }) {
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 />
             </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                    type="checkbox"
-                    checked={sendToAdmin}
-                    onChange={e => setSendToAdmin(e.target.checked)}
-                    className="rounded"
-                />
-                <span className="text-sm text-slate-700 flex items-center gap-1">
-                    <Send className="w-3.5 h-3.5 text-blue-500" /> Send payment details to admin
-                </span>
-            </label>
+            <p className="text-xs text-slate-400 flex items-center gap-1">
+                <Send className="w-3 h-3 text-blue-500" /> Office will be notified with your payment details
+            </p>
             <div className="flex gap-2">
                 <Button variant="outline" size="sm" className="flex-1" onClick={onClose}>Cancel</Button>
-                <Button size="sm" className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handleSubmit} disabled={updateRental.isPending}>
-                    {updateRental.isPending ? "Saving..." : "Confirm Payment"}
+                <Button size="sm" className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handleSubmit} disabled={updateRental.isPending || sendMessage.isPending}>
+                    {updateRental.isPending || sendMessage.isPending ? "Sending..." : "Confirm & Notify Office"}
                 </Button>
             </div>
         </div>
@@ -194,9 +186,12 @@ export default function DriverPaymentHistory({ driver }) {
         enabled: !!driver,
     });
 
+    const [showDeclare, setShowDeclare] = useState(false);
+
     const totalDue = rentals.reduce((s, r) => s + (r.amount_due || 0), 0);
     const totalPaid = rentals.filter(r => r.status === "paid").reduce((s, r) => s + (r.amount_paid || r.amount_due || 0), 0);
     const outstanding = rentals.filter(r => r.status !== "paid").reduce((s, r) => s + (r.amount_due || 0), 0);
+    const unpaidRentals = rentals.filter(r => r.status !== "paid" && r.status !== "cancelled");
 
     if (isLoading) return (
         <div className="flex items-center justify-center py-16">
@@ -229,6 +224,33 @@ export default function DriverPaymentHistory({ driver }) {
             </div>
 
             {driver?.stripe_payment_enabled && <StripePayButton rentals={rentals} driver={driver} />}
+
+            {/* Non-Stripe drivers: report a manual payment */}
+            {!driver?.stripe_payment_enabled && unpaidRentals.length > 0 && (
+                <Card className="border-0 shadow-sm bg-blue-50/50">
+                    <CardContent className="p-4">
+                        {showDeclare ? (
+                            <DeclarePaymentForm
+                                rentals={unpaidRentals}
+                                driver={driver}
+                                onClose={() => setShowDeclare(false)}
+                            />
+                        ) : (
+                            <div className="text-center">
+                                <p className="text-sm font-semibold text-slate-800 mb-1">Already paid?</p>
+                                <p className="text-xs text-slate-500 mb-3">Report your payment method so the office knows how you settled your bill</p>
+                                <Button
+                                    size="sm"
+                                    className="bg-blue-600 hover:bg-blue-700 w-full"
+                                    onClick={() => setShowDeclare(true)}
+                                >
+                                    <Landmark className="w-4 h-4 mr-1" /> Report Payment
+                                </Button>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             {rentals.length === 0 ? (
                 <Card className="border-0 shadow-sm">
