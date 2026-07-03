@@ -2,11 +2,13 @@ import { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CreditCard, AlertCircle, Sparkles } from "lucide-react";
+import { CreditCard, AlertCircle, Sparkles, Wallet } from "lucide-react";
+import DeclarePaymentForm from "@/components/mobile/DeclarePaymentForm";
 
 export default function StripePayButton({ rentals, driver }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [showDeclare, setShowDeclare] = useState(false);
 
   const unpaidRentals = rentals.filter(r => r.status !== "paid");
   const totalOutstanding = unpaidRentals.reduce((s, r) => s + (r.amount_due || 0), 0);
@@ -77,6 +79,24 @@ export default function StripePayButton({ rentals, driver }) {
             {error}
           </div>
         )}
+
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          {showDeclare ? (
+            <DeclarePaymentForm
+              rentals={unpaidRentals}
+              driver={driver}
+              onClose={() => setShowDeclare(false)}
+            />
+          ) : (
+            <button
+              onClick={() => setShowDeclare(true)}
+              className="w-full flex items-center justify-center gap-2 text-sm text-slate-500 hover:text-slate-700 font-medium py-1"
+            >
+              <Wallet className="w-4 h-4" />
+              Already paid by bank transfer or cash?
+            </button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
