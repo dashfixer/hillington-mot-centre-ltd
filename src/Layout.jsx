@@ -3,7 +3,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { 
     LayoutDashboard, Car, Users, AlertTriangle, 
-    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock, Calendar, PoundSterling, TrendingUp, CalendarCheck, MapPin
+    Menu, X, LogOut, UserCircle, Bell, Wrench, MessageSquare, FileBarChart, Clock, Calendar, PoundSterling, TrendingUp, CalendarCheck, MapPin, CreditCard
 } from "lucide-react";
 
 import { useState, useEffect, useRef } from "react";
@@ -61,6 +61,7 @@ export default function Layout({ children, currentPageName }) {
         { name: "Driver Reports", page: "DamageReportsAdmin", icon: AlertTriangle },
         { name: "Mechanic Reports", page: "MechanicReportsAdmin", icon: Wrench },
         { name: "Rental Payments", page: "RentalPayments", icon: PoundSterling },
+        { name: "Stripe Report", page: "StripePaymentReport", icon: CreditCard },
         { name: "Driver Performance", page: "DriverPerformance", icon: TrendingUp },
         { name: "Garage Bookings", page: "GarageBookings", icon: CalendarCheck },
         { name: "Movement Heatmap", page: "DriverHeatmapReport", icon: MapPin },

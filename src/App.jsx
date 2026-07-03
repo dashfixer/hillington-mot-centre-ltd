@@ -11,6 +11,7 @@ import DriverPerformance from './pages/DriverPerformance';
 import GarageBookings from './pages/GarageBookings';
 import DriverHeatmapReport from './pages/DriverHeatmapReport';
 import DriverActivitySummary from './pages/DriverActivitySummary';
+import StripePaymentReport from './pages/StripePaymentReport';
 import DamageReportsAdmin from './pages/DamageReportsAdmin';
 import MechanicReportsAdmin from './pages/MechanicReportsAdmin';
 import StaffCalendar from './pages/StaffCalendar';
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
       <Route path="/GarageBookings" element={<LayoutWrapper currentPageName="GarageBookings"><GarageBookings /></LayoutWrapper>} />
       <Route path="/DriverHeatmapReport" element={<LayoutWrapper currentPageName="DriverHeatmapReport"><DriverHeatmapReport /></LayoutWrapper>} />
       <Route path="/DriverActivitySummary" element={<LayoutWrapper currentPageName="DriverActivitySummary"><DriverActivitySummary /></LayoutWrapper>} />
+      <Route path="/StripePaymentReport" element={<LayoutWrapper currentPageName="StripePaymentReport"><StripePaymentReport /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
