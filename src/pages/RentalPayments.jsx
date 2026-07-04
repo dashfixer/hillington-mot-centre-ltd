@@ -286,13 +286,21 @@ function EditRateDialog({ driver, open, onClose }) {
     );
 }
 
-function DriverRow({ driver, assignment, rentals, weekStarts }) {
+function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments }) {
     const [expanded, setExpanded] = useState(false);
     const [editRate, setEditRate] = useState(false);
 
     const driverRentals = rentals.filter(r => r.driver_id === driver.id);
     const rentalByWeek = {};
     driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
+
+    // Collect previous vehicle registrations from past assignments (excluding current)
+    const previousRegs = useMemo(() => {
+        const regs = (allAssignments || [])
+            .filter(a => a.driver_id === driver.id && !a.is_current && a.vehicle_registration)
+            .map(a => a.vehicle_registration);
+        return [...new Set(regs)];
+    }, [allAssignments, driver.id]);
 
     const overdueCount = weekStarts.filter(ws => {
         const r = rentalByWeek[ws];
@@ -310,8 +318,18 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
                 <td className="px-4 py-3 min-w-[160px]">
                     <div>
                         <p className="font-semibold text-slate-900 text-sm">{driver.full_name}</p>
+                        {assignment?.vehicle_registration && (
+                            <p className="text-xs font-mono font-bold text-slate-700">{assignment.vehicle_registration}</p>
+                        )}
+                        {previousRegs.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                                {previousRegs.map(reg => (
+                                    <span key={reg} className="text-xs font-mono text-slate-300 line-through">{reg}</span>
+                                ))}
+                            </div>
+                        )}
                         {driver.bank_payment_reference && (
-                            <p className="text-xs text-slate-400">{driver.bank_payment_reference}</p>
+                            <p className="text-xs text-slate-400 mt-0.5">{driver.bank_payment_reference}</p>
                         )}
                         {overdueCount > 0 && (
                             <span className="inline-flex items-center gap-1 text-xs text-red-600 font-medium mt-0.5">
@@ -427,7 +445,7 @@ export default function RentalPayments() {
 
     const { data: assignments = [] } = useQuery({
         queryKey: ["driver-assignments"],
-        queryFn: () => base44.entities.DriverAssignment.filter({ is_current: true })
+        queryFn: () => base44.entities.DriverAssignment.list("-start_date", 500)
     });
 
     const { data: vehicles = [] } = useQuery({
@@ -442,7 +460,7 @@ export default function RentalPayments() {
 
     // Only drivers with a current vehicle assignment
     const assignedDrivers = useMemo(() => {
-        return drivers.filter(d => assignments.some(a => a.driver_id === d.id));
+        return drivers.filter(d => assignments.some(a => a.driver_id === d.id && a.is_current));
     }, [drivers, assignments]);
 
     // Vehicle revenue: sum all paid rentals per vehicle
@@ -462,7 +480,7 @@ export default function RentalPayments() {
             weekStarts.forEach(ws => {
                 const r = rentals.find(x => x.driver_id === driver.id && x.week_start_date === ws);
                 if ((!r || !nonPayableStatuses.includes(r.status)) && differenceInDays(new Date(), parseISO(ws)) > 7) {
-                    const assignment = assignments.find(a => a.driver_id === driver.id);
+                    const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
                     alerts.push({ driver, weekStart: ws, assignment });
                 }
             });
@@ -604,7 +622,7 @@ export default function RentalPayments() {
                                         </tr>
                                     ) : (
                                         assignedDrivers.map(driver => {
-                                            const assignment = assignments.find(a => a.driver_id === driver.id);
+                                            const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
                                             return (
                                                 <DriverRow
                                                     key={driver.id}
@@ -612,6 +630,7 @@ export default function RentalPayments() {
                                                     assignment={assignment}
                                                     rentals={rentals}
                                                     weekStarts={weekStarts}
+                                                    allAssignments={assignments}
                                                 />
                                             );
                                         })

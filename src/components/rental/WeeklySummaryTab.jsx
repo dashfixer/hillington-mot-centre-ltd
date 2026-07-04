@@ -122,7 +122,7 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
     const weekData = useMemo(() => weekStarts.map(ws => {
         // For each assigned driver, find their rental record for this week
         const rows = assignedDrivers.map(driver => {
-            const assignment = assignments.find(a => a.driver_id === driver.id);
+            const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
             const rental = rentals.find(r => r.driver_id === driver.id && r.week_start_date === ws);
             const amountDue = rental?.amount_due ?? driver.weekly_rent_amount ?? 0;
             const status = rental?.status || "pending";
