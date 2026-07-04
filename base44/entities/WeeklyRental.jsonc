@@ -63,6 +63,11 @@
       "type": "boolean",
       "default": false
     },
+    "reconciled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this payment has been cross-referenced with the bank statement"
+    },
     "notes": {
       "type": "string"
     }

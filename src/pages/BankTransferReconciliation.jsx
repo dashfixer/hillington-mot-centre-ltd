@@ -1,16 +1,18 @@
 import { useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Search, Landmark, PoundSterling, Download } from "lucide-react";
+import { ArrowLeft, Search, Landmark, PoundSterling, Download, CheckCircle2, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { format, parseISO, isWithinInterval } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 function isManualPayment(notes) {
     if (!notes) return false;
@@ -32,15 +34,45 @@ function parseMethod(notes) {
 }
 
 export default function BankTransferReconciliation() {
+    const queryClient = useQueryClient();
     const [search, setSearch] = useState("");
     const [methodFilter, setMethodFilter] = useState("all");
     const [fromDate, setFromDate] = useState("");
     const [toDate, setToDate] = useState("");
+    const [selected, setSelected] = useState([]);
 
     const { data: rentals = [], isLoading } = useQuery({
         queryKey: ["manual-payments-recon"],
         queryFn: () => base44.entities.WeeklyRental.filter({ status: "paid" }, "-paid_date", 500),
     });
+
+    const bulkReconcile = useMutation({
+        mutationFn: async (ids) => {
+            await base44.entities.WeeklyRental.bulkUpdate(ids.map(id => ({ id, reconciled: true })));
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["manual-payments-recon"] });
+            setSelected([]);
+            toast.success(`${selected.length} payment(s) marked as reconciled`);
+        },
+        onError: (e) => toast.error(e.message),
+    });
+
+    const toggleSelect = (id) => {
+        setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    };
+
+    const toggleSelectAll = () => {
+        const unreconciledIds = manualPayments.filter(r => !r.reconciled).map(r => r.id);
+        if (unreconciledIds.length > 0 && unreconciledIds.every(id => selected.includes(id))) {
+            setSelected(prev => prev.filter(id => !unreconciledIds.includes(id)));
+        } else {
+            setSelected(prev => [...new Set([...prev, ...unreconciledIds])]);
+        }
+    };
+
+    const allUnreconciledSelected = manualPayments.filter(r => !r.reconciled).length > 0 &&
+        manualPayments.filter(r => !r.reconciled).every(r => selected.includes(r.id));
 
     const manualPayments = useMemo(() => {
         return rentals
@@ -102,9 +134,23 @@ export default function BankTransferReconciliation() {
                     </h1>
                     <p className="text-sm text-slate-500">All manually reconciled payments — cross-reference with bank statements</p>
                 </div>
-                <Button variant="outline" onClick={handleExport} disabled={manualPayments.length === 0}>
-                    <Download className="w-4 h-4 mr-1" /> Export CSV
-                </Button>
+                <div className="flex items-center gap-2">
+                    {selected.length > 0 && (
+                        <Button
+                            onClick={() => bulkReconcile.mutate(selected)}
+                            disabled={bulkReconcile.isPending}
+                            className="bg-emerald-600 hover:bg-emerald-700"
+                        >
+                            {bulkReconcile.isPending
+                                ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Marking...</>
+                                : <><CheckCircle2 className="w-4 h-4 mr-1" /> Mark {selected.length} as Reconciled</>
+                            }
+                        </Button>
+                    )}
+                    <Button variant="outline" onClick={handleExport} disabled={manualPayments.length === 0}>
+                        <Download className="w-4 h-4 mr-1" /> Export CSV
+                    </Button>
+                </div>
             </div>
 
             {/* Filters */}
@@ -187,45 +233,81 @@ export default function BankTransferReconciliation() {
                         <table className="w-full text-sm">
                             <thead className="bg-slate-50 border-b border-slate-200">
                                 <tr>
+                                    <th className="px-4 py-3 w-10">
+                                        <Checkbox
+                                            checked={allUnreconciledSelected}
+                                            onCheckedChange={toggleSelectAll}
+                                        />
+                                    </th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Driver</th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Date Paid</th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Week Starting</th>
                                     <th className="text-right font-semibold text-slate-600 px-4 py-3">Amount</th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Method</th>
+                                    <th className="text-left font-semibold text-slate-600 px-4 py-3">Status</th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Vehicle</th>
                                     <th className="text-left font-semibold text-slate-600 px-4 py-3">Notes</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
-                                {manualPayments.map(r => (
-                                    <tr key={r.id} className="hover:bg-slate-50">
-                                        <td className="px-4 py-3 font-medium text-slate-800">{r.driver_name || "—"}</td>
-                                        <td className="px-4 py-3 text-slate-600">
-                                            {r.paid_date ? format(parseISO(r.paid_date), "dd MMM yyyy") : "—"}
-                                        </td>
-                                        <td className="px-4 py-3 text-slate-500">
-                                            {r.week_start_date ? format(parseISO(r.week_start_date), "dd MMM yyyy") : "—"}
-                                        </td>
-                                        <td className="px-4 py-3 text-right font-semibold text-slate-800">
-                                            £{(r.amount_paid || r.amount_due || 0).toFixed(2)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                                                {parseMethod(r.notes)}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-slate-500 text-xs">{r.vehicle_registration || "—"}</td>
-                                        <td className="px-4 py-3 text-slate-500 text-xs max-w-xs truncate" title={r.notes}>
-                                            {r.notes || "—"}
-                                        </td>
-                                    </tr>
-                                ))}
+                                {manualPayments.map(r => {
+                                    const isSelected = selected.includes(r.id);
+                                    const isReconciled = r.reconciled === true;
+                                    return (
+                                        <tr key={r.id} className={cn("hover:bg-slate-50", isReconciled && "bg-emerald-50/40", isSelected && "bg-blue-50/50")}>
+                                            <td className="px-4 py-3">
+                                                {isReconciled ? (
+                                                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                                ) : (
+                                                    <Checkbox
+                                                        checked={isSelected}
+                                                        onCheckedChange={() => toggleSelect(r.id)}
+                                                    />
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 font-medium text-slate-800">{r.driver_name || "—"}</td>
+                                            <td className="px-4 py-3 text-slate-600">
+                                                {r.paid_date ? format(parseISO(r.paid_date), "dd MMM yyyy") : "—"}
+                                            </td>
+                                            <td className="px-4 py-3 text-slate-500">
+                                                {r.week_start_date ? format(parseISO(r.week_start_date), "dd MMM yyyy") : "—"}
+                                            </td>
+                                            <td className="px-4 py-3 text-right font-semibold text-slate-800">
+                                                £{(r.amount_paid || r.amount_due || 0).toFixed(2)}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                                    {parseMethod(r.notes)}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {isReconciled ? (
+                                                    <Badge className="text-xs bg-emerald-100 text-emerald-700 border-emerald-200">
+                                                        <CheckCircle2 className="w-3 h-3 mr-1" /> Reconciled
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="outline" className="text-xs bg-amber-50 text-amber-600 border-amber-200">
+                                                        Pending
+                                                    </Badge>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 text-slate-500 text-xs">{r.vehicle_registration || "—"}</td>
+                                            <td className="px-4 py-3 text-slate-500 text-xs max-w-xs truncate" title={r.notes}>
+                                                {r.notes || "—"}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                             <tfoot className="bg-slate-50 border-t-2 border-slate-200">
                                 <tr>
-                                    <td colSpan={3} className="px-4 py-3 font-bold text-slate-700 text-right">Total:</td>
+                                    <td className="px-4 py-3"></td>
+                                    <td colSpan={2} className="px-4 py-3 font-bold text-slate-700 text-right">Total:</td>
                                     <td className="px-4 py-3 text-right font-bold text-emerald-600 text-base">£{totalAmount.toFixed(2)}</td>
-                                    <td colSpan={3} className="px-4 py-3 text-xs text-slate-400">{manualPayments.length} payment(s)</td>
+                                    <td colSpan={4} className="px-4 py-3 text-xs text-slate-400">
+                                        {manualPayments.length} payment(s) · {manualPayments.filter(r => r.reconciled).length} reconciled
+                                        {selected.length > 0 && ` · ${selected.length} selected`}
+                                    </td>
                                 </tr>
                             </tfoot>
                         </table>
