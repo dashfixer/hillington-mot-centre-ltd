@@ -126,13 +126,13 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
             const rental = rentals.find(r => r.driver_id === driver.id && r.week_start_date === ws);
             const amountDue = rental?.amount_due ?? driver.weekly_rent_amount ?? 0;
             const status = rental?.status || "pending";
-            const isPastDue = differenceInDays(new Date(), parseISO(ws)) > 7 && status !== "paid";
+            const isPastDue = differenceInDays(new Date(), parseISO(ws)) > 7 && !["paid", "cancelled", "car_swap", "new_start"].includes(status);
             return { driver, assignment, rental, amountDue, status, isPastDue };
         });
 
         const expectedTotal = rows.reduce((s, r) => s + r.amountDue, 0);
         const paidTotal = rows.filter(r => r.status === "paid").reduce((s, r) => s + (r.rental?.amount_paid || r.rental?.amount_due || r.amountDue), 0);
-        const outstanding = rows.filter(r => r.status !== "paid").reduce((s, r) => s + r.amountDue, 0);
+        const outstanding = rows.filter(r => !["paid", "cancelled", "car_swap", "new_start"].includes(r.status)).reduce((s, r) => s + r.amountDue, 0);
         const missed = rows.filter(r => r.isPastDue);
         const bankSummary = summaryByWeek[ws];
         const bankDiff = bankSummary?.bank_received != null ? bankSummary.bank_received - paidTotal : null;
@@ -296,9 +296,12 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
                                                                 <span className={cn("px-1.5 py-0.5 rounded text-xs font-medium",
                                                                     status === "paid" ? "bg-emerald-100 text-emerald-700" :
                                                                     status === "late" ? "bg-red-100 text-red-700" :
+                                                                    status === "cancelled" ? "bg-slate-100 text-slate-500" :
+                                                                    status === "car_swap" ? "bg-blue-100 text-blue-700" :
+                                                                    status === "new_start" ? "bg-violet-100 text-violet-700" :
                                                                     "bg-amber-100 text-amber-700"
                                                                 )}>
-                                                                    {status === "paid" ? "Paid" : status === "late" ? "Late" : "Pending"}
+                                                                    {status === "paid" ? "Paid" : status === "late" ? "Late" : status === "cancelled" ? "Off Road" : status === "car_swap" ? "Car Swap" : status === "new_start" ? "New Start" : "Pending"}
                                                                 </span>
                                                             </td>
                                                         </tr>

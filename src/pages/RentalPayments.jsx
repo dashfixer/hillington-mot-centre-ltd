@@ -46,17 +46,22 @@ const statusStyles = {
     paid: "bg-emerald-100 text-emerald-700 border-emerald-200",
     late: "bg-red-100 text-red-700 border-red-200",
     pending: "bg-amber-100 text-amber-700 border-amber-200",
-    cancelled: "bg-slate-100 text-slate-500 border-slate-200"
+    cancelled: "bg-slate-100 text-slate-500 border-slate-200",
+    car_swap: "bg-blue-100 text-blue-700 border-blue-200",
+    new_start: "bg-violet-100 text-violet-700 border-violet-200"
 };
 
-const statusLabels = { paid: "Paid", late: "Late", pending: "Due", cancelled: "Off Road" };
+const statusLabels = { paid: "Paid", late: "Late", pending: "Due", cancelled: "Off Road", car_swap: "Car Swap", new_start: "New Start" };
+
+// Statuses that represent expected non-payment — excluded from overdue/outstanding calculations
+const nonPayableStatuses = ["paid", "cancelled", "car_swap", "new_start"];
 
 function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicleId, vehicleReg, onSaved }) {
     const [open, setOpen] = useState(false);
     const [form, setForm] = useState(null);
     const queryClient = useQueryClient();
 
-    const isOverdue = !payment || (payment.status !== "paid" && payment.status !== "cancelled" && differenceInDays(new Date(), parseISO(weekStart)) > 7);
+    const isOverdue = !payment || (!nonPayableStatuses.includes(payment.status) && differenceInDays(new Date(), parseISO(weekStart)) > 7);
     const status = payment?.status || "pending";
 
     const saveMutation = useMutation({
@@ -132,8 +137,8 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
         setForm(f => ({
             ...f,
             status: v,
-            // Auto-zero amount_due when cancelled or zero-rate
-            amount_due: v === "cancelled" ? 0 : f.amount_due
+            // Auto-zero amount_due for non-payable statuses
+            amount_due: nonPayableStatuses.includes(v) && v !== "paid" ? 0 : f.amount_due
         }));
     };
 
@@ -170,6 +175,8 @@ function WeekCell({ weekStart, payment, driverRate, driverId, driverName, vehicl
                                         <SelectItem value="paid">Paid</SelectItem>
                                         <SelectItem value="late">Late</SelectItem>
                                         <SelectItem value="cancelled">Off Road / Cancelled (£0)</SelectItem>
+                                        <SelectItem value="car_swap">Car Swap (£0)</SelectItem>
+                                        <SelectItem value="new_start">New Start (£0)</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -289,7 +296,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts }) {
 
     const overdueCount = weekStarts.filter(ws => {
         const r = rentalByWeek[ws];
-        return (!r || (r.status !== "paid" && r.status !== "cancelled")) && differenceInDays(new Date(), parseISO(ws)) > 7;
+        return (!r || !nonPayableStatuses.includes(r.status)) && differenceInDays(new Date(), parseISO(ws)) > 7;
     }).length;
 
     // Driver lifetime earnings
@@ -454,7 +461,7 @@ export default function RentalPayments() {
             if (!driver.weekly_rent_amount || driver.weekly_rent_amount <= 0) return;
             weekStarts.forEach(ws => {
                 const r = rentals.find(x => x.driver_id === driver.id && x.week_start_date === ws);
-                if ((!r || (r.status !== "paid" && r.status !== "cancelled")) && differenceInDays(new Date(), parseISO(ws)) > 7) {
+                if ((!r || !nonPayableStatuses.includes(r.status)) && differenceInDays(new Date(), parseISO(ws)) > 7) {
                     const assignment = assignments.find(a => a.driver_id === driver.id);
                     alerts.push({ driver, weekStart: ws, assignment });
                 }
@@ -473,7 +480,7 @@ export default function RentalPayments() {
             const weekCells = weekStarts.map(ws => {
                 const r = rentalByWeek[ws];
                 if (!r) return "Pending";
-                return `${r.status === "paid" ? "Paid" : r.status === "late" ? "Late" : "Pending"} £${r.amount_due}`;
+                return `${statusLabels[r.status] || "Pending"} £${r.amount_due}`;
             });
             return [
                 driver.full_name,

@@ -37,7 +37,9 @@
         "pending",
         "paid",
         "late",
-        "cancelled"
+        "cancelled",
+        "car_swap",
+        "new_start"
       ],
       "default": "pending",
       "description": "Payment status"
