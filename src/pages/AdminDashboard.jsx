@@ -28,6 +28,7 @@ import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 import VehicleReliabilityChart from "@/components/dashboard/VehicleReliabilityChart";
 import FleetExpiryNotificationBell from "@/components/dashboard/FleetExpiryNotificationBell";
 import WeeklyIncomeSummary from "@/components/dashboard/WeeklyIncomeSummary";
+import WeeklyCashFlowChart from "@/components/dashboard/WeeklyCashFlowChart";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -238,6 +239,11 @@ export default function AdminDashboard() {
                 {/* Weekly Income Summary */}
                 <div className="mb-8">
                     <WeeklyIncomeSummary />
+                </div>
+
+                {/* Weekly Cash Flow Chart */}
+                <div className="mb-8">
+                    <WeeklyCashFlowChart />
                 </div>
 
                 {/* Automated Compliance Monitoring */}
