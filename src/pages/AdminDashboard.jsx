@@ -27,6 +27,7 @@ import AutomatedExpiryAlerts from "@/components/notifications/AutomatedExpiryAle
 import ExpiryAlertsPanel from "@/components/dashboard/ExpiryAlertsPanel";
 import VehicleReliabilityChart from "@/components/dashboard/VehicleReliabilityChart";
 import FleetExpiryNotificationBell from "@/components/dashboard/FleetExpiryNotificationBell";
+import WeeklyIncomeSummary from "@/components/dashboard/WeeklyIncomeSummary";
 
 const Vehicle = base44.entities.Vehicle;
 const Driver = base44.entities.Driver;
@@ -232,6 +233,11 @@ export default function AdminDashboard() {
                         icon={AlertTriangle} 
                         color="red" 
                     />
+                </div>
+
+                {/* Weekly Income Summary */}
+                <div className="mb-8">
+                    <WeeklyIncomeSummary />
                 </div>
 
                 {/* Automated Compliance Monitoring */}
