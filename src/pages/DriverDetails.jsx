@@ -450,16 +450,21 @@ export default function DriverDetailsPage() {
                             </CardContent>
                         </Card>
 
-                        {pastAssignments.length > 0 && (
-                            <Card className="border-0 shadow-sm">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Clock className="w-5 h-5 text-slate-600" />
-                                        Vehicle Assignment History
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="space-y-3">
+                        <Card className="border-0 shadow-sm">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Clock className="w-5 h-5 text-slate-600" />
+                                    Vehicle Assignment History
+                                    {pastAssignments.length > 0 && (
+                                        <Badge variant="secondary" className="ml-auto text-xs">{pastAssignments.length} past</Badge>
+                                    )}
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {pastAssignments.length === 0 ? (
+                                    <p className="text-slate-500 text-center py-4 text-sm">No previous vehicle assignments</p>
+                                ) : (
+                                    <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
                                         {pastAssignments.map(assignment => {
                                             const vehicle = getVehicle(assignment.vehicle_id);
                                             const startDate = new Date(assignment.start_date);
@@ -519,9 +524,9 @@ export default function DriverDetailsPage() {
                                             );
                                         })}
                                     </div>
-                                </CardContent>
-                            </Card>
-                        )}
+                                )}
+                            </CardContent>
+                        </Card>
 
                         {/* Documents */}
                         <Card className="border-0 shadow-sm">
