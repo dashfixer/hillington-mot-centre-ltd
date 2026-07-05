@@ -103,7 +103,7 @@ function BankEntry({ weekStart, summary, onSaved }) {
     );
 }
 
-export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals }) {
+export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals, vehicles }) {
     const weekStarts = useMemo(() => getWeekStarts(20).filter(ws => ws >= "2026-06-01"), []);
     const [expandedWeek, setExpandedWeek] = useState(null);
     const [showOutstandingOnly, setShowOutstandingOnly] = useState(false);
@@ -123,11 +123,12 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
         // For each assigned driver, find their rental record for this week
         const rows = assignedDrivers.map(driver => {
             const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
+            const vehicle = (vehicles || []).find(v => v.id === assignment?.vehicle_id);
             const rental = rentals.find(r => r.driver_id === driver.id && r.week_start_date === ws);
             const amountDue = rental?.amount_due ?? driver.weekly_rent_amount ?? 0;
             const status = rental?.status || "pending";
             const isPastDue = differenceInDays(new Date(), parseISO(ws)) > 7 && !["paid", "cancelled", "car_swap", "new_start"].includes(status);
-            return { driver, assignment, rental, amountDue, status, isPastDue };
+            return { driver, assignment, vehicle, rental, amountDue, status, isPastDue };
         });
 
         const expectedTotal = rows.reduce((s, r) => s + r.amountDue, 0);
@@ -140,7 +141,7 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
         const weekStatus = outstanding === 0 ? "paid" : isPast ? "overdue" : "pending";
 
         return { ws, rows, expectedTotal, paidTotal, outstanding, missed, bankSummary, bankDiff, weekStatus };
-    }), [weekStarts, assignedDrivers, assignments, rentals, summaryByWeek]);
+    }), [weekStarts, assignedDrivers, assignments, rentals, summaryByWeek, vehicles]);
 
     const filteredWeekData = useMemo(() =>
         showOutstandingOnly ? weekData.filter(w => w.outstanding > 0) : weekData
@@ -281,13 +282,13 @@ export default function WeeklySummaryTab({ assignedDrivers, assignments, rentals
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {rows.map(({ driver, assignment, rental, amountDue, status, isPastDue }) => (
+                                                    {rows.map(({ driver, assignment, vehicle, rental, amountDue, status, isPastDue }) => (
                                                         <tr key={driver.id} className={cn("border-t border-slate-100", isPastDue && "bg-red-50")}>
                                                             <td className="py-1 pr-4 font-medium text-slate-800">
                                                                 {driver.full_name}
                                                                 {isPastDue && <span className="ml-1 text-red-500">⚠</span>}
                                                             </td>
-                                                            <td className="py-1 pr-4 font-mono text-slate-600">{assignment?.vehicle_registration || "—"}</td>
+                                                            <td className="py-1 pr-4 font-mono text-slate-600">{vehicle?.registration_number || "—"}</td>
                                                             <td className="py-1 pr-4 text-right font-mono">£{amountDue}</td>
                                                             <td className="py-1 pr-4 text-right font-mono">
                                                                 {rental?.amount_paid ? `£${rental.amount_paid}` : status === "paid" ? `£${amountDue}` : "—"}

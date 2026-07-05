@@ -17,7 +17,7 @@ function toLocalDateStr(d) {
     return `${y}-${m}-${day}`;
 }
 
-export default function ManualBankTransferForm({ open, onClose, drivers, assignments, rentals, weekStarts }) {
+export default function ManualBankTransferForm({ open, onClose, drivers, assignments, rentals, weekStarts, vehicles }) {
     const queryClient = useQueryClient();
     const [driverId, setDriverId] = useState("");
     const [weekStart, setWeekStart] = useState(weekStarts[0] || toLocalDateStr(new Date()));
@@ -27,6 +27,11 @@ export default function ManualBankTransferForm({ open, onClose, drivers, assignm
 
     const selectedDriver = useMemo(() => drivers.find(d => d.id === driverId), [drivers, driverId]);
     const assignment = useMemo(() => assignments.find(a => a.driver_id === driverId && a.is_current), [assignments, driverId]);
+    const vehicleReg = useMemo(() => {
+        if (assignment?.vehicle_registration) return assignment.vehicle_registration;
+        const v = (vehicles || []).find(v => v.id === assignment?.vehicle_id);
+        return v?.registration_number || "";
+    }, [assignment, vehicles]);
 
     const existingRental = useMemo(() => {
         if (!driverId || !weekStart) return null;
@@ -59,7 +64,7 @@ export default function ManualBankTransferForm({ open, onClose, drivers, assignm
                     driver_id: driverId,
                     driver_name: selectedDriver?.full_name || "",
                     vehicle_id: assignment?.vehicle_id || "",
-                    vehicle_registration: assignment?.vehicle_registration || "",
+                    vehicle_registration: vehicleReg || "",
                     week_start_date: weekStart,
                     ...payload,
                 });
@@ -112,7 +117,7 @@ export default function ManualBankTransferForm({ open, onClose, drivers, assignm
                         </Select>
                         {selectedDriver && (
                             <p className="text-xs text-slate-400 mt-1">
-                                {assignment?.vehicle_registration || "No vehicle assigned"}
+                                {vehicleReg || "No vehicle assigned"}
                                 {selectedDriver.stripe_payment_enabled && " · Stripe enabled"}
                             </p>
                         )}

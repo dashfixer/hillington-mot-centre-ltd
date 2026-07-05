@@ -286,7 +286,7 @@ function EditRateDialog({ driver, open, onClose }) {
     );
 }
 
-function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments }) {
+function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, vehicles }) {
     const [expanded, setExpanded] = useState(false);
     const [editRate, setEditRate] = useState(false);
 
@@ -294,13 +294,22 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments }) 
     const rentalByWeek = {};
     driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
 
+    // Helper: resolve vehicle registration from vehicle_id
+    const resolveReg = (a) => {
+        if (!a) return "";
+        if (a.vehicle_registration) return a.vehicle_registration;
+        const v = (vehicles || []).find(v => v.id === a.vehicle_id);
+        return v?.registration_number || "";
+    };
+
     // Collect previous vehicle registrations from past assignments (excluding current)
     const previousRegs = useMemo(() => {
         const regs = (allAssignments || [])
-            .filter(a => a.driver_id === driver.id && !a.is_current && a.vehicle_registration)
-            .map(a => a.vehicle_registration);
+            .filter(a => a.driver_id === driver.id && !a.is_current && a.vehicle_id)
+            .map(a => resolveReg(a))
+            .filter(Boolean);
         return [...new Set(regs)];
-    }, [allAssignments, driver.id]);
+    }, [allAssignments, driver.id, vehicles]);
 
     const overdueCount = weekStarts.filter(ws => {
         const r = rentalByWeek[ws];
@@ -481,7 +490,8 @@ export default function RentalPayments() {
                 const r = rentals.find(x => x.driver_id === driver.id && x.week_start_date === ws);
                 if ((!r || !nonPayableStatuses.includes(r.status)) && differenceInDays(new Date(), parseISO(ws)) > 7) {
                     const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
-                    alerts.push({ driver, weekStart: ws, assignment });
+                    const vehicle = vehicles.find(v => v.id === assignment?.vehicle_id);
+                    alerts.push({ driver, weekStart: ws, assignment, vehicle });
                 }
             });
         });
@@ -491,7 +501,8 @@ export default function RentalPayments() {
     const exportCSV = () => {
         const headers = ["Driver", "Bank Ref", "Vehicle", "Weekly Rate", ...weekStarts.map(ws => format(parseISO(ws), "dd MMM yyyy"))];
         const rows = assignedDrivers.map(driver => {
-            const assignment = assignments.find(a => a.driver_id === driver.id);
+            const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
+            const vehicle = vehicles.find(v => v.id === assignment?.vehicle_id);
             const driverRentals = rentals.filter(r => r.driver_id === driver.id);
             const rentalByWeek = {};
             driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
@@ -503,7 +514,7 @@ export default function RentalPayments() {
             return [
                 driver.full_name,
                 driver.bank_payment_reference || "",
-                assignment?.vehicle_registration || "",
+                vehicle?.registration_number || "",
                 driver.weekly_rent_amount ? `£${driver.weekly_rent_amount}` : "",
                 ...weekCells
             ];
@@ -571,7 +582,7 @@ export default function RentalPayments() {
                                 <ul className="space-y-0.5">
                                     {overdueAlerts.map((a, i) => (
                                         <li key={i} className="text-sm font-medium text-red-800">
-                                            • {a.driver.full_name} ({a.assignment?.vehicle_registration}) — week of {format(parseISO(a.weekStart), "dd MMM yyyy")}
+                                            • {a.driver.full_name} ({a.vehicle?.registration_number || "—"}) — week of {format(parseISO(a.weekStart), "dd MMM yyyy")}
                                         </li>
                                     ))}
                                 </ul>
@@ -585,6 +596,7 @@ export default function RentalPayments() {
                         assignedDrivers={assignedDrivers}
                         assignments={assignments}
                         rentals={rentals}
+                        vehicles={vehicles}
                     />
                 ) : (
                     <>
@@ -623,14 +635,19 @@ export default function RentalPayments() {
                                     ) : (
                                         assignedDrivers.map(driver => {
                                             const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
+                                            const vehicle = vehicles.find(v => v.id === assignment?.vehicle_id);
+                                            const assignmentWithReg = vehicle
+                                                ? { ...assignment, vehicle_registration: vehicle.registration_number }
+                                                : assignment;
                                             return (
                                                 <DriverRow
                                                     key={driver.id}
                                                     driver={driver}
-                                                    assignment={assignment}
+                                                    assignment={assignmentWithReg}
                                                     rentals={rentals}
                                                     weekStarts={weekStarts}
                                                     allAssignments={assignments}
+                                                    vehicles={vehicles}
                                                 />
                                             );
                                         })
@@ -669,6 +686,7 @@ export default function RentalPayments() {
                     assignments={assignments}
                     rentals={rentals}
                     weekStarts={weekStarts}
+                    vehicles={vehicles}
                 />
             </div>
         </div>
