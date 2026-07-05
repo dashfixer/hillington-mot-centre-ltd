@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download, Landmark } from "lucide-react";
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download, Landmark, Sheet, Loader2 } from "lucide-react";
 import WeeklySummaryTab from "@/components/rental/WeeklySummaryTab";
 import ManualBankTransferForm from "@/components/rental/ManualBankTransferForm";
 import { Link } from "react-router-dom";
@@ -444,6 +444,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
 export default function RentalPayments() {
     const [activeTab, setActiveTab] = useState("drivers");
     const [showManualEntry, setShowManualEntry] = useState(false);
+    const [exporting, setExporting] = useState(false);
     const weekStarts = useMemo(() => getWeekStarts(10).filter(ws => ws >= "2026-06-01"), []);
     // "2026-06-01" is the rental tracking start date — no weeks before this are shown
 
@@ -529,6 +530,38 @@ export default function RentalPayments() {
         URL.revokeObjectURL(url);
     };
 
+    const exportToSheets = async () => {
+        setExporting(true);
+        const weekDates = weekStarts.map(ws => format(parseISO(ws), "dd MMM yyyy"));
+        const rows = assignedDrivers.map(driver => {
+            const assignment = assignments.find(a => a.driver_id === driver.id && a.is_current);
+            const vehicle = vehicles.find(v => v.id === assignment?.vehicle_id);
+            const driverRentals = rentals.filter(r => r.driver_id === driver.id);
+            const rentalByWeek = {};
+            driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
+            return {
+                driverName: driver.full_name,
+                bankRef: driver.bank_payment_reference || "",
+                vehicleReg: vehicle?.registration_number || "",
+                weeklyRate: driver.weekly_rent_amount ? `£${driver.weekly_rent_amount}` : "",
+                weekStatuses: weekStarts.map(ws => {
+                    const r = rentalByWeek[ws];
+                    if (!r) return "Pending";
+                    return `${statusLabels[r.status] || "Pending"} £${r.amount_due}`;
+                })
+            };
+        });
+        try {
+            const res = await base44.functions.invoke("exportRentalsToSheets", { rows, weekDates });
+            toast.success("Exported to Google Sheets");
+            window.open(res.data.url, "_blank");
+        } catch (e) {
+            toast.error("Failed to export: " + (e.response?.data?.error || e.message));
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
             <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -543,6 +576,10 @@ export default function RentalPayments() {
                     </div>
                     <Button variant="outline" onClick={exportCSV} className="gap-2 shrink-0">
                         <Download className="w-4 h-4" /> Export CSV
+                    </Button>
+                    <Button variant="outline" onClick={exportToSheets} disabled={exporting} className="gap-2 shrink-0">
+                        {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sheet className="w-4 h-4" />}
+                        {exporting ? "Exporting…" : "Export to Sheets"}
                     </Button>
                     <Button onClick={() => setShowManualEntry(true)} className="gap-2 shrink-0 bg-slate-900 hover:bg-slate-800">
                         <Landmark className="w-4 h-4" /> Record Bank Transfer
