@@ -403,12 +403,14 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
                                     </thead>
                                     <tbody>
                                         {driverRentals
-                                            .filter(r => r.vehicle_registration !== "RATE CHANGE")
-                                            .sort((a, b) => b.week_start_date.localeCompare(a.week_start_date))
-                                            .map(r => (
-                                                <tr key={r.id} className="border-t border-slate-100">
-                                                    <td className="py-1 pr-4">{format(parseISO(r.week_start_date), "dd MMM yyyy")}</td>
-                                                    <td className="py-1 pr-4 font-mono">{r.vehicle_registration}</td>
+                                        .filter(r => r.vehicle_registration !== "RATE CHANGE")
+                                        .sort((a, b) => b.week_start_date.localeCompare(a.week_start_date))
+                                        .map(r => {
+                                        const regDisplay = r.vehicle_registration || ((vehicles || []).find(v => v.id === r.vehicle_id)?.registration_number) || "—";
+                                        return (
+                                        <tr key={r.id} className="border-t border-slate-100">
+                                        <td className="py-1 pr-4">{format(parseISO(r.week_start_date), "dd MMM yyyy")}</td>
+                                        <td className="py-1 pr-4 font-mono">{regDisplay}</td>
                                                     <td className="py-1 pr-4">£{r.amount_due}</td>
                                                     <td className="py-1 pr-4">{r.amount_paid ? `£${r.amount_paid}` : "—"}</td>
                                                     <td className="py-1 pr-4">
@@ -418,7 +420,8 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
                                                     </td>
                                                     <td className="py-1 text-slate-500">{r.notes || r.price_change_reason || "—"}</td>
                                                 </tr>
-                                            ))}
+                                                );
+                                            })}
                                     </tbody>
                                 </table>
                             </div>
@@ -465,7 +468,16 @@ export default function RentalPayments() {
 
     const { data: rentals = [] } = useQuery({
         queryKey: ["weekly-rentals"],
-        queryFn: () => base44.entities.WeeklyRental.list("-week_start_date", 500)
+        queryFn: async () => {
+            let all = [];
+            let batch = await base44.entities.WeeklyRental.list("-week_start_date", 500);
+            all = all.concat(batch);
+            while (batch.length === 500) {
+                batch = await base44.entities.WeeklyRental.list("-week_start_date", 500, all.length);
+                all = all.concat(batch);
+            }
+            return all;
+        }
     });
 
     // Only drivers with a current vehicle assignment
