@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download, Landmark, Sheet, Loader2 } from "lucide-react";
+import { ArrowLeft, AlertTriangle, ChevronDown, ChevronUp, Pencil, PoundSterling, Bell, LayoutList, BarChart3, Download, Landmark, Sheet, Loader2, Search } from "lucide-react";
 import WeeklySummaryTab from "@/components/rental/WeeklySummaryTab";
 import ManualBankTransferForm from "@/components/rental/ManualBankTransferForm";
 import { Link } from "react-router-dom";
@@ -289,10 +289,34 @@ function EditRateDialog({ driver, open, onClose }) {
 function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, vehicles }) {
     const [expanded, setExpanded] = useState(false);
     const [editRate, setEditRate] = useState(false);
+    const [historySearch, setHistorySearch] = useState("");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
 
     const driverRentals = rentals.filter(r => r.driver_id === driver.id);
     const rentalByWeek = {};
     driverRentals.forEach(r => { rentalByWeek[r.week_start_date] = r; });
+
+    // Filtered payment history records (excludes RATE CHANGE entries)
+    const historyRecords = useMemo(() => {
+        let recs = driverRentals.filter(r => r.vehicle_registration !== "RATE CHANGE");
+        const q = historySearch.trim().toLowerCase();
+        if (q) {
+            recs = recs.filter(r => {
+                const reg = r.vehicle_registration || ((vehicles || []).find(v => v.id === r.vehicle_id)?.registration_number) || "";
+                const notes = `${r.notes || ""} ${r.price_change_reason || ""}`.toLowerCase();
+                return reg.toLowerCase().includes(q) || notes.includes(q) || driver.full_name.toLowerCase().includes(q);
+            });
+        }
+        if (dateFrom) recs = recs.filter(r => r.week_start_date >= dateFrom);
+        if (dateTo) recs = recs.filter(r => r.week_start_date <= dateTo);
+        if (statusFilter !== "all") recs = recs.filter(r => r.status === statusFilter);
+        return recs.sort((a, b) => b.week_start_date.localeCompare(a.week_start_date));
+    }, [driverRentals, historySearch, dateFrom, dateTo, statusFilter, vehicles, driver.full_name]);
+
+    const hasActiveFilters = historySearch.trim() || dateFrom || dateTo || statusFilter !== "all";
+    const resetFilters = () => { setHistorySearch(""); setDateFrom(""); setDateTo(""); setStatusFilter("all"); };
 
     // Helper: resolve vehicle registration from vehicle_id
     const resolveReg = (a) => {
@@ -385,10 +409,61 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
             {expanded && (
                 <tr className="bg-slate-50 border-b border-slate-100">
                     <td colSpan={weekStarts.length + 4} className="px-4 py-3">
-                        <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Payment History — {driver.full_name}</p>
+                        <div className="flex items-center justify-between mb-3">
+                            <p className="text-xs font-semibold text-slate-500 uppercase">Payment History — {driver.full_name}</p>
+                            {historyRecords.length > 0 && (
+                                <span className="text-xs text-slate-400">{historyRecords.length} record{historyRecords.length !== 1 ? "s" : ""}</span>
+                            )}
+                        </div>
                         {driverRentals.filter(r => r.vehicle_registration !== "RATE CHANGE").length === 0 ? (
                             <p className="text-sm text-slate-400">No payment records yet</p>
                         ) : (
+                            <>
+                                {/* Search & filter controls */}
+                                <div className="flex flex-wrap items-end gap-2 mb-3 p-3 bg-white rounded-lg border border-slate-200">
+                                    <div className="flex-1 min-w-[180px] relative">
+                                        <Label className="text-xs text-slate-500">Search</Label>
+                                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 bottom-2.5 pointer-events-none" />
+                                        <Input
+                                            type="text"
+                                            placeholder="Vehicle reg, notes, driver…"
+                                            value={historySearch}
+                                            onChange={e => setHistorySearch(e.target.value)}
+                                            className="mt-1 h-8 text-sm pl-8"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label className="text-xs text-slate-500">From</Label>
+                                        <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="mt-1 h-8 text-sm" />
+                                    </div>
+                                    <div>
+                                        <Label className="text-xs text-slate-500">To</Label>
+                                        <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="mt-1 h-8 text-sm" />
+                                    </div>
+                                    <div>
+                                        <Label className="text-xs text-slate-500">Status</Label>
+                                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                                            <SelectTrigger className="mt-1 h-8 text-sm w-[130px]"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">All statuses</SelectItem>
+                                                <SelectItem value="paid">Paid</SelectItem>
+                                                <SelectItem value="pending">Due</SelectItem>
+                                                <SelectItem value="late">Late</SelectItem>
+                                                <SelectItem value="cancelled">Off Road</SelectItem>
+                                                <SelectItem value="car_swap">Car Swap</SelectItem>
+                                                <SelectItem value="new_start">New Start</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    {hasActiveFilters && (
+                                        <Button variant="ghost" size="sm" onClick={resetFilters} className="h-8 text-xs text-slate-500 hover:text-slate-700">
+                                            Clear
+                                        </Button>
+                                    )}
+                                </div>
+                                {historyRecords.length === 0 ? (
+                                    <p className="text-sm text-slate-400 py-4 text-center">No records match your filters</p>
+                                ) : (
                             <div className="overflow-x-auto">
                                 <table className="text-xs w-full">
                                     <thead>
@@ -402,10 +477,7 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {driverRentals
-                                        .filter(r => r.vehicle_registration !== "RATE CHANGE")
-                                        .sort((a, b) => b.week_start_date.localeCompare(a.week_start_date))
-                                        .map(r => {
+                                        {historyRecords.map(r => {
                                         const regDisplay = r.vehicle_registration || ((vehicles || []).find(v => v.id === r.vehicle_id)?.registration_number) || "—";
                                         return (
                                         <tr key={r.id} className="border-t border-slate-100">
@@ -425,6 +497,8 @@ function DriverRow({ driver, assignment, rentals, weekStarts, allAssignments, ve
                                     </tbody>
                                 </table>
                             </div>
+                                )}
+                            </>
                         )}
                         {driverRentals.some(r => r.price_change_reason) && (
                             <div className="mt-3">
