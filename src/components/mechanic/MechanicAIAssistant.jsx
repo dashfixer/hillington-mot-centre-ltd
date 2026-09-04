@@ -6,25 +6,31 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
     Bot, Send, Upload, X, Loader2, Image, Trash2,
-    Lightbulb, Wrench, AlertTriangle, ChevronDown, ChevronUp
+    Lightbulb, Wrench, AlertTriangle, ChevronDown, ChevronUp, Globe, Zap
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 
 const SUGGESTED_PROMPTS = [
-    "What are common faults for this vehicle based on the chassis number?",
-    "What does this fault code mean and how do I fix it?",
-    "What tools and parts do I need for this repair?",
-    "Is this fault safety critical? Should the vehicle be taken off the road?",
-    "What is the estimated repair time for this fault?"
+    "Decode this fault code and explain likely causes",
+    "Search for common known faults and TSBs for this vehicle",
+    "Are there any active recalls for this vehicle?",
+    "What parts and tools do I need for this repair?",
+    "Is this fault safety critical? Should the vehicle be taken off the road?"
+];
+
+const QUICK_ACTIONS = [
+    { label: "Decode OBD Code", icon: "🔍", placeholder: "Enter an OBD-II code (e.g. P0300) and I'll look it up live" },
+    { label: "Recall Check", icon: "⚠️", placeholder: "Enter a reg or VIN and I'll search for active recalls and TSBs" },
+    { label: "Common Faults", icon: "🚗", placeholder: "Enter make/model or chassis and I'll search known issues for it" }
 ];
 
 export default function MechanicAIAssistant({ mechanic }) {
     const [messages, setMessages] = useState([
         {
             role: "assistant",
-            content: "Hello! I'm your AI mechanic assistant. You can ask me about vehicle faults, fault codes, or upload photos of chassis numbers and diagnostic codes. I'll help guide you through diagnosis and repair.\n\n**To get started:**\n- Upload a photo of a chassis number or fault code display\n- Type a fault code (e.g. P0300, U0100)\n- Describe a symptom or issue you're seeing"
+            content: "Hello! I'm your AI mechanic assistant — with **live web search** enabled, so I can look up real fault codes, technical service bulletins, recalls, and vehicle-specific known issues as they're published.\n\n**To get started:**\n- 📷 Upload a photo of a chassis/VIN number, reg plate, or OBD fault code screen\n- 🔎 Type a fault code (e.g. P0300, U0100) and I'll decode it live\n- 🚗 Ask about common faults or recalls for any make/model\n- Describe a symptom or issue you're seeing"
         }
     ]);
     const [input, setInput] = useState("");
@@ -76,7 +82,7 @@ export default function MechanicAIAssistant({ mechanic }) {
             const imageUrls = userMsg.images.map(i => i.url);
             const conversationHistory = messages.map(m => `${m.role === "assistant" ? "Assistant" : "Mechanic"}: ${m.content}`).join("\n\n");
 
-            const prompt = `You are an expert automotive mechanic AI assistant helping a professional mechanic diagnose and fix vehicle faults.
+            const prompt = `You are an expert automotive mechanic AI assistant with LIVE WEB SEARCH access, helping a professional mechanic diagnose and fix vehicle faults in the UK.
 
 Mechanic name: ${mechanic?.full_name || "Mechanic"}
 
@@ -85,22 +91,34 @@ ${conversationHistory}
 
 Mechanic's question: ${userMsg.content || "(See attached images)"}
 
-${imageUrls.length > 0 ? `The mechanic has attached ${imageUrls.length} image(s) — analyse them carefully. If you can read a chassis/VIN number, look up common faults and technical service bulletins for that vehicle. If you see fault codes or OBD diagnostic screens, explain each code, its likely causes, and step-by-step repair guidance.` : ""}
+${imageUrls.length > 0 ? `The mechanic has attached ${imageUrls.length} image(s) — analyse them carefully:
+- If you can read a chassis/VIN number or registration plate, SEARCH THE WEB for common faults, technical service bulletins (TSBs), manufacturer recalls, and known issues for that exact vehicle.
+- If you see OBD fault codes or diagnostic screens, SEARCH THE WEB for the official code definition, common causes, and repair procedures for each code.
+- If you see damage or a component photo, identify the component and search for known failure modes and repair procedures.` : ""}
+
+USE YOUR WEB SEARCH to look up:
+- Official OBD-II fault code definitions and common causes
+- Manufacturer technical service bulletins (TSBs) and recalls
+- Known common faults for the specific make/model/year
+- UK-specific resources (MOT failure reasons, DVSA guidance) where relevant
+- Typical UK repair costs and parts availability
 
 Please provide:
-1. A clear diagnosis or explanation
-2. Likely root causes (most probable first)
-3. Step-by-step repair procedure or next diagnostic steps
-4. Parts/tools likely needed
-5. Any safety considerations or whether the vehicle should be kept off the road
-6. Estimated repair difficulty (Easy/Medium/Hard) and approximate time
+1. **Diagnosis** — a clear explanation of the fault, citing any real TSBs/recalls/known issues you found online (with source names)
+2. **Likely root causes** — most probable first
+3. **Step-by-step repair procedure** or next diagnostic steps
+4. **Parts/tools needed** — with rough UK pricing if available
+5. **Safety considerations** — whether the vehicle should be kept off the road
+6. **Repair difficulty** — Easy/Medium/Hard and approximate time
+7. **Sources** — list the websites/resources you referenced
 
-Be specific, practical and use professional mechanic terminology. Format your response clearly with headings.`;
+Be specific, practical and use professional mechanic terminology. Format your response clearly with headings. Always cite where you got real-world information from.`;
 
             const response = await base44.integrations.Core.InvokeLLM({
                 prompt,
                 file_urls: imageUrls.length > 0 ? imageUrls : undefined,
-                model: "claude_sonnet_4_6"
+                add_context_from_internet: true,
+                model: "gemini_3_1_pro"
             });
 
             setMessages(prev => [...prev, { role: "assistant", content: response }]);
@@ -134,8 +152,8 @@ Be specific, practical and use professional mechanic terminology. Format your re
                             <CardTitle className="text-base">AI Mechanic Assistant</CardTitle>
                             <p className="text-indigo-200 text-xs mt-0.5">Upload fault codes or chassis photos for instant diagnosis</p>
                         </div>
-                        <Badge className="ml-auto bg-indigo-600 text-white border-0 text-xs">
-                            <Wrench className="w-3 h-3 mr-1" /> Expert Mode
+                        <Badge className="ml-auto bg-emerald-600 text-white border-0 text-xs">
+                            <Globe className="w-3 h-3 mr-1" /> Live Web Search
                         </Badge>
                     </div>
                 </CardHeader>
@@ -195,7 +213,7 @@ Be specific, practical and use professional mechanic terminology. Format your re
                     <div ref={bottomRef} />
                 </CardContent>
 
-                {/* Suggestions */}
+                {/* Quick actions + Suggestions */}
                 {showSuggestions && (
                     <div className="px-4 pb-2 bg-white border-t border-slate-100">
                         <button
@@ -205,6 +223,17 @@ Be specific, practical and use professional mechanic terminology. Format your re
                             <Lightbulb className="w-3 h-3" /> Suggested questions
                             <ChevronDown className="w-3 h-3 ml-auto" />
                         </button>
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                            {QUICK_ACTIONS.map((a, i) => (
+                                <button
+                                    key={i}
+                                    onClick={() => setInput(a.placeholder)}
+                                    className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
+                                >
+                                    <Zap className="w-3 h-3" /> {a.label}
+                                </button>
+                            ))}
+                        </div>
                         <div className="flex flex-wrap gap-1.5 pb-2">
                             {SUGGESTED_PROMPTS.map((p, i) => (
                                 <button
