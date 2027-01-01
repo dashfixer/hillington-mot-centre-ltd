@@ -21,9 +21,24 @@ const SUGGESTED_PROMPTS = [
 ];
 
 const QUICK_ACTIONS = [
-    { label: "Decode OBD Code", icon: "🔍", placeholder: "Enter an OBD-II code (e.g. P0300) and I'll look it up live" },
-    { label: "Recall Check", icon: "⚠️", placeholder: "Enter a reg or VIN and I'll search for active recalls and TSBs" },
-    { label: "Common Faults", icon: "🚗", placeholder: "Enter make/model or chassis and I'll search known issues for it" }
+    {
+        label: "Decode OBD Code",
+        icon: "🔍",
+        example: "fault code (e.g. P0300)",
+        build: (v) => `Search live sources and decode OBD-II fault code ${v}. Give the official definition, the most likely causes on UK vehicles, the diagnostic steps to confirm it, and the repair procedure. Cite your sources.`
+    },
+    {
+        label: "Recall Check",
+        icon: "⚠️",
+        example: "reg or VIN (e.g. SD70XYB)",
+        build: (v) => `Search for active manufacturer recalls, safety recalls and technical service bulletins (TSBs) for ${v} in the UK. List each one with its reference, what is affected and what the fix is. If there are none, say so clearly.`
+    },
+    {
+        label: "Common Faults",
+        icon: "🚗",
+        example: "make and model (e.g. Ford Transit Custom 2019)",
+        build: (v) => `Search for the most common known faults, weak points and TSBs for ${v}. Rank them by how often they occur, note the symptoms, and give typical UK repair costs. Cite your sources.`
+    }
 ];
 
 export default function MechanicAIAssistant({ mechanic }) {
@@ -40,6 +55,7 @@ export default function MechanicAIAssistant({ mechanic }) {
     const [showSuggestions, setShowSuggestions] = useState(true);
     const bottomRef = useRef(null);
     const fileRef = useRef(null);
+    const inputRef = useRef(null);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -133,6 +149,16 @@ Be specific, practical and use professional mechanic terminology. Format your re
         }
     };
 
+    const runQuickAction = (action) => {
+        const value = input.trim();
+        if (!value) {
+            toast.info(`Type the ${action.example} above, then tap ${action.label}`);
+            inputRef.current?.focus();
+            return;
+        }
+        sendMessage(action.build(value));
+    };
+
     const handleKeyDown = (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -223,17 +249,6 @@ Be specific, practical and use professional mechanic terminology. Format your re
                             <Lightbulb className="w-3 h-3" /> Suggested questions
                             <ChevronDown className="w-3 h-3 ml-auto" />
                         </button>
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                            {QUICK_ACTIONS.map((a, i) => (
-                                <button
-                                    key={i}
-                                    onClick={() => setInput(a.placeholder)}
-                                    className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
-                                >
-                                    <Zap className="w-3 h-3" /> {a.label}
-                                </button>
-                            ))}
-                        </div>
                         <div className="flex flex-wrap gap-1.5 pb-2">
                             {SUGGESTED_PROMPTS.map((p, i) => (
                                 <button
@@ -247,6 +262,23 @@ Be specific, practical and use professional mechanic terminology. Format your re
                         </div>
                     </div>
                 )}
+
+                {/* Quick actions — one-click live searches */}
+                <div className="px-4 py-2 bg-white border-t border-slate-100">
+                    <div className="flex flex-wrap gap-1.5">
+                        {QUICK_ACTIONS.map((a, i) => (
+                            <button
+                                key={i}
+                                onClick={() => runQuickAction(a)}
+                                disabled={loading || uploading}
+                                title={`Search for the ${a.example} typed above`}
+                                className="text-xs bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full transition-colors flex items-center gap-1"
+                            >
+                                <Zap className="w-3 h-3" /> {a.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
                 {/* Image previews */}
                 {images.length > 0 && (
@@ -270,6 +302,7 @@ Be specific, practical and use professional mechanic terminology. Format your re
                     <div className="flex gap-2 items-end">
                         <div className="flex-1">
                             <Textarea
+                                ref={inputRef}
                                 value={input}
                                 onChange={e => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
