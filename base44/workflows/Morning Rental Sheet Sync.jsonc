@@ -1,0 +1,45 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "morning_rental_sheet_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_sheets": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncRentalSummaryToSheets",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Update Google Sheet",
+            "description": "Rentals and driver status"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Morning Rental Sheet Sync",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * *",
+      "one_time_date": null,
+      "timezone": "Europe/London",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Refreshes the persistent Google Sheet with the weekly rental summary and current driver status every morning at 7am."
+}
